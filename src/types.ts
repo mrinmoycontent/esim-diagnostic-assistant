@@ -185,5 +185,102 @@ export type AppStep =
   | 'issue'
   | 'questions'
   | 'result'
-  | 'report';
+  | 'report'
+  | 'travel';
+
+// =========================================================================
+// TRAVEL eSIM MODE TYPES
+// =========================================================================
+
+export type TravelOS = 'ios' | 'android';
+
+export type TravelDurationOption =
+  | '1-3_days'
+  | '4-7_days'
+  | '1-2_weeks'
+  | '2-4_weeks'
+  | '1_plus_month'
+  | 'custom';
+
+export type TravelEsimStatus = 'yes' | 'no' | 'unsure';
+
+export type TravelSectionTab =
+  | 'details'
+  | 'setup'
+  | 'arrival'
+  | 'return_home'
+  | 'troubleshooting';
+
+export interface CountryOption {
+  code: string;
+  name: string;
+  region: string;
+  aliases?: string[];
+}
+
+export interface TravelTripDetails {
+  homeCountryCode: string;
+  destinationCountryCode: string;
+  deviceBrand: DeviceBrand;
+  deviceModel: string;
+  customModel?: string;
+  os: TravelOS;
+  duration: TravelDurationOption;
+  customDurationDays?: string;
+  hasTravelEsim: TravelEsimStatus;
+  travelProviderId?: string;
+  customProviderName?: string;
+}
+
+export interface TravelGuideStep {
+  id: string;
+  stepNumber: number;
+  phase: 'Before Departure' | 'Device Configuration' | 'Cost Protection' | 'After Landing';
+  title: string;
+  summary: string;
+  devicePath?: string;
+  actionItems: string[];
+  importantNote?: string;
+}
+
+export interface ArrivalChecklistItem {
+  id: string;
+  title: string;
+  description: string;
+  devicePath: string;
+  relatedTroubleshootingId: TravelTroubleshootingId;
+}
+
+export interface ReturnHomeStep {
+  id: string;
+  stepNumber: number;
+  title: string;
+  description: string;
+  devicePath?: string;
+  bulletPoints: string[];
+  caution?: string;
+}
+
+export type TravelTroubleshootingId =
+  | 'no_network_after_arrival'
+  | 'travel_esim_no_service'
+  | 'mobile_data_not_working'
+  | 'unable_to_activate'
+  | 'roaming_not_working'
+  | 'unexpected_roaming_charges';
+
+export interface TravelTroubleshootingScenario {
+  id: TravelTroubleshootingId;
+  title: string;
+  shortDescription: string;
+  severity: 'High' | 'Medium';
+  likelyCauses: string[];
+  steps: {
+    title: string;
+    detail: string;
+    devicePath?: string;
+  }[];
+  providerCheckNote: string;
+}
+
 

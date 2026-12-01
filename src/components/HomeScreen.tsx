@@ -11,14 +11,20 @@ import {
   QrCode,
   Signal,
   AlertTriangle,
+  Plane,
+  ClipboardCheck,
 } from 'lucide-react';
 
 interface HomeScreenProps {
   onStart: () => void;
+  onOpenTravelMode: () => void;
   onQuickIssueSelect?: (issueId: string) => void;
 }
 
-export const HomeScreen: React.FC<HomeScreenProps> = ({ onStart }) => {
+export const HomeScreen: React.FC<HomeScreenProps> = ({
+  onStart,
+  onOpenTravelMode,
+}) => {
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-8 sm:py-12">
       {/* Hero Box */}
@@ -36,15 +42,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onStart }) => {
           Find out what's wrong with your eSIM and get step-by-step help.
         </p>
 
-        {/* Primary CTA */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+        {/* Primary & Travel Mode CTAs */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
           <button
             id="start-diagnosis-btn"
             onClick={onStart}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-base rounded-xl shadow-lg shadow-blue-600/25 transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-blue-500/20 cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-base rounded-xl shadow-lg shadow-blue-600/25 transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-blue-500/20 cursor-pointer whitespace-nowrap"
           >
             <span>Start Diagnosis</span>
             <ArrowRight className="w-5 h-5" />
+          </button>
+
+          <button
+            id="home-open-travel-mode-btn"
+            onClick={onOpenTravelMode}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-900 font-bold text-base rounded-xl border border-slate-300 shadow-xs transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-slate-400/20 cursor-pointer whitespace-nowrap"
+          >
+            <Plane className="w-5 h-5 text-blue-600" />
+            <span>Travel eSIM Mode</span>
           </button>
         </div>
 
@@ -94,6 +109,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onStart }) => {
             Zero tracking, no logins, and no account details or phone numbers collected. Safe, private, and offline.
           </p>
         </div>
+      </div>
+
+      {/* Travel eSIM Mode Dedicated Feature Section */}
+      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200 mb-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
+            <Plane className="w-4 h-4 shrink-0" />
+            <span>International Trip Companion</span>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span className="text-slate-500 font-medium">iOS &amp; Android</span>
+          </div>
+          <h2 className="text-lg sm:text-xl font-bold text-slate-950">
+            Preparing for an international trip? Use Travel eSIM Mode
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Get a personalized pre-departure setup guide, avoid unexpected roaming charges, track your interactive arrival checklist, follow returning-home steps, and solve common travel eSIM issues offline.
+          </p>
+        </div>
+
+        <button
+          id="home-travel-card-btn"
+          onClick={onOpenTravelMode}
+          className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <ClipboardCheck className="w-4 h-4" />
+          <span>Open Travel eSIM Mode</span>
+        </button>
       </div>
 
       {/* Common Symptoms Banner */}

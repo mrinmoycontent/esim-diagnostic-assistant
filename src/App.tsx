@@ -11,6 +11,7 @@ import { ResultScreen } from './components/ResultScreen';
 import { ReportView } from './components/ReportView';
 import { DebugSessionPanel } from './components/DebugSessionPanel';
 import { ClarificationDialog } from './components/ClarificationDialog';
+import { TravelModeDashboard } from './components/travel/TravelModeDashboard';
 
 import {
   AppStep,
@@ -84,6 +85,13 @@ export default function App() {
     setValidationError(null);
     setIsClarificationOpen(false);
     setCurrentStep('brand');
+  };
+
+  // Open Travel eSIM Mode dashboard
+  const handleOpenTravelMode = () => {
+    setValidationError(null);
+    setIsClarificationOpen(false);
+    setCurrentStep('travel');
   };
 
   // Handle brand selection
@@ -370,6 +378,9 @@ export default function App() {
       case 'report':
         setCurrentStep('result');
         break;
+      case 'travel':
+        setCurrentStep('home');
+        break;
       default:
         break;
     }
@@ -491,18 +502,38 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
       {/* Top Navbar */}
-      <Navbar currentStep={currentStep} onReset={handleReset} />
+      <Navbar
+        currentStep={currentStep}
+        onReset={handleReset}
+        onOpenTravelMode={handleOpenTravelMode}
+      />
 
       {/* Stepper Progress Bar */}
       <ProgressBar
         currentStep={currentStep}
         onBack={handleStepBack}
-        canGoBack={currentStep !== 'home' && currentStep !== 'report'}
+        canGoBack={currentStep !== 'home' && currentStep !== 'report' && currentStep !== 'travel'}
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 md:p-6 w-full">
-        {currentStep === 'home' && <HomeScreen onStart={handleStart} />}
+      <main
+        className={`flex-1 flex flex-col items-center p-2 sm:p-4 md:p-6 w-full ${
+          currentStep === 'travel' ? 'justify-start' : 'justify-center'
+        }`}
+      >
+        {currentStep === 'home' && (
+          <HomeScreen
+            onStart={handleStart}
+            onOpenTravelMode={handleOpenTravelMode}
+          />
+        )}
+
+        {currentStep === 'travel' && (
+          <TravelModeDashboard
+            onBackToHome={handleReset}
+            onStartDiagnostics={handleStart}
+          />
+        )}
 
         {currentStep === 'brand' && (
           <BrandScreen
