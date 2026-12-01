@@ -206,10 +206,13 @@ export type TravelEsimStatus = 'yes' | 'no' | 'unsure';
 
 export type TravelSectionTab =
   | 'details'
+  | 'readiness'
   | 'setup'
   | 'arrival'
   | 'return_home'
   | 'troubleshooting';
+
+export type TravelConnectionMethod = 'travel_esim' | 'carrier_roaming';
 
 export interface CountryOption {
   code: string;
@@ -230,6 +233,68 @@ export interface TravelTripDetails {
   hasTravelEsim: TravelEsimStatus;
   travelProviderId?: string;
   customProviderName?: string;
+  connectionMethod?: TravelConnectionMethod;
+}
+
+export type ReadinessStatus =
+  | 'verified'
+  | 'not_checked'
+  | 'needs_verification'
+  | 'incompatible';
+
+export type WarningSeverity = 'critical' | 'caution' | 'info';
+
+export interface ReadinessWarning {
+  id: string;
+  severity: WarningSeverity;
+  title: string;
+  message: string;
+  detail?: string;
+}
+
+export type PurchaseRegionId =
+  | ''
+  | 'AU'
+  | 'US'
+  | 'GB_EU'
+  | 'JP'
+  | 'CA'
+  | 'CN'
+  | 'HK_MO'
+  | 'OTHER';
+
+export interface TravelReadinessState {
+  // Check A: Device Compatibility
+  purchaseRegion: PurchaseRegionId;
+  regionalVariant: string;
+  eidCheck: 'not_checked' | 'visible' | 'not_visible';
+  addEsimCheck: 'not_checked' | 'available' | 'missing';
+  carrierLockCheck: 'not_checked' | 'unlocked' | 'locked' | 'unsure';
+  // Check B: Internet Readiness
+  internetStatus: 'not_checked' | 'stable_wifi' | 'reliable_other' | 'airport_or_weak' | 'no_internet';
+  understandsInternetNeed: boolean;
+  // Check C: Installation Readiness
+  installMethod: 'not_selected' | 'qr_code' | 'direct_app' | 'manual_smdp';
+  profileInSettings: 'not_checked' | 'appears' | 'missing' | 'error';
+  acknowledgedProfileWarning: boolean;
+  // Check D: Activation Readiness
+  reviewedProviderGuide: 'not_checked' | 'yes' | 'no';
+  understandsInstallVsActivation: boolean;
+  confirmedValidityTiming: 'not_checked' | 'yes' | 'unsure';
+  confirmedDestinationCoverage: 'not_checked' | 'yes' | 'unsure' | 'not_covered';
+}
+
+export interface TravelReadinessScenario {
+  id: string;
+  title: string;
+  summary: string;
+  category: 'Compatibility' | 'Internet' | 'Installation' | 'Activation' | 'Connection';
+  tripPatch: Partial<TravelTripDetails>;
+  readinessPatch: Partial<TravelReadinessState>;
+  focusCheck: 'A' | 'B' | 'C' | 'D';
+  focusDiagram: 'compatibility' | 'installation' | 'connection';
+  takeaway: string;
+  recommendedTroubleshootingId?: TravelTroubleshootingId;
 }
 
 export interface TravelGuideStep {

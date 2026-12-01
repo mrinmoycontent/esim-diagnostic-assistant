@@ -8,8 +8,11 @@ import {
   Wrench,
   ArrowLeft,
   Info,
+  ShieldCheck,
 } from 'lucide-react';
 import {
+  TravelReadinessScenario,
+  TravelReadinessState,
   TravelSectionTab,
   TravelTripDetails,
   TravelTroubleshootingId,
@@ -21,13 +24,19 @@ import {
   getDurationLabel,
   getTravelProviderInfo,
 } from '../../data/travelModeData';
+import {
+  DEFAULT_READINESS_STATE,
+  evaluateReadiness,
+} from '../../data/travelReadinessData';
 import { TravelDetailsForm } from './TravelDetailsForm';
+import { TravelReadinessCheck } from './TravelReadinessCheck';
 import { TravelSetupGuide } from './TravelSetupGuide';
 import { ArrivalChecklist } from './ArrivalChecklist';
 import { ReturningHomeGuide } from './ReturningHomeGuide';
 import { TravelTroubleshooting } from './TravelTroubleshooting';
 
 const STORAGE_KEY_TRIP = 'esim_travel_mode_trip_v1';
+const STORAGE_KEY_READINESS = 'esim_travel_mode_readiness_v1';
 const STORAGE_KEY_ARRIVAL = 'esim_travel_mode_arrival_checklist_v1';
 const STORAGE_KEY_SETUP = 'esim_travel_mode_setup_reviewed_v1';
 const STORAGE_KEY_RETURN = 'esim_travel_mode_return_steps_v1';
@@ -44,6 +53,7 @@ const DEFAULT_TRIP_DETAILS: TravelTripDetails = {
   hasTravelEsim: 'yes',
   travelProviderId: 'not_decided',
   customProviderName: '',
+  connectionMethod: 'travel_esim',
 };
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -70,6 +80,15 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
     ...DEFAULT_TRIP_DETAILS,
     ...readStorage<Partial<TravelTripDetails>>(STORAGE_KEY_TRIP, {}),
   }));
+  const [readiness, setReadiness] = useState<TravelReadinessState>(() => ({
+    ...DEFAULT_READINESS_STATE,
+    ...readStorage<Partial<TravelReadinessState>>(STORAGE_KEY_READINESS, {}),
+  }));
+  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
+  const [backupBeforeScenario, setBackupBeforeScenario] = useState<{
+    trip: TravelTripDetails;
+    readiness: TravelReadinessState;
+  } | null>(null);
   const [arrivalChecked, setArrivalChecked] = useState<Record<string, boolean>>(() =>
     readStorage<Record<string, boolean>>(STORAGE_KEY_ARRIVAL, {})
   );
@@ -89,6 +108,17 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
       // Ignore storage quota errors safely
     }
   }, [trip]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY_READINESS,
+        JSON.stringify(readiness)
+      );
+    } catch {
+      // Ignore storage quota errors safely
+    }
+  }, [readiness]);
 
   useEffect(() => {
     try {
@@ -136,6 +166,11 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   const durationLabel = getDurationLabel(trip.duration, trip.customDurationDays);
   const providerInfo = getTravelProviderInfo(trip);
 
+  const readinessEval = useMemo(
+    () => evaluateReadiness(trip, readiness),
+    [trip, readiness]
+  );
+
   const handleToggleArrivalItem = (itemId: string) => {
     setArrivalChecked((prev) => ({
       ...prev,
@@ -160,6 +195,32 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   const handleResetTrip = () => {
     setTrip(DEFAULT_TRIP_DETAILS);
     setSetupReviewed({});
+    setActiveScenarioId(null);
+    setBackupBeforeScenario(null);
+  };
+
+  const handleApplyScenario = (scenario: TravelReadinessScenario) => {
+    if (!backupBeforeScenario) {
+      setBackupBeforeScenario({ trip, readiness });
+    }
+    setTrip((prev) => ({
+      ...prev,
+      ...scenario.tripPatch,
+    }));
+    setReadiness({
+      ...DEFAULT_READINESS_STATE,
+      ...scenario.readinessPatch,
+    });
+    setActiveScenarioId(scenario.id);
+  };
+
+  const handleRestoreBeforeScenario = () => {
+    if (backupBeforeScenario) {
+      setTrip(backupBeforeScenario.trip);
+      setReadiness(backupBeforeScenario.readiness);
+    }
+    setActiveScenarioId(null);
+    setBackupBeforeScenario(null);
   };
 
   const handleOpenTroubleshootingIssue = (issueId: TravelTroubleshootingId) => {
@@ -179,6 +240,16 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
       label: 'Travel Details',
       shortLabel: 'Details',
       icon: <SlidersHorizontal className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'readiness',
+      label: 'Readiness Check',
+      shortLabel: 'Readiness',
+      icon: <ShieldCheck className="w-4 h-4 shrink-0" />,
+      meta:
+        readinessEval.overallStatus === 'incompatible'
+          ? 'Issue'
+          : `${readinessEval.verifiedCount}/4`,
     },
     {
       id: 'setup',
@@ -386,6 +457,14 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-400">Method</dt>
+                <dd className="font-semibold text-slate-800 truncate">
+                  {trip.connectionMethod === 'carrier_roaming'
+                    ? 'Carrier Roaming'
+                    : 'Travel eSIM'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
                 <dt className="text-slate-400">Provider</dt>
                 <dd className="font-semibold text-slate-800 truncate">
                   {providerInfo.displayName}
@@ -415,8 +494,26 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
             <TravelDetailsForm
               trip={trip}
               onUpdateTrip={setTrip}
-              onContinueToGuide={() => setActiveTab('setup')}
+              onContinueToGuide={() => setActiveTab('readiness')}
               onResetTrip={handleResetTrip}
+            />
+          )}
+
+          {activeTab === 'readiness' && (
+            <TravelReadinessCheck
+              trip={trip}
+              readiness={readiness}
+              onUpdateReadiness={setReadiness}
+              onResetReadiness={() => {
+                setReadiness(DEFAULT_READINESS_STATE);
+                setActiveScenarioId(null);
+              }}
+              onApplyScenario={handleApplyScenario}
+              activeScenarioId={activeScenarioId}
+              onRestoreBeforeScenario={handleRestoreBeforeScenario}
+              onEditTripDetails={() => setActiveTab('details')}
+              onContinueToSetupGuide={() => setActiveTab('setup')}
+              onOpenTroubleshooting={handleOpenTroubleshootingIssue}
             />
           )}
 
@@ -428,6 +525,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
               onGoToArrivalChecklist={() => setActiveTab('arrival')}
               onGoToTroubleshooting={() => setActiveTab('troubleshooting')}
               onEditDetails={() => setActiveTab('details')}
+              onOpenReadinessCheck={() => setActiveTab('readiness')}
             />
           )}
 

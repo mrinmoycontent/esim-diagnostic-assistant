@@ -5,8 +5,6 @@ import {
   Copy,
   Check,
   ArrowRight,
-  Info,
-  ShieldAlert,
 } from 'lucide-react';
 import { TravelGuideStep, TravelTripDetails } from '../../types';
 import {
@@ -16,6 +14,7 @@ import {
   getTravelProviderInfo,
 } from '../../data/travelModeData';
 import { getCountryName } from '../../data/countriesData';
+import { TravelWarningBanner } from './TravelWarningBanner';
 
 interface TravelSetupGuideProps {
   trip: TravelTripDetails;
@@ -24,6 +23,7 @@ interface TravelSetupGuideProps {
   onGoToArrivalChecklist: () => void;
   onGoToTroubleshooting: () => void;
   onEditDetails: () => void;
+  onOpenReadinessCheck?: () => void;
 }
 
 type PhaseFilter = 'All' | TravelGuideStep['phase'];
@@ -43,6 +43,7 @@ export const TravelSetupGuide: React.FC<TravelSetupGuideProps> = ({
   onGoToArrivalChecklist,
   onGoToTroubleshooting,
   onEditDetails,
+  onOpenReadinessCheck,
 }) => {
   const [activePhase, setActivePhase] = useState<PhaseFilter>('All');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -100,23 +101,32 @@ export const TravelSetupGuide: React.FC<TravelSetupGuideProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onEditDetails}
-          className="self-start sm:self-auto px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
-        >
-          Edit Trip Details
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {onOpenReadinessCheck && (
+            <button
+              type="button"
+              onClick={onOpenReadinessCheck}
+              className="px-3.5 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Readiness Check
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onEditDetails}
+            className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+          >
+            Edit Trip Details
+          </button>
+        </div>
       </div>
 
-      {/* Important Scope & Carrier Variability Note */}
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 flex items-start gap-3">
-        <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-        <p className="leading-relaxed">
-          <strong className="font-semibold text-slate-900">Manual guidance only:</strong>{' '}
-          This assistant does not install, activate, or modify eSIM settings automatically. Exact menu labels, supported roaming networks, and activation timing depend on your specific device variant and travel eSIM provider.
-        </p>
-      </div>
+      {/* Important Scope & Carrier Variability Note (BLUE) */}
+      <TravelWarningBanner
+        severity="info"
+        title="Manual guidance only"
+        message="This assistant does not install, activate, or modify eSIM settings automatically. Exact menu labels, supported roaming networks, and activation timing depend on your specific device variant and travel eSIM provider."
+      />
 
       {/* Phase Filter Bar */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
@@ -235,9 +245,16 @@ export const TravelSetupGuide: React.FC<TravelSetupGuideProps> = ({
 
               {/* Step Important Note */}
               {step.importantNote && (
-                <div className="mt-4 flex items-start gap-2.5 px-3.5 py-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs sm:text-sm text-amber-950">
-                  <ShieldAlert className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
-                  <p className="leading-relaxed">{step.importantNote}</p>
+                <div className="mt-4">
+                  <TravelWarningBanner
+                    severity="caution"
+                    title={
+                      step.phase === 'Cost Protection'
+                        ? 'Roaming & SIM Warning'
+                        : 'Important Caution'
+                    }
+                    message={step.importantNote}
+                  />
                 </div>
               )}
             </li>

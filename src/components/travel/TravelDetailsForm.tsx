@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, RotateCcw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import {
   DeviceBrand,
+  TravelConnectionMethod,
   TravelDurationOption,
   TravelEsimStatus,
   TravelOS,
@@ -409,6 +410,58 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
           </div>
         </div>
 
+        {/* Connection Method Selector */}
+        <div className="pt-1">
+          <span className="block text-sm font-semibold text-slate-800 mb-2">
+            Planned international connection method
+          </span>
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+            role="radiogroup"
+            aria-label="International connection method"
+          >
+            {(
+              [
+                {
+                  id: 'travel_esim',
+                  label: 'Separate Travel eSIM',
+                  desc: 'Install a dedicated travel eSIM for mobile data abroad while managing your primary SIM separately.',
+                },
+                {
+                  id: 'carrier_roaming',
+                  label: 'Existing Carrier Roaming',
+                  desc: 'Use your home carrier’s international roaming plan or daily travel pass on your existing SIM.',
+                },
+              ] as { id: TravelConnectionMethod; label: string; desc: string }[]
+            ).map((method) => {
+              const selected = (trip.connectionMethod || 'travel_esim') === method.id;
+              return (
+                <button
+                  key={method.id}
+                  id={`travel-connection-method-${method.id}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    onUpdateTrip({ ...trip, connectionMethod: method.id });
+                    setSavedNotice(false);
+                  }}
+                  className={`p-3.5 text-left rounded-xl border transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-blue-50 border-blue-600 text-blue-950'
+                      : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="text-sm font-bold">{method.label}</div>
+                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                    {method.desc}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Travel eSIM Provider Selector */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
           <div>
@@ -507,7 +560,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
           type="submit"
           className="inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
         >
-          <span>View Personalized Setup Guide</span>
+          <span>Continue to Readiness Check</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
