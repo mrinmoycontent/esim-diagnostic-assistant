@@ -17,15 +17,36 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       'other_issue',
     ],
     options: [
-      { id: 'yes', label: 'Yes, it is listed', sublabel: 'I can see the travel eSIM in SIM settings', indicator: 'positive' },
+      { id: 'yes', label: 'Yes, it is listed', sublabel: 'I can see an eSIM profile in SIM settings', indicator: 'positive' },
       { id: 'no', label: 'No, it is missing', sublabel: 'It never appeared or installation failed', indicator: 'negative' },
       { id: 'not_sure', label: 'Not Sure / Cannot Find It', sublabel: 'Need help checking my SIM list', indicator: 'neutral' },
     ],
     brandTips: {
-      apple: 'Go to Settings > Cellular (or Mobile Data) > SIMs. Look for your secondary/travel eSIM label.',
-      samsung: 'Go to Settings > Connections > SIM manager. Check if an eSIM is toggled on under eSIMs.',
+      apple: 'Go to Settings > Cellular (or Mobile Data) > SIMs. Look for your eSIM profile label.',
+      samsung: 'Go to Settings > Connections > SIM manager. Check if an eSIM is listed under eSIMs.',
       google: 'Go to Settings > Network & internet > SIMs. Check for your downloaded eSIM profile.',
       other: 'Go to Settings > Network & internet > Mobile network / SIM cards.',
+    },
+  },
+  {
+    id: 'profile_matches_order',
+    text: 'Is the listed eSIM profile the exact profile for this current order?',
+    subtitle: 'Many phones store older or expired eSIM profiles. Verify the carrier name, label, or ICCID last digits against your current order confirmation.',
+    applicableIssues: [
+      'qr_code_error',
+      'cant_install',
+      'wont_activate',
+    ],
+    options: [
+      { id: 'yes', label: 'Yes, confirmed same order/profile', sublabel: 'Label, provider, or ICCID matches my current eSIM order', indicator: 'positive' },
+      { id: 'no', label: 'No, it is an older or different SIM', sublabel: 'This listed eSIM belongs to a different line or past plan', indicator: 'negative' },
+      { id: 'not_sure', label: 'Not Sure / Haven\'t Verified Yet', sublabel: 'I see an eSIM listed, but have not confirmed its ICCID or order match', indicator: 'neutral' },
+    ],
+    brandTips: {
+      apple: 'Settings > General > About > Scroll to your eSIM section and compare the ICCID digits against your provider order email or app.',
+      samsung: 'Settings > Connections > SIM manager > Tap the listed eSIM to check the provider name, phone number, or ICCID.',
+      google: 'Settings > Network & internet > SIMs > Tap the listed eSIM > Check carrier label and SIM details.',
+      other: 'Open SIM settings and compare the listed eSIM provider label or ICCID with your current order confirmation.',
     },
   },
   {
@@ -287,6 +308,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       'installed_no_signal',
       'signal_no_internet',
       'cant_install',
+      'qr_code_error',
       'other_issue',
     ],
     options: [

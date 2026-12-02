@@ -161,14 +161,38 @@ export interface DiagnosticSession {
   answers: DiagnosticAnswers;
 }
 
+export type DiagnosticFlowType =
+  | 'qr_scanning_failure'
+  | 'installation_failure'
+  | 'activation_failure'
+  | 'device_incompatibility'
+  | 'no_service_sos'
+  | 'mobile_data_not_working'
+  | 'roaming_configuration_failure';
+
+export interface DiagnosticWarningItem {
+  id: string;
+  severity: WarningSeverity;
+  title: string;
+  message: string;
+  detail?: string;
+  /** Optional 1-based troubleshooting step number to anchor this warning contextually */
+  stepNumber?: number;
+}
+
 export interface DiagnosticEvaluation {
   id: string;
   title: string;
   evidenceStrength: 'High' | 'Medium' | 'Low';
   confidence?: 'High' | 'Medium' | 'Low';
+  severity?: WarningSeverity;
   category: DiagnosticCategory;
   summaryReason: string;
   whyIdentified: string[];
+  confirmedFacts?: string[];
+  possibleCauses?: string[];
+  contextualWarnings?: DiagnosticWarningItem[];
+  diagramType?: DiagnosticFlowType;
   solutionSteps: SolutionStep[];
   troubleshootingPlan?: TroubleshootingStep[];
   whenToEscalate?: string;
