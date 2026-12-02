@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Circle,
@@ -6,10 +6,19 @@ import {
   Wrench,
   ArrowRight,
   CheckCheck,
+  PlaneLanding,
 } from 'lucide-react';
 import { TravelTripDetails, TravelTroubleshootingId } from '../../types';
-import { getArrivalChecklistItems } from '../../data/travelModeData';
+import {
+  ANDROID_MENU_VARIABILITY_NOTE,
+  DO_NOT_DELETE_ESIM_WARNING,
+  PHASE_B_NO_WIFI_NOTE,
+  PHASE_B_WIFI_EXCEPTION_NOTE,
+  getArrivalChecklistItems,
+  getOsMenuPaths,
+} from '../../data/travelModeData';
 import { getCountryName } from '../../data/countriesData';
+import { TravelWarningBanner } from './TravelWarningBanner';
 
 interface ArrivalChecklistProps {
   trip: TravelTripDetails;
@@ -28,8 +37,23 @@ export const ArrivalChecklist: React.FC<ArrivalChecklistProps> = ({
   onOpenTroubleshootingIssue,
   onGoToReturnHome,
 }) => {
+  const [osPathMode, setOsPathMode] = useState<'active' | 'both'>('active');
+
   const items = useMemo(
     () => getArrivalChecklistItems(trip.os, trip.deviceBrand, trip),
+    [trip]
+  );
+  const iosItems = useMemo(
+    () => getArrivalChecklistItems('ios', 'apple', trip),
+    [trip]
+  );
+  const androidItems = useMemo(
+    () =>
+      getArrivalChecklistItems(
+        'android',
+        trip.deviceBrand === 'apple' ? 'other' : trip.deviceBrand,
+        trip
+      ),
     [trip]
   );
 
@@ -37,16 +61,23 @@ export const ArrivalChecklist: React.FC<ArrivalChecklistProps> = ({
   const totalCount = items.length;
   const percent = Math.round((completedCount / totalCount) * 100);
   const allComplete = completedCount === totalCount;
+  const homeName = getCountryName(trip.homeCountryCode) || 'your home country';
   const destinationName = getCountryName(trip.destinationCountryCode) || 'your destination';
   const osLabel = trip.os === 'ios' ? 'iOS' : 'Android';
+  const isCarrierRoaming = trip.connectionMethod === 'carrier_roaming';
+  const activePaths = getOsMenuPaths(trip.os, trip.deviceBrand);
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-700 text-white mb-2">
+            <PlaneLanding className="w-3.5 h-3.5" />
+            <span>Phase B · Upon Landing (No Wi-Fi Needed)</span>
+          </div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-950 tracking-tight">
-            Arrival Checklist
+            Phase B: Arrival Checklist
           </h2>
           <p className="text-sm text-slate-600 mt-1">
             Verify each item after landing in{' '}
@@ -55,17 +86,76 @@ export const ArrivalChecklist: React.FC<ArrivalChecklistProps> = ({
           </p>
         </div>
 
-        <button
-          id="travel-reset-checklist-btn"
-          type="button"
-          onClick={onResetChecklist}
-          disabled={completedCount === 0}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Reset Checklist</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="inline-flex p-0.5 bg-slate-100 border border-slate-200 rounded-lg text-xs">
+            <button
+              type="button"
+              onClick={() => setOsPathMode('active')}
+              className={`px-2.5 py-1.5 rounded-md font-semibold cursor-pointer ${
+                osPathMode === 'active'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {osLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOsPathMode('both')}
+              className={`px-2.5 py-1.5 rounded-md font-semibold cursor-pointer ${
+                osPathMode === 'both'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              iOS &amp; Android
+            </button>
+          </div>
+
+          <button
+            id="travel-reset-checklist-btn"
+            type="button"
+            onClick={onResetChecklist}
+            disabled={completedCount === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset Checklist</span>
+          </button>
+        </div>
       </div>
+
+      {/* Connection-Method & No-Wi-Fi Arrival Warnings */}
+      {isCarrierRoaming ? (
+        <TravelWarningBanner
+          severity="info"
+          title="Existing Home-Carrier International Roaming"
+          message={`Your trip uses your existing ${homeName} carrier’s roaming plan. Do not switch to a separate travel eSIM or automatically turn Data Roaming OFF on your Home SIM—home-carrier roaming settings depend on your carrier’s plan. Verify charges, roaming eligibility, and coverage in ${destinationName} with your carrier.`}
+          detail={
+            osPathMode === 'both' || trip.os === 'android'
+              ? ANDROID_MENU_VARIABILITY_NOTE
+              : undefined
+          }
+        />
+      ) : (
+        <div className="space-y-3">
+          <TravelWarningBanner
+            severity="critical"
+            title={DO_NOT_DELETE_ESIM_WARNING.title}
+            message={DO_NOT_DELETE_ESIM_WARNING.message}
+          />
+          <TravelWarningBanner
+            severity="info"
+            title="No Wi-Fi needed for normal network registration"
+            message={PHASE_B_NO_WIFI_NOTE}
+            detail={`${PHASE_B_WIFI_EXCEPTION_NOTE}${
+              osPathMode === 'both' || trip.os === 'android'
+                ? ` ${ANDROID_MENU_VARIABILITY_NOTE}`
+                : ''
+            }`}
+          />
+        </div>
+      )}
 
       {/* Progress Meter */}
       <div className="p-5 rounded-2xl bg-white border border-slate-200 space-y-3">
@@ -159,10 +249,27 @@ export const ArrivalChecklist: React.FC<ArrivalChecklistProps> = ({
                   <p className="text-sm text-slate-600 leading-relaxed">
                     {item.description}
                   </p>
-                  <p className="text-xs text-slate-500 pt-0.5">
-                    <span className="font-semibold text-slate-600">{osLabel}:</span>{' '}
-                    <code className="font-mono text-slate-700">{item.devicePath}</code>
-                  </p>
+                  {osPathMode === 'both' ? (
+                    <div className="pt-1 space-y-1 text-xs text-slate-500">
+                      <div>
+                        <span className="font-semibold text-slate-700 mr-1.5">iOS:</span>
+                        <code className="font-mono text-slate-700">
+                          {iosItems[idx]?.devicePath || item.devicePath}
+                        </code>
+                      </div>
+                      <div>
+                        <span className="font-semibold text-slate-700 mr-1.5">Android:</span>
+                        <code className="font-mono text-slate-700">
+                          {androidItems[idx]?.devicePath || item.devicePath}
+                        </code>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 pt-0.5">
+                      <span className="font-semibold text-slate-600">{osLabel}:</span>{' '}
+                      <code className="font-mono text-slate-700">{item.devicePath}</code>
+                    </p>
+                  )}
                 </div>
               </button>
 
@@ -186,7 +293,9 @@ export const ArrivalChecklist: React.FC<ArrivalChecklistProps> = ({
       {/* Bottom Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
         <p className="text-xs text-slate-500">
-          Settings vary by smartphone model and travel eSIM provider.
+          {trip.os === 'android' || osPathMode === 'both'
+            ? `${ANDROID_MENU_VARIABILITY_NOTE} Settings also depend on your provider (e.g., ${activePaths.dataSwitchingToggleName}).`
+            : 'Settings vary by smartphone model and travel eSIM provider.'}
         </p>
 
         <button

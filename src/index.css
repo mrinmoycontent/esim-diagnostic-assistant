@@ -10,6 +10,10 @@
 }
 
 @media print {
+  * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
   body {
     background-color: #ffffff !important;
     color: #0f172a !important;
@@ -20,12 +24,24 @@
   .print-only {
     display: block !important;
   }
+  .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
   .print-container {
     box-shadow: none !important;
     border: 1px solid #cbd5e1 !important;
-    padding: 0 !important;
+    padding: 16px !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
+  }
+  .print-container svg {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  .print-container .overflow-x-auto {
+    overflow: visible !important;
   }
 }

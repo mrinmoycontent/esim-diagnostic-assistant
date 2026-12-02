@@ -12,9 +12,21 @@ import {
   TravelTroubleshootingId,
 } from '../../types';
 import {
+  ANDROID_MENU_VARIABILITY_NOTE,
+  DO_NOT_DELETE_ESIM_WARNING,
   getTravelTroubleshootingScenarios,
   getDisplayModelName,
 } from '../../data/travelModeData';
+import { getCountryName } from '../../data/countriesData';
+import { TravelWarningBanner } from './TravelWarningBanner';
+
+const POST_INSTALL_ESIM_ISSUES: TravelTroubleshootingId[] = [
+  'no_network_after_arrival',
+  'travel_esim_no_service',
+  'mobile_data_not_working',
+  'unable_to_activate',
+  'roaming_not_working',
+];
 
 interface TravelTroubleshootingProps {
   trip: TravelTripDetails;
@@ -52,6 +64,11 @@ export const TravelTroubleshooting: React.FC<TravelTroubleshootingProps> = ({
 
   const osLabel = trip.os === 'ios' ? 'iOS' : 'Android';
   const modelName = getDisplayModelName(trip);
+  const isCarrierRoaming = trip.connectionMethod === 'carrier_roaming';
+  const homeName = getCountryName(trip.homeCountryCode) || 'your home country';
+  const destName = getCountryName(trip.destinationCountryCode) || 'your destination';
+  const showDoNotDeleteBanner =
+    !isCarrierRoaming && POST_INSTALL_ESIM_ISSUES.includes(activeScenario.id);
 
   return (
     <div className="space-y-6">
@@ -183,6 +200,22 @@ export const TravelTroubleshooting: React.FC<TravelTroubleshootingProps> = ({
             </p>
           </div>
 
+          {showDoNotDeleteBanner && (
+            <TravelWarningBanner
+              severity="critical"
+              title={DO_NOT_DELETE_ESIM_WARNING.title}
+              message={DO_NOT_DELETE_ESIM_WARNING.message}
+            />
+          )}
+
+          {isCarrierRoaming && (
+            <TravelWarningBanner
+              severity="info"
+              title="Existing Home-Carrier International Roaming"
+              message={`These steps follow your ${homeName} carrier’s international roaming plan for ${destName}. Do not switch to a separate travel eSIM—verify charges, roaming eligibility, and coverage directly with your home carrier.`}
+            />
+          )}
+
           {/* Likely Causes */}
           <div>
             <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
@@ -240,7 +273,8 @@ export const TravelTroubleshooting: React.FC<TravelTroubleshootingProps> = ({
             <div className="space-y-1">
               <p className="leading-relaxed">{activeScenario.providerCheckNote}</p>
               <p className="text-xs text-slate-500">
-                Supported settings and roaming behavior depend on your smartphone model and travel eSIM provider.
+                Supported settings and roaming behavior depend on your smartphone model and provider.
+                {trip.os === 'android' ? ` ${ANDROID_MENU_VARIABILITY_NOTE}` : ''}
               </p>
             </div>
           </div>

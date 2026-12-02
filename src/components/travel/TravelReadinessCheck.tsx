@@ -233,11 +233,30 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
       {/* Active Scenario Preview Banner */}
       {activeScenario && (
         <div className="p-4 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="text-xs font-semibold text-blue-300">
               Real-World Scenario Preview · {activeScenario.category}
             </div>
             <div className="text-sm font-bold">{activeScenario.title}</div>
+            {activeScenario.regionalWarning && (
+              <div
+                className={`inline-flex items-start gap-2 px-2.5 py-1.5 rounded-lg text-xs border ${
+                  activeScenario.regionalWarning.severity === 'critical'
+                    ? 'bg-red-950/80 border-red-400/50 text-red-100'
+                    : 'bg-amber-950/70 border-amber-400/50 text-amber-100'
+                }`}
+              >
+                {activeScenario.regionalWarning.severity === 'critical' ? (
+                  <OctagonAlert className="w-3.5 h-3.5 text-red-300 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+                )}
+                <span>
+                  <strong className="font-bold">{activeScenario.regionalWarning.label}:</strong>{' '}
+                  {activeScenario.regionalWarning.detail}
+                </span>
+              </div>
+            )}
             <p className="text-xs text-slate-300 leading-relaxed">
               {activeScenario.takeaway}
             </p>
@@ -343,7 +362,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   id={`load-readiness-${scenario.id}`}
                   type="button"
                   onClick={() => handleScenarioClick(scenario)}
-                  className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer space-y-1 ${
+                  className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
                     isSelected
                       ? 'border-blue-600 bg-blue-50/50'
                       : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
@@ -358,6 +377,29 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {scenario.summary}
                   </p>
+                  {scenario.regionalWarning && (
+                    <div
+                      className={`mt-1 p-2 rounded-lg border text-[11px] leading-snug flex items-start gap-1.5 ${
+                        scenario.regionalWarning.severity === 'critical'
+                          ? 'bg-red-50 border-red-200 text-red-900'
+                          : 'bg-amber-50 border-amber-200 text-amber-950'
+                      }`}
+                    >
+                      {scenario.regionalWarning.severity === 'critical' ? (
+                        <OctagonAlert className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <span className="font-bold block">
+                          {scenario.regionalWarning.label}
+                        </span>
+                        <span className="text-[11px] opacity-90">
+                          {scenario.regionalWarning.detail}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </button>
               );
             })}
@@ -397,6 +439,21 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           </div>
           <div className="shrink-0">{renderStatusInline(evaluation.checkAStatus)}</div>
         </div>
+
+        {/* Prominent Regional Device Compatibility Warnings (Visible Immediately in Check A) */}
+        {evaluation.checkAWarnings.length > 0 && (
+          <div id="readiness-regional-warnings" className="space-y-3">
+            {evaluation.checkAWarnings.map((w) => (
+              <TravelWarningBanner
+                key={w.id}
+                severity={w.severity}
+                title={w.title}
+                message={w.message}
+                detail={w.detail}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Purchase Region & Exact Variant */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -469,6 +526,59 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
             </p>
           </div>
         </div>
+
+        {/* Visible Regional Model Variant Reference Selector */}
+        {matchingVariantPresets.length > 0 && (
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-800">
+                Known {osLabel} Regional Model Variant Examples (Click to Apply &amp; Compare)
+              </span>
+              {!isIos && (
+                <span className="text-[11px] text-slate-500">
+                  Android hardware &amp; menus vary by manufacturer and version.
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {matchingVariantPresets.map((preset) => {
+                const isSelectedPreset = readiness.regionalVariant === preset.label;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() =>
+                      onUpdateReadiness({
+                        ...readiness,
+                        purchaseRegion: preset.region,
+                        regionalVariant: preset.label,
+                      })
+                    }
+                    className={`text-left p-2.5 rounded-lg border text-xs transition-colors cursor-pointer ${
+                      isSelectedPreset
+                        ? preset.knownNoEsimHardware
+                          ? 'bg-red-50 border-red-300 text-red-950'
+                          : 'bg-blue-50 border-blue-400 text-blue-950'
+                        : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
+                    }`}
+                  >
+                    <div className="font-bold flex items-center justify-between gap-2">
+                      <span>{preset.label}</span>
+                      {preset.knownNoEsimHardware && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-800 shrink-0">
+                          No eSIM HW
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                      {preset.note}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Manual Hardware Verification Controls */}
         <div className="space-y-4 pt-1">
@@ -658,21 +768,6 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
             </div>
           </div>
         </div>
-
-        {/* Check A Contextual Warnings */}
-        {evaluation.checkAWarnings.length > 0 && (
-          <div className="space-y-3">
-            {evaluation.checkAWarnings.map((w) => (
-              <TravelWarningBanner
-                key={w.id}
-                severity={w.severity}
-                title={w.title}
-                message={w.message}
-                detail={w.detail}
-              />
-            ))}
-          </div>
-        )}
 
         {/* Official Manufacturer & Provider Compatibility References */}
         <div className="pt-2 border-t border-slate-200 space-y-2.5">

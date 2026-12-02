@@ -378,6 +378,11 @@ export function extractPossibleCauses(
   }
 
   if (evaluation.id === 'qr_camera_scan_failure_new_profile') {
+    if (a.profile_matches_order === 'no') {
+      causes.push(
+        `The eSIM currently listed in your device settings belongs to an older or different SIM, so your new ${providerName} order still needs to be installed.`
+      );
+    }
     causes.push(
       'Optical QR detection failure (camera glare, dim display, cropped quiet zone around the QR border, or viewing the QR on the same device) — distinct from a failed profile download.'
     );
@@ -390,7 +395,22 @@ export function extractPossibleCauses(
     return causes;
   }
 
+  if (evaluation.id === 'qr_different_profile_order_mismatch') {
+    causes.push(
+      `The eSIM profile currently visible in device settings belongs to an older or different SIM, not your current ${providerName} order.`
+    );
+    causes.push(
+      `Your new ${providerName} eSIM profile still needs to be downloaded via QR code, manual SM-DP+ entry, or in-app setup.`
+    );
+    return causes;
+  }
+
   if (evaluation.id === 'qr_code_already_used' || evaluation.id === 'qr_carrier_rejected') {
+    if (a.profile_matches_order === 'no') {
+      causes.push(
+        `The eSIM profile currently listed in settings belongs to an older or unrelated SIM, while the new ${providerName} order encountered a token or carrier error.`
+      );
+    }
     causes.push('Single-use QR activation token has already been consumed, expired, or invalidated by an earlier attempt.');
     causes.push(`Provider-side reservation or RSP server provisioning error on ${providerName}'s backend.`);
     if (a.carrier_locked !== 'unlocked') {
@@ -422,7 +442,10 @@ export function extractPossibleCauses(
     return causes;
   }
 
-  if (evaluation.id === 'carrier_activation_pending') {
+  if (
+    evaluation.id === 'carrier_activation_pending' ||
+    evaluation.id === 'qr_activation_pending'
+  ) {
     causes.push(`Backend provisioning or SIM swap activation with ${providerName} may still be in progress or awaiting account verification.`);
     causes.push('Device may require a fresh network registration handshake after provider activation completes.');
     return causes;
@@ -539,19 +562,23 @@ export function buildContextualWarnings(
     });
   }
 
+  const alreadyInstalledForOrder =
+    a.esim_installed === 'yes' && a.profile_matches_order === 'yes';
+
   if (
     evaluation.id === 'qr_code_already_used' ||
     evaluation.id === 'qr_carrier_rejected' ||
-    a.qr_error_symptom === 'already_used' ||
-    a.qr_error_symptom === 'carrier_error'
+    (!alreadyInstalledForOrder &&
+      (a.qr_error_symptom === 'already_used' ||
+        a.qr_error_symptom === 'carrier_error'))
   ) {
     warnings.push({
       id: 'crit_invalid_activation_credentials',
       severity: 'critical',
       title: 'Invalid or Rejected Activation Credentials',
       message: 'The eSIM activation token or carrier handshake was rejected. Repeatedly scanning a consumed or invalid QR code will not resolve the issue.',
-      detail: `Verify whether a profile already appeared in SIM settings, then contact ${providerName} to check RSP reservation status or reissue valid activation credentials.`,
-      stepNumber: findMatchingStepNumber(steps, ['replacement', 'escalate', 'provider', 'contact', 'activation status']),
+      detail: `Verify whether a profile already appeared in SIM settings, check ${providerName}'s reinstallation policy before removing anything, and contact ${providerName} to check RSP reservation status or reissue valid activation credentials.`,
+      stepNumber: findMatchingStepNumber(steps, ['replacement', 'escalate', 'provider', 'contact', 'activation status', 'reinstallation policy']),
     });
   }
 
@@ -578,10 +605,10 @@ export function buildContextualWarnings(
       title: 'Profile Already Listed — Do Not Delete or Reinstall Blindly',
       message:
         a.profile_matches_order === 'yes'
-          ? `Because the ${providerName} profile for this order is already installed, do NOT delete it and do NOT try to reinstall it by rescanning the QR code.`
+          ? `Because the ${providerName} profile for this order is already installed, do NOT delete it and do NOT try to reinstall it by rescanning the QR code unless ${providerName}'s reinstallation policy has been checked and support confirms it.`
           : 'An eSIM profile is already listed in your phone settings. Verify whether it belongs to this exact order before attempting another installation or deleting anything.',
-      detail: 'Deleting an active or partially provisioned eSIM often invalidates single-use QR codes permanently.',
-      stepNumber: findMatchingStepNumber(steps, ['verify whether', 'identity', 'listed', 'profile', 'toggle']),
+      detail: `Deleting an active or partially provisioned eSIM often invalidates single-use QR codes permanently; check ${providerName}'s reinstallation policy first.`,
+      stepNumber: findMatchingStepNumber(steps, ['verify whether', 'identity', 'listed', 'profile', 'toggle', 'reinstallation policy']),
     });
   }
 
@@ -594,8 +621,8 @@ export function buildContextualWarnings(
       id: 'caution_single_use_qr',
       severity: 'caution',
       title: 'QR Codes May Be Single-Use',
-      message: `Many ${providerName} eSIM QR codes can only be redeemed once. Check provider activation status before requesting a replacement QR code.`,
-      stepNumber: findMatchingStepNumber(steps, ['activation status', 'qr', 'scan', 'manual']),
+      message: `Many ${providerName} eSIM QR codes can only be redeemed once. Check provider activation status and ${providerName}'s reinstallation policy before deleting an eSIM or requesting a replacement QR code.`,
+      stepNumber: findMatchingStepNumber(steps, ['activation status', 'qr', 'scan', 'manual', 'reinstallation policy']),
     });
   }
 

@@ -200,6 +200,159 @@ export function getOsMenuPaths(os: TravelOS, brand: DeviceBrand): OsMenuPaths {
   };
 }
 
+export const DO_NOT_DELETE_ESIM_WARNING = {
+  title: 'IMPORTANT: DO NOT DELETE YOUR INSTALLED eSIM',
+  message:
+    'If your travel eSIM has no service or mobile data is not working, do not delete the installed eSIM profile. Check your line settings, mobile data selection, roaming settings, network coverage and provider activation first. Contact your provider before removing the profile. QR-code reuse and reinstallation policies vary by provider; some activation codes are single-use.',
+} as const;
+
+export const PHASE_B_NO_WIFI_NOTE =
+  'The travel eSIM should normally connect without Wi-Fi if it was successfully installed and configured before departure. Follow any additional activation or network instructions from your provider.';
+
+export const PHASE_B_WIFI_EXCEPTION_NOTE =
+  'Exception: If your provider specifically requires Wi-Fi to trigger an in-app activation step, verify a digital ID, or refresh a pending order upon arrival, connect briefly to Wi-Fi to complete that provider-specific step.';
+
+export const ANDROID_MENU_VARIABILITY_NOTE =
+  'Android menu names and setting locations vary by manufacturer (such as Samsung, Google Pixel, Xiaomi, or Oppo) and Android version.';
+
+export interface PreDepartureChecklistItem {
+  id: string;
+  stepNumber: number;
+  title: string;
+  description: string;
+  iosPath?: string;
+  androidPath?: string;
+}
+
+export function getPreDepartureChecklistItems(
+  trip: TravelTripDetails
+): PreDepartureChecklistItem[] {
+  const homeCountry = getCountryName(trip.homeCountryCode) || 'your home country';
+  const destination = getCountryName(trip.destinationCountryCode) || 'your destination';
+  const modelName = getDisplayModelName(trip);
+  const provider = getTravelProviderInfo(trip);
+  const providerRef = provider.isNamed ? provider.displayName : 'your travel eSIM provider';
+  const iosPaths = getOsMenuPaths('ios', 'apple');
+  const androidPaths = getOsMenuPaths(
+    'android',
+    trip.deviceBrand === 'apple' ? 'other' : trip.deviceBrand
+  );
+
+  if (trip.connectionMethod === 'carrier_roaming') {
+    return [
+      {
+        id: 'phase_a_roam_compat',
+        stepNumber: 1,
+        title: `Verify device roaming & VoLTE support for ${destination}`,
+        description: `Confirm your exact ${modelName} model variant supports 4G/5G and VoLTE roaming bands used in ${destination} (especially where 3G networks are shut down).`,
+        iosPath: iosPaths.modelCheck,
+        androidPath: androidPaths.modelCheck,
+      },
+      {
+        id: 'phase_a_roam_eligibility',
+        stepNumber: 2,
+        title: `Check ${homeCountry} carrier roaming eligibility, coverage & charges`,
+        description: `Verify with your ${homeCountry} carrier whether ${destination} is covered, what daily roaming pass or pay-as-you-go charges apply, and when billing periods start and reset.`,
+      },
+      {
+        id: 'phase_a_roam_no_unlock_needed',
+        stepNumber: 3,
+        title: 'Carrier unlock not required for your existing home carrier',
+        description: `Because you are using your existing ${homeCountry} carrier’s international roaming on your current SIM, third-party carrier unlocking is not required (unlocking is only needed when adding a different network provider’s eSIM).`,
+        iosPath: iosPaths.carrierLockCheck,
+        androidPath: androidPaths.carrierLockCheck,
+      },
+      {
+        id: 'phase_a_roam_wifi_setup',
+        stepNumber: 4,
+        title: 'Use home Wi-Fi to activate or confirm any roaming pass',
+        description: `While on stable home Wi-Fi, open your ${homeCountry} carrier app or account portal to opt in to your international roaming pack or verify roaming is enabled on your account.`,
+      },
+      {
+        id: 'phase_a_roam_sim_active',
+        stepNumber: 5,
+        title: 'Confirm your Home SIM / eSIM profile is active and labeled',
+        description: `Check your SIM settings to make sure your ${homeCountry} line is switched ON and clearly labeled as Home.`,
+        iosPath: iosPaths.esimMenu,
+        androidPath: androidPaths.esimMenu,
+      },
+      {
+        id: 'phase_a_roam_save_support',
+        stepNumber: 6,
+        title: 'Save your carrier’s international support & roaming rules',
+        description: `Keep an offline note of your ${homeCountry} carrier’s overseas support number, roaming pass terms, and whether Data Roaming must be ON after landing in ${destination}.`,
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'phase_a_compat',
+      stepNumber: 1,
+      title: 'Verify device compatibility, including exact regional model variant',
+      description: `Confirm your exact ${modelName} model number supports eSIM (dial *#06# for a 32-digit EID and check Add eSIM in Settings). Hardware differs by purchase region even under the same marketing name.`,
+      iosPath: `${iosPaths.modelCheck} · Dial *#06#`,
+      androidPath: `${androidPaths.modelCheck} · Dial *#06#`,
+    },
+    {
+      id: 'phase_a_coverage_timing',
+      stepNumber: 2,
+      title: 'Check destination coverage and plan validity/activation timing',
+      description: `Confirm ${destination} is included in ${provider.possessiveName} plan coverage and check whether plan validity starts immediately on installation or upon connecting in ${destination}.`,
+    },
+    {
+      id: 'phase_a_unlock',
+      stepNumber: 3,
+      title: 'Check carrier-unlock status (for using a different network provider)',
+      description: `Because a separate travel eSIM uses another provider, verify your ${modelName} is carrier-unlocked. (Unlocking is not unnecessarily required if you only use your existing ${homeCountry} carrier’s roaming.)`,
+      iosPath: iosPaths.carrierLockCheck,
+      androidPath: androidPaths.carrierLockCheck,
+    },
+    {
+      id: 'phase_a_home_wifi',
+      stepNumber: 4,
+      title: 'Connect to stable home Wi-Fi',
+      description: `Use reliable, unrestricted home Wi-Fi (avoid airport captive portals and pause any VPN) so the encrypted eSIM download completes cleanly.`,
+    },
+    {
+      id: 'phase_a_install_esim',
+      stepNumber: 5,
+      title: `Scan and install the travel eSIM per ${provider.possessiveName} instructions`,
+      description: `Install via QR code, ${providerRef} app, or manual SM-DP+ code only if ${providerRef} supports pre-departure installation.`,
+      iosPath: iosPaths.addEsim,
+      androidPath: androidPaths.addEsim,
+    },
+    {
+      id: 'phase_a_confirm_settings',
+      stepNumber: 6,
+      title: 'Confirm the profile appears in your device’s SIM settings',
+      description: `Verify the newly installed travel eSIM profile appears in your cellular/SIM list before closing Settings.`,
+      iosPath: iosPaths.esimMenu,
+      androidPath: androidPaths.esimMenu,
+    },
+    {
+      id: 'phase_a_label_lines',
+      stepNumber: 7,
+      title: 'Label the lines clearly as Home and Travel',
+      description: `Rename your primary ${homeCountry} line to "Home" and your new eSIM to "Travel – ${destination}" so you never toggle the wrong SIM abroad.`,
+      iosPath: iosPaths.esimMenu,
+      androidPath: androidPaths.esimMenu,
+    },
+    {
+      id: 'phase_a_save_details',
+      stepNumber: 8,
+      title: 'Save activation details and provider support instructions',
+      description: `Store an offline copy of your ${providerRef} order reference, SM-DP+ details, APN notes (if any), and support link in case you need help without Wi-Fi.`,
+    },
+    {
+      id: 'phase_a_validity_rule',
+      stepNumber: 9,
+      title: 'Confirm when the plan’s validity period begins',
+      description: `Note that installing the eSIM before departure does not necessarily mean the data plan becomes active immediately—follow ${provider.possessiveName} validity instructions and keep mobile data on Home until landing unless instructed otherwise.`,
+    },
+  ];
+}
+
 export function generatePersonalizedSetupGuide(trip: TravelTripDetails): TravelGuideStep[] {
   const homeCountry = getCountryName(trip.homeCountryCode) || 'your home country';
   const destination = getCountryName(trip.destinationCountryCode) || 'your destination';
@@ -210,6 +363,115 @@ export function generatePersonalizedSetupGuide(trip: TravelTripDetails): TravelG
   const provider = getTravelProviderInfo(trip);
   const providerRef = provider.isNamed ? provider.displayName : 'your travel eSIM provider';
   const providerPossessive = provider.possessiveName;
+  const androidNote = isIos ? '' : ` ${ANDROID_MENU_VARIABILITY_NOTE}`;
+
+  if (trip.connectionMethod === 'carrier_roaming') {
+    return [
+      {
+        id: 'step-compatibility',
+        stepNumber: 1,
+        phase: 'Before Departure',
+        title: `Verify ${modelName} roaming & band compatibility for ${destination}`,
+        summary: `Confirm your exact ${modelName} variant supports 4G/5G and VoLTE roaming on partner networks in ${destination}.`,
+        devicePath: paths.modelCheck,
+        actionItems: [
+          `Check your exact model identifier at ${paths.modelCheck}.${androidNote}`,
+          `Confirm with your ${homeCountry} carrier that your phone supports VoLTE international roaming in ${destination}.`,
+          `No separate travel eSIM hardware check is needed if your existing physical SIM or home eSIM already works domestically.`,
+        ],
+      },
+      {
+        id: 'step-carrier-unlock',
+        stepNumber: 2,
+        phase: 'Before Departure',
+        title: 'Carrier unlock not required for your existing home carrier',
+        summary: `You do not need to unlock your ${modelName} when roaming strictly on your existing ${homeCountry} carrier SIM.`,
+        devicePath: paths.carrierLockCheck,
+        actionItems: [
+          `If you are staying on your existing ${homeCountry} carrier’s international roaming plan, carrier unlocking is not required.`,
+          `Only verify carrier-unlock status if you later decide to add a separate travel eSIM from a different provider.`,
+        ],
+      },
+      {
+        id: 'step-install-before-departure',
+        stepNumber: 3,
+        phase: 'Before Departure',
+        title: `Confirm roaming eligibility, coverage & charges with your ${homeCountry} carrier`,
+        summary: `Verify destination coverage, daily pass vs. pay-per-use rates, and activation rules before leaving ${homeCountry}.`,
+        actionItems: [
+          `Confirm ${destination} is included in your ${homeCountry} carrier’s international roaming zone.`,
+          `Check exact daily pass fees, included data/voice/SMS allowances, and excess usage charges.`,
+          `Use stable home Wi-Fi to opt in or activate any required international roaming add-on in your carrier app before departure.`,
+        ],
+        importantNote: `Home-carrier roaming settings, eligibility, and charges depend entirely on your ${homeCountry} carrier plan. Confirm them directly with your carrier before departing.`,
+      },
+      {
+        id: 'step-select-data-line',
+        stepNumber: 4,
+        phase: 'Device Configuration',
+        title: `Keep your Home (${homeCountry}) SIM selected for Mobile Data`,
+        summary: `Continue using your existing Home SIM line in ${destination}—do not switch to a separate travel eSIM.`,
+        devicePath: paths.selectDataLine,
+        actionItems: [
+          `Confirm your primary ${homeCountry} SIM remains turned ON in ${paths.esimMenu}.${androidNote}`,
+          `Keep ${isIos ? 'Cellular Data' : 'Mobile Data'} assigned to your Home SIM.`,
+          `Label your Home line clearly if you have any older unused eSIMs stored on the phone.`,
+        ],
+      },
+      {
+        id: 'step-configure-roaming',
+        stepNumber: 5,
+        phase: 'Device Configuration',
+        title: 'Configure Data Roaming per your home carrier’s plan instructions',
+        summary: `Do not automatically turn Data Roaming OFF on your Home SIM—follow your ${homeCountry} carrier’s exact instructions for your roaming plan.`,
+        devicePath: paths.dataRoamingLine,
+        actionItems: [
+          `If your roaming pack includes international data in ${destination}, your ${homeCountry} carrier typically requires Data Roaming switched ON on your Home SIM to use that data abroad.`,
+          `If you only want voice/SMS roaming and want to block cellular data on your Home SIM, keep Data Roaming OFF per your carrier’s guidance.`,
+          `Check your carrier app to confirm whether data roaming toggles affect daily pass triggers.`,
+        ],
+        importantNote: `Home-carrier roaming settings depend on your specific roaming plan. Do not turn Home SIM Data Roaming off blindly if you intend to use your carrier’s roaming data pass.`,
+      },
+      {
+        id: 'step-keep-primary-calls-sms',
+        stepNumber: 6,
+        phase: 'Device Configuration',
+        title: 'Verify voice, SMS, and 2FA access on your Home SIM',
+        summary: `Check how calls, incoming/outgoing SMS, and voicemail are billed under your ${homeCountry} carrier roaming plan.`,
+        devicePath: paths.voiceLineSetting,
+        actionItems: [
+          `Confirm whether standard voice calls and texts in ${destination} are included in your daily pass or billed per minute/message.`,
+          `Use Wi-Fi Calling when on trusted Wi-Fi only after verifying how your carrier bills international Wi-Fi calls.`,
+        ],
+      },
+      {
+        id: 'step-avoid-roaming-charges',
+        stepNumber: 7,
+        phase: 'Cost Protection',
+        title: 'Monitor usage alerts and roaming pass boundaries',
+        summary: `Track data caps and daily pass renewal times so you do not exceed your ${homeCountry} roaming allowance.`,
+        actionItems: [
+          `Watch for welcome SMS alerts from your ${homeCountry} carrier upon landing in ${destination}.`,
+          `Turn on Low Data Mode / Data Saver if your carrier roaming pass has a small daily high-speed cap.`,
+          `Verify which time zone governs 24-hour roaming pass billing windows.`,
+        ],
+      },
+      {
+        id: 'step-troubleshoot-arrival',
+        stepNumber: 8,
+        phase: 'After Landing',
+        title: `Connect and verify roaming service after landing in ${destination}`,
+        summary: `Allow your phone to register on a local partner tower without needing Wi-Fi.`,
+        devicePath: paths.networkSelection,
+        actionItems: [
+          `Toggle Airplane Mode ON for approximately 20 seconds, then OFF, and wait 2–5 minutes for partner network registration.`,
+          `Confirm Data Roaming on your Home SIM matches your ${homeCountry} carrier’s roaming plan instructions.`,
+          `Turn Wi-Fi OFF briefly and test loading a webpage; contact your ${homeCountry} carrier if roaming registration fails.`,
+        ],
+        importantNote: `If your Home SIM is an eSIM, do not delete it while troubleshooting overseas—contact your ${homeCountry} carrier first.`,
+      },
+    ];
+  }
 
   const durationNote =
     trip.duration === '1_plus_month' || trip.duration === '2-4_weeks'
@@ -426,50 +688,100 @@ export function getArrivalChecklistItems(
 ): ArrivalChecklistItem[] {
   const paths = getOsMenuPaths(os, brand);
   const isIos = os === 'ios';
+  const homeCountry = trip ? getCountryName(trip.homeCountryCode) || 'your home country' : 'your home country';
+  const destination = trip ? getCountryName(trip.destinationCountryCode) || 'your destination' : 'your destination';
   const providerPossessive = trip
     ? getTravelProviderInfo(trip).possessiveName
     : 'your travel eSIM provider’s';
+  const androidNote = isIos ? '' : ` (${ANDROID_MENU_VARIABILITY_NOTE})`;
+
+  if (trip?.connectionMethod === 'carrier_roaming') {
+    return [
+      {
+        id: 'travel_esim_installed',
+        title: 'Confirm home-carrier roaming eligibility & plan',
+        description: `Verify your ${homeCountry} carrier roaming pass or plan covers ${destination} and review applicable charges before using cellular data.`,
+        devicePath: 'Check home carrier app / roaming confirmation SMS',
+        relatedTroubleshootingId: 'roaming_not_working',
+      },
+      {
+        id: 'travel_esim_enabled',
+        title: 'Confirm your Home SIM line is ON',
+        description: `Verify your existing ${homeCountry} SIM/eSIM line is enabled in SIM settings (no separate travel eSIM switch needed).${androidNote}`,
+        devicePath: paths.esimMenu,
+        relatedTroubleshootingId: 'no_network_after_arrival',
+      },
+      {
+        id: 'correct_data_line_selected',
+        title: `Keep Home SIM selected for ${isIos ? 'Cellular Data' : 'Mobile Data'}`,
+        description: `Confirm your Home SIM remains selected as the active data line for your carrier roaming plan.`,
+        devicePath: paths.selectDataLine,
+        relatedTroubleshootingId: 'mobile_data_not_working',
+      },
+      {
+        id: 'roaming_settings_checked',
+        title: 'Set Home SIM Data Roaming per your carrier’s plan',
+        description: `Home-carrier roaming settings depend on your plan: enable Data Roaming on your Home SIM if required by your ${homeCountry} carrier’s roaming pass, or follow your carrier’s specific instructions.`,
+        devicePath: paths.dataRoamingLine,
+        relatedTroubleshootingId: 'roaming_not_working',
+      },
+      {
+        id: 'network_selection_checked',
+        title: 'Airplane Mode (~20s) & partner network registration',
+        description: `Turn Airplane Mode ON for ~20 seconds, then OFF, and wait 2–5 minutes for your phone to register on an authorized partner network in ${destination}.`,
+        devicePath: `${paths.networkSelection} (toggle Airplane Mode 20s first)`,
+        relatedTroubleshootingId: 'no_network_after_arrival',
+      },
+      {
+        id: 'internet_connectivity_tested',
+        title: 'Test mobile data & watch carrier alerts',
+        description: 'Turn Wi-Fi OFF temporarily, open a webpage to verify roaming data works, and confirm any welcome SMS from your home carrier.',
+        devicePath: 'Turn Wi-Fi OFF temporarily & load a webpage',
+        relatedTroubleshootingId: 'mobile_data_not_working',
+      },
+    ];
+  }
 
   return [
     {
       id: 'travel_esim_installed',
-      title: 'Travel eSIM installed',
-      description: 'Confirm your travel eSIM profile appears in your device SIM list (not stuck on an installation error).',
+      title: 'Confirm Travel eSIM is installed (do not delete)',
+      description: `Verify your Travel eSIM profile appears in your SIM list (keep it intact—do not delete the installed eSIM if it does not connect right away).${androidNote}`,
       devicePath: paths.esimMenu,
       relatedTroubleshootingId: 'unable_to_activate',
     },
     {
       id: 'travel_esim_enabled',
-      title: 'Travel eSIM enabled',
-      description: `After landing, confirm the travel eSIM line toggle is switched ON in line with ${providerPossessive} activation instructions.`,
+      title: 'Turn on the Travel eSIM line',
+      description: `After landing in ${destination}, switch the Travel eSIM line toggle ON in line with ${providerPossessive} activation instructions.`,
       devicePath: paths.esimMenu,
       relatedTroubleshootingId: 'travel_esim_no_service',
     },
     {
       id: 'correct_data_line_selected',
-      title: 'Correct mobile data line selected',
-      description: `Set ${isIos ? 'Cellular Data' : 'Mobile Data'} to your Travel eSIM and turn OFF "${paths.dataSwitchingToggleName}" (if shown).`,
-      devicePath: paths.selectDataLine,
+      title: 'Select Travel eSIM for mobile data & disable auto switching',
+      description: `Set ${isIos ? 'Cellular Data' : 'Mobile Data'} to your Travel eSIM and, where available, turn OFF "${paths.dataSwitchingToggleName}" to prevent automatic fallback to your Home SIM unless you understand possible home-carrier charges.`,
+      devicePath: `${paths.selectDataLine} · ${paths.dataSwitchingToggle}`,
       relatedTroubleshootingId: 'mobile_data_not_working',
     },
     {
       id: 'roaming_settings_checked',
-      title: 'Roaming settings checked',
-      description: `Verify Data Roaming matches ${providerPossessive} instructions on the Travel eSIM and is OFF on your Primary SIM (note: calls, SMS, voicemail, or carrier passes may still incur charges).`,
+      title: 'Enable Travel eSIM Data Roaming (if required) & keep Home SIM roaming OFF',
+      description: `Enable Data Roaming on your Travel eSIM when required by ${providerPossessive} instructions, and keep Data Roaming OFF on your primary ${homeCountry} Home SIM to help avoid unintended home-carrier data roaming charges.`,
       devicePath: paths.dataRoamingLine,
       relatedTroubleshootingId: 'roaming_not_working',
     },
     {
       id: 'network_selection_checked',
-      title: 'Network selection checked',
-      description: 'Confirm your travel eSIM has connected to a local carrier. Manual network selection is optional and only needed if automatic registration fails and your device/carrier supports it.',
-      devicePath: paths.networkSelection,
+      title: 'Toggle Airplane Mode ON (~20s) then OFF & wait for registration',
+      description: `Turn Airplane Mode ON for approximately 20 seconds, then turn it OFF and wait 2–5 minutes for network registration in ${destination}. (Manual network selection is optional only if automatic registration fails and your device/provider supports it.)`,
+      devicePath: `Airplane Mode (20s ON → OFF) · ${paths.networkSelection}`,
       relatedTroubleshootingId: 'no_network_after_arrival',
     },
     {
       id: 'internet_connectivity_tested',
-      title: 'Internet connectivity tested',
-      description: 'Turn Wi-Fi OFF temporarily and open a webpage or maps app to verify live cellular data works.',
+      title: 'Wait for network registration & test mobile data',
+      description: 'Confirm signal bars appear, turn Wi-Fi OFF temporarily, and open a webpage or maps app to verify live cellular data works.',
       devicePath: 'Turn Wi-Fi OFF temporarily & load a webpage',
       relatedTroubleshootingId: 'mobile_data_not_working',
     },
@@ -484,6 +796,55 @@ export function generateReturningHomeGuide(trip: TravelTripDetails): ReturnHomeS
   const isIos = trip.os === 'ios';
   const provider = getTravelProviderInfo(trip);
   const providerRef = provider.isNamed ? provider.displayName : 'your travel eSIM provider';
+
+  if (trip.connectionMethod === 'carrier_roaming') {
+    return [
+      {
+        id: 'return_switch_data',
+        stepNumber: 1,
+        title: `Confirm your Primary (${homeCountry}) SIM is active for domestic service`,
+        description: `Once you land back in ${homeCountry}, confirm your existing Home SIM remains selected for ${isIos ? 'Cellular Data' : 'Mobile Data'}, Voice, and SMS.`,
+        devicePath: paths.selectDataLine,
+        bulletPoints: [
+          `Verify your ${homeCountry} line is turned ON in ${paths.esimMenu}.`,
+          `Confirm ${isIos ? 'Cellular Data' : 'Mobile Data'} and ${paths.voiceLineSetting} are set to your Home SIM.`,
+        ],
+      },
+      {
+        id: 'return_review_roaming',
+        stepNumber: 2,
+        title: 'Review Data Roaming & network selection settings',
+        description: `Review temporary international settings after returning from ${destination}.`,
+        devicePath: paths.dataRoamingLine,
+        bulletPoints: [
+          `Review Data Roaming on your Home SIM and adjust it according to your ${homeCountry} carrier’s domestic guidance.`,
+          `If you used optional manual network selection in ${destination}, switch Network Selection back to Automatic.`,
+        ],
+      },
+      {
+        id: 'return_manage_travel_esim',
+        stepNumber: 3,
+        title: 'Check carrier roaming pass status & itemized usage',
+        description: `Confirm any temporary roaming add-on or daily pass stops triggering once you are back in ${homeCountry}.`,
+        bulletPoints: [
+          `Check your ${homeCountry} carrier app to ensure no unintended recurring international add-on remains active if you only wanted a trip pass.`,
+          `Review your carrier usage summary for your trip to ${destination}.`,
+        ],
+      },
+      {
+        id: 'return_verify_service',
+        stepNumber: 4,
+        title: 'Verify domestic calls, SMS, and mobile data',
+        description: `Confirm your ${modelName} has cleanly re-registered on your home network in ${homeCountry}.`,
+        devicePath: 'Toggle Airplane Mode ON for 15 seconds, then OFF',
+        bulletPoints: [
+          `Toggle Airplane Mode ON for 15 seconds and back OFF to refresh registration with your home carrier.`,
+          `Temporarily disable Wi-Fi and load a webpage to confirm primary mobile data works.`,
+          `Place a quick test call or send a text to confirm voice, SMS, and voicemail are working normally.`,
+        ],
+      },
+    ];
+  }
 
   return [
     {
@@ -555,6 +916,159 @@ export function getTravelTroubleshootingScenarios(
   const provider = getTravelProviderInfo(trip);
   const providerRef = provider.isNamed ? provider.displayName : 'your travel eSIM provider';
   const providerPossessive = provider.possessiveName;
+  const androidNote = isIos ? '' : ` ${ANDROID_MENU_VARIABILITY_NOTE}`;
+
+  if (trip.connectionMethod === 'carrier_roaming') {
+    return [
+      {
+        id: 'no_network_after_arrival',
+        title: 'No network after arrival (Home-Carrier Roaming)',
+        shortDescription: `Your ${homeCountry} SIM has not registered with a local partner network after landing in ${destination}.`,
+        severity: 'High',
+        likelyCauses: [
+          'Initial international partner registration can take 2–5 minutes after turning Airplane Mode OFF.',
+          `International roaming may not be enabled on your ${homeCountry} carrier account or ${destination} may not be in your roaming zone.`,
+          'Home SIM line toggle or network selection needs a refresh.',
+        ],
+        steps: [
+          {
+            title: 'Toggle Airplane Mode (~20 seconds)',
+            detail: `Turn Airplane Mode ON for ~20 seconds, then OFF, and wait 2–5 minutes for partner network registration in ${destination}.`,
+          },
+          {
+            title: 'Verify your Home SIM line is switched ON',
+            detail: `Confirm your ${homeCountry} SIM/eSIM is enabled (do not switch to a separate travel eSIM).${androidNote}`,
+            devicePath: paths.esimMenu,
+          },
+          {
+            title: 'Confirm roaming eligibility & destination coverage with your carrier',
+            detail: `Contact your ${homeCountry} carrier or check your carrier app over Wi-Fi to confirm international roaming is active for ${destination}.`,
+          },
+        ],
+        providerCheckNote: `Home-carrier roaming availability and partner networks in ${destination} depend on your ${homeCountry} carrier plan.`,
+      },
+      {
+        id: 'travel_esim_no_service',
+        title: 'Home SIM showing No Service abroad',
+        shortDescription: `Status bar shows No Service or SOS Only on your ${homeCountry} line while in ${destination}.`,
+        severity: 'High',
+        likelyCauses: [
+          `${destination} may not be covered by your ${homeCountry} carrier’s international roaming plan.`,
+          'Account-level international roaming bar may be active on your carrier account.',
+          'Device needs a restart or optional manual partner selection (if supported).',
+        ],
+        steps: [
+          {
+            title: `Check roaming eligibility & coverage with your ${homeCountry} carrier`,
+            detail: `Verify over Wi-Fi in your carrier app or support chat that ${destination} is included and international roaming is provisioned.`,
+          },
+          {
+            title: 'Restart your device & toggle Airplane Mode',
+            detail: `Power cycle your ${modelName} or toggle Airplane Mode ON for 20 seconds then OFF to re-register.`,
+          },
+          {
+            title: 'Optional: Check manual network selection (if supported)',
+            detail: `Only if advised by your ${homeCountry} carrier and supported on ${modelName}, test selecting an authorized local partner network.`,
+            devicePath: paths.networkSelection,
+          },
+        ],
+        providerCheckNote: `If your Home SIM is an eSIM, do not delete it—contact your ${homeCountry} carrier first.`,
+      },
+      {
+        id: 'mobile_data_not_working',
+        title: 'Mobile data not working on Home-Carrier Roaming',
+        shortDescription: `Signal bars are visible in ${destination}, but websites and apps do not load.`,
+        severity: 'High',
+        likelyCauses: [
+          `Data Roaming on your ${homeCountry} SIM does not match your carrier’s roaming pass instructions.`,
+          'Daily roaming pass allowance may be exhausted or require opt-in.',
+          'Active VPN or custom DNS is blocking roaming data.',
+        ],
+        steps: [
+          {
+            title: `Confirm ${isIos ? 'Cellular Data' : 'Mobile Data'} is assigned to your Home SIM`,
+            detail: `Ensure your primary ${homeCountry} SIM is selected for Mobile Data.${androidNote}`,
+            devicePath: paths.selectDataLine,
+          },
+          {
+            title: 'Check Data Roaming per your home carrier’s plan',
+            detail: `Home-carrier roaming settings depend on your plan: if your roaming pass includes data in ${destination}, ensure Data Roaming is ON as instructed by your ${homeCountry} carrier.`,
+            devicePath: paths.dataRoamingLine,
+          },
+          {
+            title: 'Verify roaming pack allowance & charges',
+            detail: `Check your ${homeCountry} carrier app over Wi-Fi to confirm your roaming pass is active and has remaining data.`,
+          },
+        ],
+        providerCheckNote: `Verify roaming data charges, pass activation, and daily caps directly with your ${homeCountry} carrier.`,
+      },
+      {
+        id: 'unable_to_activate',
+        title: 'Home-carrier roaming pass not activating',
+        shortDescription: `Roaming add-on or daily pass has not activated in ${destination}.`,
+        severity: 'High',
+        likelyCauses: [
+          `Roaming pack opt-in was not completed with your ${homeCountry} carrier before departure.`,
+          'Account spending cap or roaming block is preventing activation.',
+        ],
+        steps: [
+          {
+            title: 'Check your carrier app / SMS alerts over Wi-Fi',
+            detail: `Open your ${homeCountry} carrier app to confirm whether your roaming pass requires manual opt-in or SMS confirmation.`,
+          },
+          {
+            title: `Contact ${homeCountry} carrier support`,
+            detail: `Ask your carrier to verify roaming eligibility, destination coverage for ${destination}, and any account-level roaming bars.`,
+          },
+        ],
+        providerCheckNote: `Roaming pass rules and eligibility depend on your ${homeCountry} carrier.`,
+      },
+      {
+        id: 'roaming_not_working',
+        title: 'Roaming settings check (Home-Carrier Plan)',
+        shortDescription: `Connected to a partner tower in ${destination}, or roaming data fails to initialize.`,
+        severity: 'Medium',
+        likelyCauses: [
+          'Data Roaming toggle on Home SIM needs to match carrier plan rules.',
+          'Modem needs a 20-second Airplane Mode refresh.',
+        ],
+        steps: [
+          {
+            title: 'Check Data Roaming per carrier instructions',
+            detail: `Do not automatically disable Data Roaming if your ${homeCountry} carrier’s roaming plan requires it ON for overseas data.`,
+            devicePath: paths.dataRoamingLine,
+          },
+          {
+            title: 'Refresh cellular registration (Airplane Mode ~20s)',
+            detail: 'Turn Airplane Mode ON for ~20 seconds, then OFF, and test loading a webpage with Wi-Fi OFF.',
+          },
+        ],
+        providerCheckNote: `Contact your ${homeCountry} carrier to confirm partner coverage and billing terms in ${destination}.`,
+      },
+      {
+        id: 'unexpected_roaming_charges',
+        title: 'Unexpected roaming charges',
+        shortDescription: `Received a higher-than-expected roaming bill or alert from your ${homeCountry} carrier.`,
+        severity: 'Medium',
+        likelyCauses: [
+          `Pay-as-you-go rates applied instead of a daily pass, or ${destination} fell outside your carrier’s included roaming zone.`,
+          'Calls, SMS, voicemail, or excess data triggered additional carrier charges.',
+        ],
+        steps: [
+          {
+            title: `Check itemized roaming terms with your ${homeCountry} carrier`,
+            detail: `Review whether ${destination} is covered under a flat daily pass or billed per MB/minute/SMS.`,
+          },
+          {
+            title: 'Adjust Data Roaming or Low Data Mode if needed',
+            detail: `If you want to stop cellular data usage while keeping Wi-Fi, turn Data Roaming OFF on your Home SIM per your carrier’s guidance.`,
+            devicePath: paths.dataRoamingLine,
+          },
+        ],
+        providerCheckNote: `Contact your ${homeCountry} carrier directly to review roaming pass eligibility, destination zones, and itemized charges.`,
+      },
+    ];
+  }
 
   return [
     {
@@ -622,7 +1136,7 @@ export function getTravelTroubleshootingScenarios(
           devicePath: paths.networkSelection,
         },
       ],
-      providerCheckNote: `Do not delete your travel eSIM to "reinstall" it unless ${providerRef} explicitly instructs you to—many eSIM profiles can only be installed once.`,
+      providerCheckNote: `Do not delete your installed travel eSIM unless ${providerRef} explicitly instructs you to—QR-code reuse and reinstallation policies vary by provider, and some activation codes are single-use.`,
     },
     {
       id: 'mobile_data_not_working',

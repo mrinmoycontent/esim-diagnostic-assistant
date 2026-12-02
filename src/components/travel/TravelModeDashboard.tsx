@@ -39,6 +39,7 @@ const STORAGE_KEY_TRIP = 'esim_travel_mode_trip_v1';
 const STORAGE_KEY_READINESS = 'esim_travel_mode_readiness_v1';
 const STORAGE_KEY_ARRIVAL = 'esim_travel_mode_arrival_checklist_v1';
 const STORAGE_KEY_SETUP = 'esim_travel_mode_setup_reviewed_v1';
+const STORAGE_KEY_PHASE_A = 'esim_travel_mode_phase_a_v1';
 const STORAGE_KEY_RETURN = 'esim_travel_mode_return_steps_v1';
 
 const DEFAULT_TRIP_DETAILS: TravelTripDetails = {
@@ -95,6 +96,9 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   const [setupReviewed, setSetupReviewed] = useState<Record<string, boolean>>(() =>
     readStorage<Record<string, boolean>>(STORAGE_KEY_SETUP, {})
   );
+  const [preDepartureChecked, setPreDepartureChecked] = useState<
+    Record<string, boolean>
+  >(() => readStorage<Record<string, boolean>>(STORAGE_KEY_PHASE_A, {}));
   const [returnChecked, setReturnChecked] = useState<Record<string, boolean>>(() =>
     readStorage<Record<string, boolean>>(STORAGE_KEY_RETURN, {})
   );
@@ -145,6 +149,17 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   useEffect(() => {
     try {
       window.localStorage.setItem(
+        STORAGE_KEY_PHASE_A,
+        JSON.stringify(preDepartureChecked)
+      );
+    } catch {
+      // Ignore storage quota errors safely
+    }
+  }, [preDepartureChecked]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
         STORAGE_KEY_RETURN,
         JSON.stringify(returnChecked)
       );
@@ -183,6 +198,17 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
       ...prev,
       [stepId]: !prev[stepId],
     }));
+  };
+
+  const handleTogglePreDepartureItem = (itemId: string) => {
+    setPreDepartureChecked((prev) => ({
+      ...prev,
+      [itemId]: !prev[itemId],
+    }));
+  };
+
+  const handleResetPreDepartureChecklist = () => {
+    setPreDepartureChecked({});
   };
 
   const handleToggleReturnStep = (stepId: string) => {
@@ -522,6 +548,11 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
               trip={trip}
               reviewedSteps={setupReviewed}
               onToggleReviewed={handleToggleSetupStep}
+              preDepartureChecked={preDepartureChecked}
+              onTogglePreDepartureItem={handleTogglePreDepartureItem}
+              onResetPreDepartureChecklist={handleResetPreDepartureChecklist}
+              arrivalDoneCount={arrivalDoneCount}
+              arrivalTotalCount={checklistItems.length}
               onGoToArrivalChecklist={() => setActiveTab('arrival')}
               onGoToTroubleshooting={() => setActiveTab('troubleshooting')}
               onEditDetails={() => setActiveTab('details')}

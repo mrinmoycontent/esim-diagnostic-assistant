@@ -10,6 +10,16 @@ import {
 } from '../types';
 import { getProviderById } from './providerData';
 import { generateTroubleshootingPlan } from './troubleshootingFlows';
+import { buildEnrichedDiagnosticInsights } from './diagnosticDiagramData';
+
+function renumberSolutionSteps(
+  steps: Omit<SolutionStep, 'stepNumber'>[]
+): SolutionStep[] {
+  return steps.map((step, index) => ({
+    ...step,
+    stepNumber: index + 1,
+  }));
+}
 
 export interface RuleContext {
   brand: DeviceBrand;
@@ -282,8 +292,12 @@ function evaluateDiagnosisInternal(
     };
   }
 
-  // 1C. Profile Missing from Settings
-  if (answers.esim_installed === 'no') {
+  // 1C. Profile Missing from Settings (for post-install symptoms; new QR/install flows are handled in Priority 3)
+  if (
+    answers.esim_installed === 'no' &&
+    issue !== 'qr_code_error' &&
+    issue !== 'cant_install'
+  ) {
     return {
       id: 'esim_not_installed_in_settings',
       title: 'eSIM Profile Not Found in Device Settings',
@@ -295,9 +309,8 @@ function evaluateDiagnosisInternal(
         'You indicated the eSIM profile is not listed in your Cellular / SIM Manager settings.',
         'Without the downloaded profile, the device cannot communicate with any cellular network.',
       ],
-      solutionSteps: [
+      solutionSteps: renumberSolutionSteps([
         {
-          stepNumber: 1,
           title: 'Install the eSIM Profile',
           instruction:
             brand === 'apple'
@@ -307,19 +320,21 @@ function evaluateDiagnosisInternal(
               : 'Go to Settings > Network & internet > SIMs > Add eSIM.',
           pathBadge: getSimPath(),
         },
+        ...(answers.wifi_stable_during_install !== 'yes'
+          ? [
+              {
+                title: 'Verify Stable Wi-Fi Connection',
+                instruction:
+                  'Ensure your device is connected to reliable Wi-Fi during the installation process.',
+              },
+            ]
+          : []),
         {
-          stepNumber: 2,
-          title: 'Verify Stable Wi-Fi Connection',
-          instruction:
-            'Ensure your device is connected to reliable Wi-Fi during the installation process.',
-        },
-        {
-          stepNumber: 3,
           title: 'Enable the Line After Installation',
           instruction:
             'Once the profile appears in your SIM list, toggle the line to ON and assign Mobile Data to it.',
         },
-      ],
+      ]),
       providerSpecificNote: `${providerName} installation instructions: ${providerInfo.activationMethod}.`,
       preventionAdvice:
         'Always verify the eSIM appears in your SIM list before troubleshooting network settings.',
@@ -327,7 +342,11 @@ function evaluateDiagnosisInternal(
   }
 
   // 1D. eSIM Line Switched OFF in Settings
-  if (answers.esim_enabled === 'no') {
+  if (
+    answers.esim_enabled === 'no' &&
+    issue !== 'qr_code_error' &&
+    issue !== 'cant_install'
+  ) {
     return {
       id: 'esim_line_disabled',
       title: 'eSIM Line is Switched OFF in Settings',
@@ -500,9 +519,8 @@ function evaluateDiagnosisInternal(
           'VoLTE is enabled on the device.',
           'Voice routing, SIM line assignment, or carrier-side call barring may be preventing voice traffic.',
         ],
-        solutionSteps: [
+        solutionSteps: renumberSolutionSteps([
           {
-            stepNumber: 1,
             title: 'Verify Default Voice & SMS Line Assignment',
             instruction:
               brand === 'apple'
@@ -512,18 +530,20 @@ function evaluateDiagnosisInternal(
                 : 'Go to Settings > Network & internet > SIMs > Verify Calls & SMS preferences.',
             pathBadge: getSimPath(),
           },
+          ...(answers.restarted_device !== 'yes'
+            ? [
+                {
+                  title: 'Restart Phone to Re-register Voice Core',
+                  instruction:
+                    'Power off your device completely, wait 30–60 seconds, and turn back on to refresh registration with the carrier voice core.',
+                },
+              ]
+            : []),
           {
-            stepNumber: 2,
-            title: 'Restart Phone to Re-register Voice Core',
-            instruction:
-              'Power off your device completely, wait 30–60 seconds, and turn back on to refresh registration with the carrier voice core.',
-          },
-          {
-            stepNumber: 3,
             title: `Contact ${providerName} Support for Call Barring Check`,
             instruction: `Contact ${providerName} customer support to confirm that outgoing call barring is not active and your line is fully provisioned for voice and SMS.`,
           },
-        ],
+        ]),
         providerSpecificNote: `${providerName} voice service requires active line provisioning on ${providerInfo.hostNetwork || 'the carrier network'}.`,
         preventionAdvice:
           'Ensure the correct Default Voice Line is assigned when using dual SIMs.',
@@ -532,34 +552,284 @@ function evaluateDiagnosisInternal(
   }
 
   // =========================================================================
-  // PRIORITY 3: INSTALLATION PROBLEMS (cant_install, qr_code_error, etc.)
+  // PRIORITY 3: QR CODE & INSTALLATION PROBLEMS (cant_install, qr_code_error)
   // =========================================================================
   if (issue === 'cant_install' || issue === 'qr_code_error') {
-    if (answers.qr_error_symptom === 'already_used') {
+    const isInstalled = answers.esim_installed === 'yes';
+    const isNotInstalled = answers.esim_installed === 'no';
+    const matchesOrder = answers.profile_matches_order === 'yes';
+    const differentProfile = answers.profile_matches_order === 'no';
+    const identityUnconfirmed =
+      isInstalled &&
+      answers.profile_matches_order !== 'yes' &&
+      answers.profile_matches_order !== 'no';
+
+    const qrSymptom = answers.qr_error_symptom;
+    const isCameraNoDetect =
+      qrSymptom === 'no_detect' || qrSymptom === 'manual_needed';
+    const isAlreadyUsed = qrSymptom === 'already_used';
+    const isCarrierError = qrSymptom === 'carrier_error';
+    const isWifiUnstable = answers.wifi_stable_during_install === 'no';
+    const isActivationPending = answers.carrier_activation_status === 'pending';
+
+    // 3A. Profile IS already installed and confirmed to match the current order
+    if (isInstalled && matchesOrder) {
       return {
-        id: 'qr_code_already_used',
-        title: 'QR Code / eSIM Activation Token Error',
+        id: 'qr_profile_already_installed_check_activation',
+        title: isActivationPending
+          ? `eSIM Profile Already Installed — Activation Pending (${providerName})`
+          : isCarrierError
+          ? `eSIM Profile Already Installed — Activation Unsuccessful (${providerName})`
+          : `eSIM Profile Already Installed — Do Not Reinstall (${providerName})`,
         evidenceStrength: 'High',
         confidence: 'High',
-        category: 'Installation problem',
-        summaryReason: `Some eSIM activation codes or QR codes may be single-use or may become invalid after activation attempts. Follow ${providerName}'s instructions before deleting an installed eSIM.`,
+        category: 'Activation problem',
+        summaryReason: isActivationPending
+          ? `Your ${providerName} eSIM profile for this order is already installed on your ${model || 'device'}, and your service status is pending or incomplete. Rescanning the QR code is unnecessary; do NOT delete or reinstall the eSIM unless ${providerName} confirms it and you have checked their reinstallation policy.`
+          : `Your ${providerName} eSIM profile for this order is already listed on your ${model || 'device'}. Attempting to rescan the QR code is unnecessary and can trigger single-use token errors or scan failures. Do NOT delete or reinstall the profile without first checking ${providerName}'s reinstallation policy.`,
         whyIdentified: [
-          'Scanner returned "Code no longer valid", "Already used", or installation error.',
-          'Activation codes become invalid once an initial download attempt occurs or if interrupted.',
-          'Depending on provider instructions, manual activation details or a replacement eSIM profile may be required.',
+          `You confirmed the eSIM profile listed in settings matches your current ${providerName} order.`,
+          ...(isAlreadyUsed
+            ? [
+                'Single-use QR activation codes commonly return "Code no longer valid / Already used" when rescanned after the profile was already downloaded.',
+              ]
+            : []),
+          ...(isCameraNoDetect
+            ? [
+                'Because the matching eSIM is already installed, camera scan issues do not require re-downloading the profile.',
+              ]
+            : []),
+          ...(isCarrierError
+            ? [
+                'An activation error on an already-installed profile points to incomplete carrier provisioning or line configuration rather than missing installation.',
+              ]
+            : []),
+          ...(isActivationPending
+            ? [
+                `Service activation is reported as pending in your ${providerName} account.`,
+              ]
+            : []),
+          `Deleting an installed eSIM without checking ${providerName}'s reinstallation policy can permanently invalidate a single-use QR token.`,
         ],
-        solutionSteps: [
+        solutionSteps: renumberSolutionSteps([
+          ...(answers.esim_enabled !== 'yes'
+            ? [
+                {
+                  title: 'Verify the Installed eSIM Line is Switched ON',
+                  instruction:
+                    brand === 'apple'
+                      ? 'Open Settings > Cellular > Tap your installed eSIM > Ensure "Turn On This Line" is ON, without deleting the profile.'
+                      : brand === 'samsung'
+                      ? 'Open Settings > Connections > SIM manager > Confirm the installed eSIM toggle is ON, without deleting the profile.'
+                      : 'Open Settings > Network & internet > SIMs > Confirm your installed eSIM is enabled, without deleting the profile.',
+                  pathBadge: getSimPath(),
+                },
+              ]
+            : []),
+          ...(answers.carrier_activation_status !== 'active'
+            ? [
+                {
+                  title: `Verify Line Activation Status in ${providerName} Account`,
+                  instruction: providerInfo.supportWebsite
+                    ? `Log in to your ${providerName} app or ${providerInfo.supportWebsite} to confirm backend provisioning is Active (activation method: ${providerInfo.activationMethod}).`
+                    : `Check your ${providerName} app or portal to confirm line provisioning has completed.`,
+                },
+              ]
+            : []),
+          ...(answers.restarted_device !== 'yes'
+            ? [
+                {
+                  title: 'Restart Phone to Refresh Installed Profile',
+                  instruction:
+                    'Power off your device for 30–60 seconds and turn it back on to refresh the installed eSIM registration without removing the profile.',
+                },
+              ]
+            : []),
           {
-            stepNumber: 1,
-            title: 'Verify SIM Settings One More Time',
+            title: `Check ${providerName} Reinstallation Policy Before Any Removal`,
+            instruction: `If activation remains unsuccessful after verifying account status, contact ${providerName} support to refresh provisioning. Do NOT delete or reinstall the eSIM until ${providerName} confirms their reinstallation policy and whether a replacement QR is required.`,
+          },
+        ]),
+        providerSpecificNote: `${providerName} setup & policy note: ${providerInfo.activationMethod}. Many eSIM profiles cannot be reinstalled once deleted unless reissued by ${providerName}.`,
+        preventionAdvice:
+          'Never delete an installed eSIM profile for the current order before checking the provider’s reinstallation policy.',
+      };
+    }
+
+    // 3B. Profile IS listed in settings, but whether it matches the current order is unconfirmed
+    if (identityUnconfirmed) {
+      return {
+        id: 'qr_profile_listed_identity_unconfirmed',
+        title: 'eSIM Profile Listed in Settings — Verify Order Match First',
+        evidenceStrength: 'Medium',
+        confidence: 'Medium',
+        category: isActivationPending ? 'Activation problem' : 'Configuration',
+        summaryReason: `An eSIM profile is already listed on your ${model || 'device'}, but it has not yet been confirmed whether it belongs to your current ${providerName} order or an older SIM. Verify the profile identity before rescanning the QR code or deleting any eSIM.`,
+        whyIdentified: [
+          'An eSIM profile is present in your Cellular / SIM Manager settings.',
+          'Order match (carrier label / ICCID) has not yet been confirmed against your current order.',
+          ...(isCameraNoDetect
+            ? [
+                'Camera scan issues cannot be diagnosed as a profile download failure while an unverified eSIM is already listed.',
+              ]
+            : []),
+          ...(isActivationPending
+            ? [
+                `Provider activation status is reported as pending in your ${providerName} account.`,
+              ]
+            : []),
+        ],
+        solutionSteps: renumberSolutionSteps([
+          {
+            title: 'Compare Listed eSIM Label & ICCID Against Your Order',
             instruction:
               brand === 'apple'
-                ? 'Check Settings > Cellular > SIMs to ensure an untitled profile was not created during a previous attempt.'
-                : 'Check Settings > Connections > SIM manager to ensure the profile is not partially listed.',
+                ? `Open Settings > General > About and compare the eSIM ICCID and carrier label with your ${providerName} order confirmation.`
+                : `Open SIM Manager / SIMs and compare the listed eSIM provider label and ICCID with your ${providerName} order confirmation.`,
             pathBadge: getSimPath(),
           },
           {
-            stepNumber: 2,
+            title: 'If It Matches This Order: Check Activation (Do Not Reinstall)',
+            instruction: `Do NOT delete the profile or rescan the QR code. Confirm the line is toggled ON and check ${providerName} account activation status (${providerInfo.activationMethod}).`,
+          },
+          {
+            title: 'Only If Confirmed Different/Older SIM: Add New Order Profile',
+            instruction: isCameraNoDetect
+              ? `If the listed SIM is an older plan, install the new order using a second screen, iOS Photos QR long-press, or manual SM-DP+ entry. Check ${providerName}'s reinstallation policy before deleting any existing eSIM.`
+              : `If the listed SIM is an older plan, add the new order over stable Wi-Fi or contact ${providerName} if the new QR token returns an error.`,
+          },
+        ]),
+        providerSpecificNote: `${providerName} activation method: ${providerInfo.activationMethod}. Always confirm ICCID/order match and provider reinstallation policy before removing a listed eSIM.`,
+        preventionAdvice:
+          'Label eSIM lines clearly after installation to avoid confusing new orders with older profiles.',
+      };
+    }
+
+    // 3C. Camera cannot detect or scan QR code (no supporting evidence of installation failure)
+    if (isCameraNoDetect) {
+      return {
+        id: 'qr_camera_scan_failure_new_profile',
+        title: differentProfile
+          ? 'QR Camera Scan Issue — Listed Profile Does Not Match Current Order'
+          : qrSymptom === 'manual_needed'
+          ? 'Manual SM-DP+ eSIM Entry Needed (Not an Installation Failure)'
+          : 'QR Code Camera Scan Issue (Not an Installation Failure)',
+        evidenceStrength: 'High',
+        confidence: 'High',
+        category: 'Configuration',
+        summaryReason: differentProfile
+          ? `The eSIM currently listed in your settings belongs to an older or different SIM, so your new ${providerName} eSIM still needs to be added. Your camera is unable to detect or read the QR code (or manual SM-DP+ entry is needed) — this is an optical scanning/input issue, not confirmed evidence of a failed profile installation.`
+          : `Your phone camera is unable to detect or read the ${providerName} QR code (or manual SM-DP+ entry is needed). Because no download timeout or carrier rejection error occurred, this is an optical scanning/input issue rather than a confirmed eSIM installation failure.`,
+        whyIdentified: [
+          qrSymptom === 'manual_needed'
+            ? 'You indicated manual SM-DP+ activation code entry is needed rather than camera QR scanning.'
+            : 'Camera could not detect or read the QR code — no profile download failure or carrier rejection was reported.',
+          ...(differentProfile
+            ? [
+                `You confirmed the eSIM listed in settings belongs to an older or different SIM, not your current ${providerName} order.`,
+              ]
+            : isNotInstalled
+            ? [
+                'No eSIM profile for this order is currently listed in your device settings.',
+              ]
+            : [
+                'Verify SIM settings before installing in case the profile was previously added.',
+              ]),
+          ...(isWifiUnstable
+            ? [
+                'Unstable or weak Wi-Fi was also reported; switch to stable Wi-Fi before downloading once the code is scanned.',
+              ]
+            : []),
+        ],
+        solutionSteps: renumberSolutionSteps([
+          {
+            title: 'Use Alternative QR Scanning Methods',
+            instruction:
+              brand === 'apple'
+                ? 'Display the QR code on another bright screen with full white border visible, scan from Settings > Cellular > Add eSIM > Use QR Code (not the standard Camera app), or save the QR screenshot to Photos and long-press it to tap "Add eSIM".'
+                : 'Display the QR code cleanly on a second bright screen with full white border visible, avoid glare, and scan directly inside Settings > SIM manager / SIMs > Add eSIM (or import QR from Gallery if supported).',
+            pathBadge: getSimPath(),
+          },
+          {
+            title: 'Enter SM-DP+ Details Manually or Use Provider App',
+            instruction:
+              brand === 'apple'
+                ? `In Settings > Cellular > Add eSIM > Use QR Code, tap "Enter Details Manually" and paste the SM-DP+ Address & Activation Code from ${providerName} (or use: ${providerInfo.activationMethod}).`
+                : brand === 'samsung'
+                ? `In Settings > Connections > SIM manager > Add eSIM > Scan QR code, tap "Enter activation code" and enter the SM-DP+ details from ${providerName} (or use: ${providerInfo.activationMethod}).`
+                : `Choose "Enter it manually" in Add eSIM settings and input the SM-DP+ Address & Activation Code from ${providerName} (or use: ${providerInfo.activationMethod}).`,
+            pathBadge: 'Add eSIM > Enter Details Manually',
+          },
+          ...(answers.wifi_stable_during_install !== 'yes'
+            ? [
+                {
+                  title: 'Connect to Stable Private Wi-Fi Before Download',
+                  instruction:
+                    'Ensure you are on reliable Wi-Fi with VPNs disabled before confirming the download step.',
+                },
+              ]
+            : []),
+          ...(answers.carrier_activation_status !== 'active'
+            ? [
+                {
+                  title: `Confirm Order Readiness in ${providerName} App / Portal`,
+                  instruction: `Verify in your ${providerName} account that your order is ready for download before contacting support.`,
+                },
+              ]
+            : []),
+        ]),
+        providerSpecificNote: `${providerName} supported setup methods: ${providerInfo.activationMethod}.`,
+        preventionAdvice:
+          'Scan QR codes directly inside your device eSIM settings on a bright, glare-free second screen or use manual SM-DP+ entry.',
+      };
+    }
+
+    // 3D. Genuine token / QR already used failure
+    if (isAlreadyUsed) {
+      return {
+        id: 'qr_code_already_used',
+        title: differentProfile
+          ? 'QR Activation Token Invalid — Listed Profile Does Not Match Order'
+          : 'QR Code / eSIM Activation Token Error',
+        evidenceStrength: 'High',
+        confidence: 'High',
+        category: 'Installation problem',
+        summaryReason: differentProfile
+          ? `The eSIM currently in settings belongs to an older or different SIM, while the QR code for your new ${providerName} order returned "Code no longer valid" or "Already used". Single-use activation tokens cannot be rescanned once consumed or expired; check ${providerName}'s reinstallation/reissue policy before deleting any existing eSIM.`
+          : `The QR scanner returned "Code no longer valid" or "Already used", indicating a consumed, expired, or invalidated single-use activation token. Check SIM settings and ${providerName}'s reinstallation policy before deleting any eSIM or requesting a replacement.`,
+        whyIdentified: [
+          'Scanner returned "Code no longer valid", "Already used", or token error.',
+          ...(differentProfile
+            ? [
+                `You confirmed the listed eSIM belongs to an older or different SIM, not this ${providerName} order.`,
+              ]
+            : []),
+          'Single-use activation codes become invalid once an initial download attempt occurs or if interrupted.',
+          'Depending on provider policy, manual activation details or a reissued eSIM profile from support may be required.',
+        ],
+        solutionSteps: renumberSolutionSteps([
+          ...(isNotInstalled || answers.esim_installed === 'not_sure'
+            ? [
+                {
+                  title: 'Check SIM Settings for Any Newly Created Untitled Profile',
+                  instruction:
+                    brand === 'apple'
+                      ? `Check Settings > Cellular > SIMs to ensure an untitled ${providerName} profile was not already saved during the earlier attempt. Do not delete any profile before checking ${providerName}'s reinstallation policy.`
+                      : `Check SIM manager / SIMs to verify whether a new ${providerName} profile was partially saved. Do not delete any profile before checking ${providerName}'s reinstallation policy.`,
+                  pathBadge: getSimPath(),
+                },
+              ]
+            : []),
+          ...(answers.wifi_stable_during_install !== 'yes'
+            ? [
+                {
+                  title: 'Connect to Stable Wi-Fi (Disable VPNs)',
+                  instruction:
+                    'Before retrying or using a replacement token, connect to stable private Wi-Fi with any VPN disabled.',
+                },
+              ]
+            : []),
+          {
             title: 'Try Manual SM-DP+ Code Entry if Available',
             instruction:
               brand === 'apple'
@@ -570,20 +840,93 @@ function evaluateDiagnosisInternal(
             pathBadge: 'Add eSIM > Enter Details Manually',
           },
           {
-            stepNumber: 3,
-            title: `Request Replacement QR Code from ${providerName}`,
+            title: `Check Reinstallation Policy & Request Replacement from ${providerName}`,
             instruction: providerInfo.supportWebsite
-              ? `Visit ${providerInfo.supportWebsite} or open the ${providerName} app to request a replacement eSIM QR code.`
-              : `Contact ${providerName} customer support to reissue your activation QR code.`,
+              ? `Visit ${providerInfo.supportWebsite} or open the ${providerName} app to verify order/RSP token status and request a replacement eSIM QR code under their reinstallation policy.`
+              : `Contact ${providerName} customer support to check RSP reservation status and reissue your activation QR code.`,
           },
-        ],
-        providerSpecificNote: `${providerName} technical note: Most providers allow QR code reissuance via their app or support portal.`,
+        ]),
+        providerSpecificNote: `${providerName} technical note: Check ${providerName}'s reinstallation/reissue policy before deleting profiles (${providerInfo.activationMethod}).`,
         preventionAdvice:
-          'Ensure an uninterrupted Wi-Fi connection when scanning QR codes.',
+          'Ensure an uninterrupted Wi-Fi connection when scanning single-use QR codes.',
       };
     }
 
-    if (answers.wifi_stable_during_install === 'no') {
+    // 3E. Genuine carrier / RSP activation rejection ("Unable to activate eSIM")
+    if (isCarrierError) {
+      return {
+        id: 'qr_carrier_rejected',
+        title: isActivationPending
+          ? `eSIM Activation Pending or Unsuccessful (${providerName})`
+          : `eSIM Installation Rejected by Carrier / RSP Server (${providerName})`,
+        evidenceStrength: 'High',
+        confidence: 'High',
+        category: isActivationPending ? 'Activation problem' : 'Installation problem',
+        summaryReason: isActivationPending
+          ? `Your device received an "Unable to activate eSIM" or carrier error while your ${providerName} account status is still pending or incomplete. Backend provisioning must finish before the eSIM can activate.`
+          : `Your device scanned the QR code, but the carrier / Remote SIM Provisioning handshake returned "Unable to activate eSIM" or "Carrier unsupported", indicating a genuine installation or provisioning rejection.`,
+        whyIdentified: [
+          'System installer returned "Unable to activate eSIM" or carrier rejection.',
+          ...(differentProfile
+            ? [
+                `You confirmed the currently listed eSIM belongs to an older or different SIM, not this ${providerName} order.`,
+              ]
+            : []),
+          ...(isActivationPending
+            ? [
+                `Service activation in your ${providerName} account is reported as pending or incomplete.`,
+              ]
+            : []),
+          ...(answers.carrier_locked !== 'unlocked'
+            ? [
+                'Device carrier-lock status has not been confirmed as unlocked.',
+              ]
+            : []),
+        ],
+        solutionSteps: renumberSolutionSteps([
+          ...(answers.carrier_locked !== 'unlocked'
+            ? [
+                {
+                  title: 'Verify Device Carrier Lock Status ("No SIM restrictions")',
+                  instruction:
+                    brand === 'apple'
+                      ? 'Open Settings > General > About > Carrier Lock and confirm it shows "No SIM restrictions".'
+                      : 'Verify with your original carrier that the device is factory unlocked.',
+                },
+              ]
+            : []),
+          ...(answers.wifi_stable_during_install !== 'yes'
+            ? [
+                {
+                  title: 'Connect to Stable Private Wi-Fi (VPN Off)',
+                  instruction:
+                    'Connect to reliable Wi-Fi and disable VPNs/Private Relay so the GSMA RSP certificate handshake can complete.',
+                },
+              ]
+            : []),
+          ...(answers.carrier_activation_status !== 'active'
+            ? [
+                {
+                  title: `Verify Order & Activation Status in ${providerName} Portal`,
+                  instruction: providerInfo.supportWebsite
+                    ? `Log in to ${providerName} (${providerInfo.supportWebsite}) or your app to check if ID verification, payment, or backend provisioning is still pending.`
+                    : `Check your ${providerName} account or app to ensure the order is marked Active.`,
+                },
+              ]
+            : []),
+          {
+            title: `Contact ${providerName} Support (Check Reinstallation Policy)`,
+            instruction: `Ask ${providerName} support to verify RSP provisioning for your EID/order and confirm their reinstallation policy before removing any partially created profile or requesting a replacement QR.`,
+          },
+        ]),
+        providerSpecificNote: `${providerName} activation method: ${providerInfo.activationMethod}. Do not delete any newly listed profile until ${providerName} confirms whether reinstallation is permitted.`,
+        preventionAdvice:
+          'Confirm carrier unlock status, stable Wi-Fi, and active order status before installing a new eSIM.',
+      };
+    }
+
+    // 3F. Unstable Wi-Fi timeout during download
+    if (isWifiUnstable) {
       return {
         id: 'wifi_handshake_failed',
         title: 'Network Timeout During eSIM Profile Download',
@@ -593,34 +936,131 @@ function evaluateDiagnosisInternal(
         summaryReason: `Downloading the encrypted eSIM security certificate from the GSMA Remote SIM Provisioning (RSP) server requires a stable, uninterrupted internet connection.`,
         whyIdentified: [
           'You reported Wi-Fi was weak, unstable, or disconnected during the installation attempt.',
+          ...(differentProfile
+            ? [
+                `You confirmed the currently listed eSIM belongs to an older or different SIM, not this ${providerName} order.`,
+              ]
+            : []),
           'eSIM profile download requires a secure SSL handshake between your phone and the carrier server.',
           'Connection interruptions cause the download handshake to time out before completing.',
         ],
-        solutionSteps: [
+        solutionSteps: renumberSolutionSteps([
           {
-            stepNumber: 1,
             title: 'Connect to Stable Wi-Fi (Disable VPNs)',
             instruction:
               'Connect to a reliable private Wi-Fi network (avoid restrictive hotel/public captive portals) and disable active VPN connections or Apple Private Relay.',
           },
           {
-            stepNumber: 2,
             title: 'Retry eSIM Installation via Settings',
             instruction:
               brand === 'apple'
-                ? 'Go to Settings > Cellular > Add eSIM > Use QR Code > Scan your QR code again.'
+                ? 'Go to Settings > Cellular > Add eSIM > Use QR Code > Scan your QR code again (or enter SM-DP+ manually).'
                 : brand === 'samsung'
                 ? 'Go to Settings > Connections > SIM manager > Add eSIM > Scan QR code.'
                 : 'Go to Settings > Network & internet > SIMs > Add eSIM.',
             pathBadge: getSimPath(),
           },
-        ],
+        ]),
         providerSpecificNote: `${providerName} profiles require continuous internet access during the initial download handshake.`,
         preventionAdvice:
           'Always complete eSIM installation while connected to stable Wi-Fi.',
       };
     }
 
+    // 3G. Pending backend activation preventing QR setup
+    if (isActivationPending) {
+      return {
+        id: issue === 'qr_code_error' ? 'qr_activation_pending' : 'carrier_activation_pending',
+        title: `Order / Service Activation Pending (${providerName})`,
+        evidenceStrength: 'High',
+        confidence: 'High',
+        category: 'Activation problem',
+        summaryReason: `Your ${providerName} service or order status is currently reported as pending or incomplete, which can block QR activation until backend provisioning finishes.`,
+        whyIdentified: [
+          `Service activation is reported as pending in your ${providerName} account.`,
+          ...(differentProfile
+            ? [
+                `The eSIM currently listed in settings belongs to an older or different SIM, not this ${providerName} order.`,
+              ]
+            : []),
+          'Some carriers require order processing, ID checks, or SIM swap provisioning to complete before QR installation succeeds.',
+        ],
+        solutionSteps: renumberSolutionSteps([
+          {
+            title: `Check Order & Provisioning Status in ${providerName} App / Portal`,
+            instruction: providerInfo.supportWebsite
+              ? `Log in to ${providerName} (${providerInfo.supportWebsite}) or your mobile app to confirm whether ID verification or order provisioning is still pending.`
+              : `Check your ${providerName} account or confirmation email for pending provisioning steps.`,
+          },
+          ...(answers.restarted_device !== 'yes'
+            ? [
+                {
+                  title: 'Restart Device Once Order Shows Active',
+                  instruction:
+                    'Once provisioning is confirmed active, restart your phone and complete eSIM setup over stable Wi-Fi.',
+                },
+              ]
+            : []),
+          {
+            title: `Contact ${providerName} Support if Pending Persists`,
+            instruction: `Contact ${providerName} support to finalize backend provisioning or reissue activation credentials if needed.`,
+          },
+        ]),
+        providerSpecificNote: `${providerName} activation method: ${providerInfo.activationMethod}.`,
+        preventionAdvice:
+          'Wait for confirmation that your eSIM order is ready before attempting repeated QR scans.',
+      };
+    }
+
+    // 3H. Listed profile confirmed to belong to a different/older SIM (new order not yet installed)
+    if (differentProfile) {
+      return {
+        id: 'qr_different_profile_order_mismatch',
+        title: `Installed eSIM Does Not Match Current Order (${providerName})`,
+        evidenceStrength: 'High',
+        confidence: 'High',
+        category: 'Installation problem',
+        summaryReason: `The eSIM profile currently listed on your ${model || 'device'} belongs to an older or different SIM, not your current ${providerName} order. Your new order's eSIM still needs to be installed.`,
+        whyIdentified: [
+          `You confirmed the listed eSIM in settings belongs to an older or different SIM rather than your current ${providerName} order.`,
+          'Your current order profile has not yet been downloaded to device settings.',
+        ],
+        solutionSteps: renumberSolutionSteps([
+          {
+            title: `Install Your New ${providerName} eSIM Order`,
+            instruction:
+              brand === 'apple'
+                ? `Go to Settings > Cellular > Add eSIM > Use QR Code (or "Enter Details Manually") to add your new ${providerName} order. Do not delete older profiles unless you no longer need them and have checked provider reinstallation rules.`
+                : brand === 'samsung'
+                ? `Go to Settings > Connections > SIM manager > Add eSIM to install your new ${providerName} order.`
+                : `Go to Settings > Network & internet > SIMs > Add eSIM to install your new ${providerName} order.`,
+            pathBadge: getSimPath(),
+          },
+          ...(answers.wifi_stable_during_install !== 'yes'
+            ? [
+                {
+                  title: 'Ensure Stable Wi-Fi During Download',
+                  instruction:
+                    'Connect to reliable Wi-Fi (VPN off) while downloading the new eSIM profile.',
+                },
+              ]
+            : []),
+          ...(answers.carrier_activation_status !== 'active'
+            ? [
+                {
+                  title: `Verify Order Status in ${providerName} App / Portal`,
+                  instruction: `Confirm your new ${providerName} order is marked Active / Ready for Download.`,
+                },
+              ]
+            : []),
+        ]),
+        providerSpecificNote: `${providerName} activation method: ${providerInfo.activationMethod}.`,
+        preventionAdvice:
+          'Rename or label each eSIM in settings by order or trip so older profiles are easy to tell apart.',
+      };
+    }
+
+    // 3I. General installation fallback (profile not installed, no specific QR error symptom)
     return {
       id: 'general_cant_install_profile',
       title: 'eSIM Profile Installation Issue',
@@ -632,9 +1072,8 @@ function evaluateDiagnosisInternal(
         'Reported issue is eSIM profile installation failure.',
         'eSIM installation requires EID compatibility, carrier unlock status, stable Wi-Fi, and a valid activation token.',
       ],
-      solutionSteps: [
+      solutionSteps: renumberSolutionSteps([
         {
-          stepNumber: 1,
           title: 'Verify Device eSIM Hardware Compatibility (EID Check)',
           instruction:
             brand === 'apple'
@@ -645,19 +1084,38 @@ function evaluateDiagnosisInternal(
               ? 'Settings > General > About'
               : 'Settings > About phone',
         },
+        ...(answers.carrier_locked !== 'unlocked'
+          ? [
+              {
+                title: 'Verify Device is Carrier-Unlocked',
+                instruction:
+                  brand === 'apple'
+                    ? 'Confirm Settings > General > About > Carrier Lock displays "No SIM restrictions".'
+                    : 'Confirm your device is unlocked and accepts third-party carrier SIMs.',
+              },
+            ]
+          : []),
+        ...(answers.wifi_stable_during_install !== 'yes'
+          ? [
+              {
+                title: 'Connect to Stable Wi-Fi and Retry Installation',
+                instruction:
+                  'Connect to reliable Wi-Fi (VPN off) and retry scanning the QR code or entering SM-DP+ details manually.',
+                pathBadge: getSimPath(),
+              },
+            ]
+          : [
+              {
+                title: 'Try Manual SM-DP+ or Provider App Installation',
+                instruction: `Use "Enter Details Manually" in Add eSIM settings or install directly via ${providerName} (${providerInfo.activationMethod}).`,
+                pathBadge: getSimPath(),
+              },
+            ]),
         {
-          stepNumber: 2,
-          title: 'Connect to Stable Wi-Fi and Retry Installation',
-          instruction:
-            'Connect to reliable Wi-Fi and retry scanning the QR code or entering SM-DP+ details manually.',
-          pathBadge: getSimPath(),
-        },
-        {
-          stepNumber: 3,
           title: `Contact ${providerName} Support if Needed`,
-          instruction: `Contact ${providerName} to verify profile state on the RSP server or request a replacement QR code.`,
+          instruction: `Contact ${providerName} to verify profile state on the RSP server, confirm reinstallation policy, or request a replacement QR code.`,
         },
-      ],
+      ]),
       providerSpecificNote: `${providerName} activation method: ${providerInfo.activationMethod}.`,
       preventionAdvice:
         'Verify carrier unlock status and connect to stable Wi-Fi before installing eSIM profiles.',
@@ -668,41 +1126,98 @@ function evaluateDiagnosisInternal(
   // PRIORITY 4: ACTIVATION BRANCH (wont_activate)
   // =========================================================================
   if (issue === 'wont_activate') {
+    if (answers.esim_installed === 'yes' && answers.profile_matches_order === 'no') {
+      return {
+        id: 'qr_different_profile_order_mismatch',
+        title: `Installed eSIM Does Not Match Current Order (${providerName})`,
+        evidenceStrength: 'High',
+        confidence: 'High',
+        category: 'Installation problem',
+        summaryReason: `The eSIM profile currently listed on your ${model || 'device'} belongs to an older or different SIM rather than your current ${providerName} order. Your new order's eSIM still needs to be installed before it can activate.`,
+        whyIdentified: [
+          `You confirmed the listed eSIM profile belongs to an older or different SIM, not this ${providerName} order.`,
+          'The current order’s eSIM profile cannot activate until it is downloaded to the device.',
+        ],
+        solutionSteps: renumberSolutionSteps([
+          {
+            title: `Install the New ${providerName} eSIM Profile`,
+            instruction: `Add the eSIM for your current ${providerName} order via ${providerInfo.activationMethod} without deleting older profiles unless you have checked ${providerName}'s reinstallation policy.`,
+            pathBadge: getSimPath(),
+          },
+          ...(answers.carrier_activation_status !== 'active'
+            ? [
+                {
+                  title: `Verify Order Status in ${providerName} Portal`,
+                  instruction: `Confirm your new ${providerName} order is marked Active / Ready for Download.`,
+                },
+              ]
+            : []),
+        ]),
+        providerSpecificNote: `${providerName} activation details: ${providerInfo.activationMethod}.`,
+        preventionAdvice:
+          'Verify the ICCID or profile label matches your current order before troubleshooting activation.',
+      };
+    }
+
+    const activationActiveInAccount =
+      answers.carrier_activation_status === 'active';
+
     return {
       id: 'carrier_activation_pending',
-      title: `eSIM Activation Incomplete / Pending (${providerName})`,
+      title: activationActiveInAccount
+        ? `eSIM Activation Incomplete on Device (${providerName})`
+        : `eSIM Activation Incomplete / Pending (${providerName})`,
       evidenceStrength: 'High',
       confidence: 'High',
       category: 'Activation problem',
-      summaryReason: `The eSIM profile is downloaded on your ${model || 'device'}, but the service is reported as pending or not active in your ${providerName} account.`,
+      summaryReason: activationActiveInAccount
+        ? `Your ${providerName} account shows Active and the eSIM profile is on your ${model || 'device'}, but device-side activation or network registration has not completed. Do NOT delete or reinstall the eSIM without checking ${providerName}'s reinstallation policy.`
+        : `The eSIM profile is downloaded on your ${model || 'device'}, but the service is reported as pending or not active in your ${providerName} account. Do NOT delete or reinstall the eSIM while activation is pending.`,
       whyIdentified: [
-        `The eSIM profile is installed on your device, but activation has not completed with ${providerName}.`,
-        'Activation may be delayed by provider-side provisioning, account configuration, or network authentication.',
-        'Verifying account status with your provider or performing a clean device restart can help complete the activation.',
+        `The eSIM profile is listed on your device, but activation has not completed with ${providerName}.`,
+        ...(activationActiveInAccount
+          ? [
+              `You confirmed the service shows Active in your ${providerName} account, pointing to a device/network handshake delay or carrier provisioning refresh.`,
+            ]
+          : [
+              'Activation may be delayed by provider-side provisioning, account configuration, or network authentication.',
+            ]),
+        `Removing an installed eSIM without checking ${providerName}'s reinstallation policy can permanently consume a single-use token.`,
       ],
-      solutionSteps: [
+      solutionSteps: renumberSolutionSteps([
+        ...(!activationActiveInAccount
+          ? [
+              {
+                title: `Check Account & Activation Status in ${providerName} Portal`,
+                instruction: providerInfo.supportWebsite
+                  ? `Log in to your ${providerName} account or mobile app to verify whether your line status shows active with no pending setup requirements. ${providerInfo.activationMethod}`
+                  : `Check your ${providerName} account or confirmation email to verify your service status.`,
+              },
+            ]
+          : []),
+        ...(answers.restarted_device !== 'yes'
+          ? [
+              {
+                title: 'Keep Device Connected to Wi-Fi and Restart',
+                instruction:
+                  'Keep your device connected to stable Wi-Fi, then restart your phone to refresh the profile state and request a new network registration.',
+              },
+            ]
+          : [
+              {
+                title: 'Toggle Airplane Mode to Re-trigger Network Registration',
+                instruction:
+                  'Keep Wi-Fi connected, turn Airplane Mode ON for 15 seconds, then OFF to force a fresh carrier activation handshake.',
+              },
+            ]),
         {
-          stepNumber: 1,
-          title: `Check Account & Activation Status in ${providerName} Portal`,
-          instruction: providerInfo.supportWebsite
-            ? `Log in to your ${providerName} account or mobile app to verify whether your line status shows active with no pending setup requirements. ${providerInfo.activationMethod}`
-            : `Check your ${providerName} account or confirmation email to verify your service status.`,
-        },
-        {
-          stepNumber: 2,
-          title: 'Keep Device Connected to Wi-Fi and Restart',
-          instruction:
-            'Keep your device connected to stable Wi-Fi, then restart your phone to refresh the profile state and request a new network registration.',
-        },
-        {
-          stepNumber: 3,
           title: `Contact ${providerName} Support if Activation Does Not Complete`,
-          instruction: `If the service does not become active, contact ${providerName} customer support to confirm your line is properly provisioned on the network.`,
+          instruction: `If activation remains unsuccessful, contact ${providerName} customer support to refresh backend provisioning. Check ${providerName}'s reinstallation policy before deleting any installed eSIM.`,
         },
-      ],
+      ]),
       providerSpecificNote: `${providerName} activation details: ${providerInfo.activationMethod}.`,
       preventionAdvice:
-        'Verify service status in your provider portal and restart your device after setting up a new eSIM profile.',
+        'Do not delete an activating eSIM profile; verify service status and check the provider reinstallation policy first.',
     };
   }
 
@@ -951,9 +1466,8 @@ function evaluateDiagnosisInternal(
           'Selecting 5G Auto or LTE preferred network modes optimizes radio tower bandwidth.',
           'Checking high-speed quota balance confirms whether speed throttling has occurred.',
         ],
-        solutionSteps: [
+        solutionSteps: renumberSolutionSteps([
           {
-            stepNumber: 1,
             title: 'Set Preferred Network Mode to 5G Auto / LTE',
             instruction:
               brand === 'apple'
@@ -963,18 +1477,26 @@ function evaluateDiagnosisInternal(
                 : 'Go to Settings > Network & internet > SIMs > Tap eSIM > Preferred network type > Select "5G" or "LTE".',
             pathBadge: getVoltePath(),
           },
+          ...(answers.restarted_device !== 'yes'
+            ? [
+                {
+                  title: 'Restart Phone to Clear Tower Congestion Session',
+                  instruction:
+                    'Power off your device completely, wait 30 seconds, and turn back on to connect to a less congested carrier sector.',
+                },
+              ]
+            : [
+                {
+                  title: 'Toggle Airplane Mode to Switch Cell Sector',
+                  instruction:
+                    'Turn Airplane Mode ON for 30 seconds and OFF to attach to a less congested carrier sector.',
+                },
+              ]),
           {
-            stepNumber: 2,
-            title: 'Restart Phone to Clear Tower Congestion Session',
-            instruction:
-              'Power off your device completely, wait 30 seconds, and turn back on to connect to a less congested carrier sector.',
-          },
-          {
-            stepNumber: 3,
             title: `Check High-Speed Data Allowance in ${providerName} Portal`,
             instruction: `Log into ${providerName} app/portal to verify if your high-speed quota was reached.`,
           },
-        ],
+        ]),
         providerSpecificNote: `${providerName} network operates on ${providerInfo.hostNetwork || 'authorized high-speed network'}.`,
         preventionAdvice:
           'Monitor data usage in your provider app to avoid fair usage throttling.',
@@ -1149,31 +1671,44 @@ function evaluateDiagnosisInternal(
         'Reported issue is internet connectivity failure with signal present.',
         'Verifying SIM data assignment, APN, and restarting device resolves most data routing blocks.',
       ],
-      solutionSteps: [
+      solutionSteps: renumberSolutionSteps([
+        ...(answers.esim_selected_for_data !== 'yes'
+          ? [
+              {
+                title: 'Confirm Mobile Data is Assigned to eSIM',
+                instruction:
+                  brand === 'apple'
+                    ? 'Settings > Cellular > Cellular Data > Select your eSIM profile.'
+                    : 'Settings > Connections > SIM manager > Mobile data > Select your eSIM.',
+                pathBadge: getSimPath(),
+              },
+            ]
+          : []),
+        ...(answers.apn_configured !== 'yes'
+          ? [
+              {
+                title: `Verify APN is Set to: "${defaultApn}"`,
+                instruction: `Check Cellular Data Network / Access Point Names and ensure APN is typed as "${defaultApn}".`,
+                copyableValue: defaultApn,
+                copyableLabel: 'APN Setting',
+                pathBadge: getApnPath(),
+              },
+            ]
+          : []),
+        ...(answers.restarted_device !== 'yes'
+          ? [
+              {
+                title: 'Restart Phone to Reset Data Connection',
+                instruction:
+                  'Turn your device off completely for 30 seconds and turn back on.',
+              },
+            ]
+          : []),
         {
-          stepNumber: 1,
-          title: 'Confirm Mobile Data is Assigned to eSIM',
-          instruction:
-            brand === 'apple'
-              ? 'Settings > Cellular > Cellular Data > Select your eSIM profile.'
-              : 'Settings > Connections > SIM manager > Mobile data > Select your eSIM.',
-          pathBadge: getSimPath(),
+          title: `Verify Data Balance & Gateway Routing with ${providerName}`,
+          instruction: `Confirm remaining high-speed data balance in your ${providerName} app/portal and contact support if data packets still fail to route.`,
         },
-        {
-          stepNumber: 2,
-          title: `Verify APN is Set to: "${defaultApn}"`,
-          instruction: `Check Cellular Data Network / Access Point Names and ensure APN is typed as "${defaultApn}".`,
-          copyableValue: defaultApn,
-          copyableLabel: 'APN Setting',
-          pathBadge: getApnPath(),
-        },
-        {
-          stepNumber: 3,
-          title: 'Restart Phone to Reset Data Connection',
-          instruction:
-            'Turn your device off completely for 30 seconds and turn back on.',
-        },
-      ],
+      ]),
       providerSpecificNote: `${providerName} APN is "${defaultApn}".`,
       preventionAdvice:
         'Always check SIM data line assignment when using dual SIMs.',
@@ -1338,40 +1873,39 @@ function evaluateDiagnosisInternal(
         'eSIM profile is installed, line is enabled, device is unlocked, and service is active.',
         'Status bar displays "No Service", "SOS", or zero signal bars across multiple locations.',
       ],
-      solutionSteps: [
+      solutionSteps: renumberSolutionSteps([
         {
-          stepNumber: 1,
           title: 'Reconnect to the mobile network',
           instruction:
             'Turn Airplane Mode ON for 10-15 seconds, then turn it OFF to refresh your phone\'s mobile network connection.',
         },
         {
-          stepNumber: 2,
           title: 'Check Available Networks',
           instruction:
             'Turn off automatic network selection and check the available networks. If your provider recommends a specific network, select that network.',
           pathBadge: getManualNetworkPath(),
         },
+        ...(answers.location_scope !== 'everywhere'
+          ? [
+              {
+                title: 'Test in Another Location',
+                instruction:
+                  'Test your phone outdoors or in another location to rule out localized physical interference.',
+              },
+            ]
+          : []),
         {
-          stepNumber: 3,
-          title: 'Test in Another Location',
-          instruction:
-            'Test your phone outdoors or in another location to rule out localized physical interference.',
-        },
-        {
-          stepNumber: 4,
           title: `Check ${providerName} Network Status`,
           instruction: providerInfo.supportWebsite
             ? `Visit ${providerInfo.supportWebsite} to check for local cell tower maintenance or unplanned network outages in your area.`
             : `Check ${providerName} service status for reported network outages.`,
         },
         {
-          stepNumber: 5,
           title: `Ask ${providerName} to Check or Refresh Service`,
           instruction:
             `Contact ${providerName} customer support. Ask the provider to check or refresh your mobile service to clear any provisioning blocks.`,
         },
-      ],
+      ]),
       providerSpecificNote: `${providerName} operates on ${providerInfo.hostNetwork || 'authorized carrier network'}. Requesting a service refresh from support typically resolves network blocks.`,
       preventionAdvice:
         'Do not delete the eSIM profile from settings; network connection issues are solved by manual operator search or provider service refresh.',
@@ -1391,38 +1925,37 @@ function evaluateDiagnosisInternal(
       'Automatic carrier negotiation failed to select the preferred partner tower on the SIM profile.',
       'Checking available network operators and selecting the recommended network helps establish a clean connection.',
     ],
-    solutionSteps: [
+    solutionSteps: renumberSolutionSteps([
       {
-        stepNumber: 1,
         title: 'Reconnect to the mobile network',
         instruction: 'Turn ON Airplane Mode for 10-15 seconds and turn it OFF.',
       },
       {
-        stepNumber: 2,
         title: 'Check Available Networks',
         instruction:
           'Turn off automatic network selection and check the available networks. If your provider recommends a specific network, select that network.',
         pathBadge: getManualNetworkPath(),
       },
+      ...(answers.location_scope !== 'everywhere'
+        ? [
+            {
+              title: 'Test in Another Location',
+              instruction:
+                'Test connectivity in an open outdoor location to rule out localized physical interference.',
+            },
+          ]
+        : []),
       {
-        stepNumber: 3,
-        title: 'Test in Another Location',
-        instruction:
-          'Test connectivity in an open outdoor location to rule out localized physical interference.',
-      },
-      {
-        stepNumber: 4,
         title: `Check ${providerName} Network Status`,
         instruction: providerInfo.supportWebsite
           ? `Check ${providerInfo.supportWebsite} for any local network maintenance.`
           : `Check ${providerName} status page.`,
       },
       {
-        stepNumber: 5,
         title: `Ask ${providerName} to Check or Refresh Service`,
         instruction: `Contact ${providerName} support. Ask the provider to check or refresh your mobile service.`,
       },
-    ],
+    ]),
     providerSpecificNote: `${providerName} network details: ${providerInfo.hostNetwork || 'Check provider app for recommended network names'}.`,
     preventionAdvice:
       'If signal drops in rural areas, try testing an alternate authorized partner in the manual network list.',
@@ -1431,17 +1964,21 @@ function evaluateDiagnosisInternal(
 
 /**
  * Public deterministic evaluation entry point.
- * Runs core evaluation and generates the practical Troubleshooting Action Plan & Escalation Guidance.
+ * Runs core evaluation, generates the practical Troubleshooting Action Plan & Escalation Guidance,
+ * and enriches the evaluation with diagram, severity, confirmed facts, possible causes, and contextual warnings.
  */
 export function evaluateDiagnosis(
   input: DiagnosticSession | RuleContext
 ): DiagnosticEvaluation {
-  const result = evaluateDiagnosisInternal(input);
-
-  // Normalize to DiagnosticSession structure
+  // Normalize to DiagnosticSession structure without mutating caller input
   let session: DiagnosticSession;
   if ('device' in input && input.device) {
-    session = input as DiagnosticSession;
+    session = {
+      ...input,
+      device: { ...input.device },
+      provider: { ...input.provider },
+      answers: { ...(input.answers || {}) },
+    };
   } else {
     const ctx = input as RuleContext;
     session = {
@@ -1452,15 +1989,46 @@ export function evaluateDiagnosis(
       },
       problem: ctx.issue,
       location: ctx.location || 'unknown',
-      answers: ctx.answers || {},
+      answers: { ...(ctx.answers || {}) },
     };
   }
+
+  // Canonicalize roaming & location fields on the normalized session
+  const canonicalRoaming =
+    session.answers.roaming_enabled ?? session.answers.data_roaming_on;
+  if (canonicalRoaming !== undefined) {
+    session.answers.roaming_enabled = canonicalRoaming;
+    session.answers.data_roaming_on = canonicalRoaming;
+  }
+
+  if (session.answers.is_traveling_abroad) {
+    if (
+      session.answers.is_traveling_abroad === 'home_country' ||
+      session.answers.is_traveling_abroad === 'domestic'
+    ) {
+      session.location = 'home_country';
+    } else if (
+      session.answers.is_traveling_abroad === 'international' ||
+      session.answers.is_traveling_abroad === 'traveling'
+    ) {
+      session.location = 'international';
+    }
+  }
+
+  const result = evaluateDiagnosisInternal(session);
 
   const { troubleshootingPlan, whenToEscalate, escalationMessage } =
     generateTroubleshootingPlan(session, result);
 
+  const insights = buildEnrichedDiagnosticInsights(
+    session,
+    result,
+    troubleshootingPlan
+  );
+
   return {
     ...result,
+    ...insights,
     troubleshootingPlan,
     whenToEscalate,
     escalationMessage,
