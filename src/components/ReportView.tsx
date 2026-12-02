@@ -109,6 +109,21 @@ export const ReportView: React.FC<ReportViewProps> = ({
     'Global / Travel';
   const hasVerifiedApn =
     providerMeta.apnStatus === 'verified' && Boolean(providerMeta.defaultApn);
+  const hasPartiallyVerifiedApn =
+    providerMeta.apnStatus === 'partially_verified' &&
+    Boolean(providerMeta.defaultApn);
+  const isTravelProvider =
+    providerMeta.regionCategory === 'travel' ||
+    providerMeta.providerType === 'travel_esim';
+  const isAbroadSession =
+    session.location === 'international' ||
+    session.answers.is_traveling_abroad === 'international' ||
+    session.answers.is_traveling_abroad === 'traveling';
+  const isHomeDomesticSession =
+    (session.location === 'home_country' ||
+      session.answers.is_traveling_abroad === 'home_country' ||
+      session.answers.is_traveling_abroad === 'domestic') &&
+    !isTravelProvider;
   const issueMeta =
     ESIM_ISSUES.find((i) => i.id === session.problem) || ESIM_ISSUES[0];
 
@@ -209,7 +224,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
   const getLocationLabel = () => {
     if (session.location === 'home_country' || session.answers.is_traveling_abroad === 'home_country' || session.answers.is_traveling_abroad === 'domestic') {
-      return 'Domestic / Home country';
+      return 'Domestic / Home Country';
     }
     if (session.location === 'international' || session.answers.is_traveling_abroad === 'international' || session.answers.is_traveling_abroad === 'traveling') {
       return 'International / Abroad';
@@ -232,9 +247,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
     text += `• APN Status: ${
       hasVerifiedApn
         ? `${providerMeta.defaultApn} (Verified)`
+        : hasPartiallyVerifiedApn
+        ? `${providerMeta.defaultApn} (Partially verified${providerMeta.apnNote ? ` — ${providerMeta.apnNote}` : ''})`
         : providerMeta.apnStatus === 'automatic'
-        ? 'Automatic / Unverified (Verify with provider)'
-        : 'Unverified — Check provider welcome email'
+        ? 'Automatic carrier settings (Verify in provider portal)'
+        : 'Unverified — Keep automatic defaults / check provider welcome email'
     }\n`;
     text += `• Location Context: ${getLocationLabel()}\n`;
     text += `• Reported Symptom: ${issueMeta.title}\n\n`;
@@ -321,16 +338,24 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
     if (providerMeta.supportDirectory) {
       const dir = providerMeta.supportDirectory;
+      const isValidPhoneTollFree = (c: { isTollFree?: boolean; status?: string }) =>
+        Boolean(c.isTollFree && c.status !== 'unverified');
       text += `[CONTACT YOUR NETWORK PROVIDER]\n`;
       text += `• Provider: ${dir.providerName} (${dir.countryOrRegion})\n`;
       if (dir.customerCarePhone?.length) {
         text += `• Customer Care (Domestic): ${dir.customerCarePhone
-          .map((c) => `${c.number}${c.isTollFree ? ' [Toll-Free]' : ''}${c.label ? ` (${c.label})` : ''}`)
+          .map(
+            (c) =>
+              `${c.number}${isValidPhoneTollFree(c) ? ' [Toll-Free]' : ''}${c.label ? ` (${c.label})` : ''}${c.callingConditions ? ` — ${c.callingConditions}` : ''}`
+          )
           .join('; ')}\n`;
       }
       if (dir.internationalRoamingSupport?.length) {
         text += `• International Roaming Support: ${dir.internationalRoamingSupport
-          .map((c) => `${c.number}${c.isTollFree ? ' [Toll-Free]' : ''}${c.label ? ` (${c.label})` : ''}`)
+          .map(
+            (c) =>
+              `${c.number}${isValidPhoneTollFree(c) ? ' [Toll-Free]' : ''}${c.label ? ` (${c.label})` : ''}${c.callingConditions ? ` — ${c.callingConditions}` : ''}`
+          )
           .join('; ')}\n`;
       }
       text += `• Official Website: ${dir.officialSupportWebsite || 'Not available in our verified directory'}\n`;
@@ -667,6 +692,18 @@ export const ReportView: React.FC<ReportViewProps> = ({
             {questions.map((q, idx) => {
               const ansKey = session.answers[q.id];
               const opt = q.options.find((o) => o.id === ansKey);
+              let indicator = opt?.indicator;
+              let displayValue = opt ? opt.label : ansKey ? ansKey : 'Not answered';
+
+              if (q.id === 'roaming_enabled') {
+                if (ansKey === 'no' && isHomeDomesticSession) {
+                  indicator = 'positive';
+                  displayValue = `${displayValue} (Normal domestically)`;
+                } else if (ansKey === 'no' && (isTravelProvider || isAbroadSession)) {
+                  indicator = 'negative';
+                }
+              }
+
               return (
                 <div
                   key={q.id}
@@ -677,14 +714,14 @@ export const ReportView: React.FC<ReportViewProps> = ({
                   </span>
                   <span
                     className={`font-semibold px-2.5 py-1 rounded-md text-[11px] shrink-0 ${
-                      opt?.indicator === 'positive'
+                      indicator === 'positive'
                         ? 'bg-emerald-100 text-emerald-800'
-                        : opt?.indicator === 'negative'
+                        : indicator === 'negative'
                         ? 'bg-rose-100 text-rose-800'
                         : 'bg-slate-200 text-slate-800'
                     }`}
                   >
-                    {opt ? opt.label : ansKey ? ansKey : 'Not answered'}
+                    {displayValue}
                   </span>
                 </div>
               );

@@ -17,6 +17,8 @@ import {
   EsimProviderOption,
   ProviderPhoneContact,
   ProviderSupportDirectoryRecord,
+  VerificationStatus,
+  VerifiedDataItem,
 } from '../types';
 import { buildManualSupportSearchUrl } from '../data/providerSupportDirectory';
 
@@ -29,7 +31,63 @@ interface ProviderSupportDirectoryProps {
 
 const NOT_AVAILABLE_TEXT = 'Not available in our verified directory';
 
-const renderPhoneList = (contacts?: ProviderPhoneContact[], officialWebsite?: string) => {
+const STATUS_BADGE: Record<
+  VerificationStatus,
+  { label: string; classes: string }
+> = {
+  verified: {
+    label: 'Verified',
+    classes: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  },
+  partially_verified: {
+    label: 'Partially verified',
+    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+  },
+  unverified: {
+    label: 'Unverified',
+    classes: 'bg-rose-50 text-rose-800 border-rose-200',
+  },
+  not_available: {
+    label: 'Not available',
+    classes: 'bg-slate-100 text-slate-600 border-slate-200',
+  },
+};
+
+const ItemMetaFooter: React.FC<{
+  status?: VerificationStatus;
+  sourceUrl?: string;
+  lastVerifiedDate?: string;
+}> = ({ status, sourceUrl, lastVerifiedDate }) => {
+  if (!sourceUrl && !lastVerifiedDate && !status) return null;
+  const badge = status ? STATUS_BADGE[status] : null;
+  return (
+    <div className="pt-1.5 mt-1.5 border-t border-slate-200/60 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-slate-500">
+      {badge && (
+        <span className={`px-1.5 py-0.5 rounded border font-semibold ${badge.classes}`}>
+          {badge.label}
+        </span>
+      )}
+      {sourceUrl && (
+        <a
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-700 underline hover:text-blue-900 break-all"
+        >
+          Source
+        </a>
+      )}
+      {lastVerifiedDate && (
+        <span className="font-mono">Checked {lastVerifiedDate}</span>
+      )}
+    </div>
+  );
+};
+
+const renderPhoneList = (
+  contacts?: ProviderPhoneContact[],
+  officialWebsite?: string
+) => {
   if (!contacts || contacts.length === 0) {
     return (
       <div className="text-xs text-slate-600">
@@ -53,9 +111,11 @@ const renderPhoneList = (contacts?: ProviderPhoneContact[], officialWebsite?: st
   }
 
   return (
-    <ul className="space-y-1.5">
+    <ul className="space-y-2.5">
       {contacts.map((item, idx) => {
         const telHref = `tel:${item.number.replace(/[^+\d*#]/g, '')}`;
+        const status = item.status || 'verified';
+        const showTollFree = item.isTollFree === true && status !== 'unverified';
         return (
           <li key={idx} className="text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -65,18 +125,48 @@ const renderPhoneList = (contacts?: ProviderPhoneContact[], officialWebsite?: st
               >
                 {item.number}
               </a>
-              {item.isTollFree === true && (
+              {showTollFree && (
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
                   <BadgeCheck className="w-3 h-3" />
                   Toll-Free
                 </span>
               )}
+              {status !== 'verified' && (
+                <span
+                  className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold ${STATUS_BADGE[status].classes}`}
+                >
+                  {STATUS_BADGE[status].label}
+                </span>
+              )}
             </div>
             {item.label && (
-              <p className="text-[11px] text-slate-600 leading-snug">{item.label}</p>
+              <p className="text-[11px] text-slate-700 leading-snug">{item.label}</p>
             )}
             {item.tollFreeNote && (
-              <p className="text-[10px] text-slate-500 italic leading-snug">{item.tollFreeNote}</p>
+              <p className="text-[10px] text-emerald-800 leading-snug">{item.tollFreeNote}</p>
+            )}
+            {item.callingConditions && (
+              <p className="text-[10px] text-slate-500 leading-snug">{item.callingConditions}</p>
+            )}
+            {item.restrictions && (
+              <p className="text-[10px] text-amber-800 leading-snug">{item.restrictions}</p>
+            )}
+            {(item.sourceUrl || item.lastVerifiedDate) && (
+              <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-400 mt-0.5">
+                {item.sourceUrl && (
+                  <a
+                    href={item.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-700 underline hover:text-blue-900"
+                  >
+                    Source
+                  </a>
+                )}
+                {item.lastVerifiedDate && (
+                  <span className="font-mono">Checked {item.lastVerifiedDate}</span>
+                )}
+              </div>
             )}
           </li>
         );
@@ -147,7 +237,7 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
             </div>
           </div>
           <span className="self-start text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-            Unverified Provider Directory Entry
+            Unverified Directory Entry
           </span>
         </div>
 
@@ -211,6 +301,14 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
   }
 
   const website = record.officialSupportWebsite;
+  const renderFieldFooter = (item?: VerifiedDataItem) =>
+    item ? (
+      <ItemMetaFooter
+        status={item.status}
+        sourceUrl={item.sourceUrl}
+        lastVerifiedDate={item.lastVerifiedDate}
+      />
+    ) : null;
 
   return (
     <section
@@ -237,7 +335,7 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
         </div>
         <span className="self-start inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
           <BadgeCheck className="w-3.5 h-3.5" />
-          Verified Official Directory
+          Source-Audited Directory
         </span>
       </div>
 
@@ -286,6 +384,7 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
           ) : (
             <p className="text-xs text-slate-600">{NOT_AVAILABLE_TEXT}</p>
           )}
+          {renderFieldFooter(record.officialSupportWebsiteItem)}
         </div>
 
         {/* 4. Official Support Email */}
@@ -320,6 +419,10 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
               )}
             </p>
           )}
+          {record.officialSupportEmailItem?.restrictions && (
+            <p className="text-[10px] text-slate-500">{record.officialSupportEmailItem.restrictions}</p>
+          )}
+          {renderFieldFooter(record.officialSupportEmailItem)}
         </div>
 
         {/* 5. Official WhatsApp Support */}
@@ -349,6 +452,7 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
               )}
             </p>
           )}
+          {renderFieldFooter(record.officialWhatsAppItem)}
         </div>
 
         {/* 6. Official Mobile App */}
@@ -362,6 +466,7 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
           ) : (
             <p className="text-xs text-slate-600">{NOT_AVAILABLE_TEXT}</p>
           )}
+          {renderFieldFooter(record.officialMobileAppItem)}
         </div>
 
         {/* 7. Network Outage / Status Page */}
@@ -399,6 +504,10 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
               )}
             </p>
           )}
+          {record.networkStatusPageItem?.restrictions && (
+            <p className="text-[10px] text-slate-500">{record.networkStatusPageItem.restrictions}</p>
+          )}
+          {renderFieldFooter(record.networkStatusPageItem)}
         </div>
 
         {/* 8. Complaint / Escalation Contact */}
@@ -430,6 +539,10 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
               )}
             </p>
           )}
+          {record.complaintsEscalationItem?.restrictions && (
+            <p className="text-[10px] text-slate-500">{record.complaintsEscalationItem.restrictions}</p>
+          )}
+          {renderFieldFooter(record.complaintsEscalationItem)}
         </div>
       </div>
 
@@ -443,7 +556,7 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
             <strong className="text-slate-700">Country/Region:</strong> {record.countryOrRegion}
           </span>
           <span>
-            <strong className="text-slate-700">Source:</strong>{' '}
+            <strong className="text-slate-700">Primary Source:</strong>{' '}
             <a
               href={record.sourceUrl}
               target="_blank"

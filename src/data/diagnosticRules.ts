@@ -112,15 +112,19 @@ function evaluateDiagnosisInternal(
   const providerInfo = getProviderById(providerId);
   const hasVerifiedApn =
     providerInfo.apnStatus === 'verified' && Boolean(providerInfo.defaultApn);
+  const hasPartiallyVerifiedApn =
+    providerInfo.apnStatus === 'partially_verified' &&
+    Boolean(providerInfo.defaultApn);
   const defaultApn = hasVerifiedApn ? providerInfo.defaultApn : '';
+  const partialApnHint = hasPartiallyVerifiedApn
+    ? providerInfo.defaultApn
+    : '';
   const providerName =
     providerId === 'other' && customProviderName.trim()
       ? customProviderName.trim()
       : providerInfo.providerName || providerInfo.name || 'eSIM Provider';
   const providerCountryLabel =
-    customCountryName && providerId === 'other'
-      ? customCountryName
-      : providerInfo.countryOrRegion || 'your home country';
+    customCountryName || providerInfo.countryOrRegion || 'your home country';
   const isDomesticCarrier =
     providerInfo.regionCategory === 'australia' ||
     providerInfo.regionCategory === 'domestic' ||
@@ -483,9 +487,14 @@ function evaluateDiagnosisInternal(
           },
           {
             stepNumber: 2,
-            title: 'Restart Phone and Make a Test Call',
+            title:
+              answers.restarted_device === 'yes'
+                ? 'Toggle Airplane Mode and Make a Test Call'
+                : 'Restart Phone and Make a Test Call',
             instruction:
-              'Reboot your device to register VoLTE with the carrier core, then dial a test number (e.g. voicemail or automated service).',
+              answers.restarted_device === 'yes'
+                ? 'Toggle Airplane Mode ON for 15 seconds and OFF to re-register VoLTE with the carrier core, then dial a test number (e.g. voicemail or automated service).'
+                : 'Reboot your device to register VoLTE with the carrier core, then dial a test number (e.g. voicemail or automated service).',
           },
         ],
         providerSpecificNote: `${providerName} requires VoLTE for all cellular voice calls.`,
@@ -1382,26 +1391,34 @@ function evaluateDiagnosisInternal(
 
       return {
         id: 'roaming_disabled_travel',
-        title: 'Data Roaming is Disabled on Travel eSIM',
+        title: isTravelEsim
+          ? 'Data Roaming is Disabled on Travel eSIM'
+          : 'Data Roaming is Disabled While Abroad',
         evidenceStrength: 'High',
         confidence: 'High',
         category: 'Roaming problem',
-        summaryReason: `Travel eSIMs from ${providerName} operate exclusively via international roaming partner agreements. With Data Roaming turned OFF on the eSIM line, your phone blocks all internet data packets despite showing active signal bars.`,
+        summaryReason: isTravelEsim
+          ? `Travel eSIMs from ${providerName} operate via partner roaming agreements. With Data Roaming turned OFF on the eSIM line, your phone blocks all internet data packets even though signal bars show tower reception.`
+          : `While using your eSIM outside its home country, Data Roaming is turned OFF on the eSIM line, blocking internet data packets even though signal bars show tower reception.`,
         whyIdentified: [
           'You reported that Data Roaming is turned OFF or unconfirmed in your eSIM settings.',
-          'Signal bars are present, indicating a radio tower connection, but internet data packets are blocked by the operating system.',
-          'All international travel eSIMs require Data Roaming turned ON to route data through local partner networks.',
+          'Signal bars confirm radio tower reception, but they do not guarantee data routing — internet packets are blocked when Data Roaming is OFF.',
+          isTravelEsim
+            ? 'Travel eSIMs require Data Roaming turned ON to route data through local partner networks.'
+            : 'International roaming requires Data Roaming turned ON for this eSIM and an active roaming allowance if using a domestic carrier.',
         ],
         solutionSteps: [
           {
             stepNumber: 1,
-            title: 'Turn ON Data Roaming for the Travel eSIM',
+            title: isTravelEsim
+              ? 'Turn ON Data Roaming for the Travel eSIM'
+              : 'Turn ON Data Roaming for This eSIM Line Only',
             instruction:
               brand === 'apple'
-                ? 'Go to Settings > Cellular > Tap your travel eSIM line > Turn ON "Data Roaming" (toggle turns green).'
+                ? 'Go to Settings > Cellular > Tap this eSIM line > Turn ON "Data Roaming" (keep Data Roaming OFF on any other primary SIM).'
                 : brand === 'samsung'
-                ? 'Go to Settings > Connections > Mobile networks > Turn ON "Data roaming".'
-                : 'Go to Settings > Network & internet > SIMs > Tap your travel eSIM > Turn ON "Roaming".',
+                ? 'Go to Settings > Connections > Mobile networks > Turn ON "Data roaming" for this eSIM.'
+                : 'Go to Settings > Network & internet > SIMs > Tap this eSIM > Turn ON "Roaming".',
             pathBadge: getRoamingPath(),
           },
           {
@@ -1411,14 +1428,17 @@ function evaluateDiagnosisInternal(
               'Turn ON Airplane Mode for 10 seconds, then turn it OFF. Open a browser and load a test webpage.',
           },
         ],
-        providerSpecificNote: `${providerName} travel packages are prepaid. Turning Data Roaming ON for the ${providerName} eSIM will NOT generate extra surprise fees.`,
-        preventionAdvice:
-          'Always turn Data Roaming ON for travel eSIMs immediately upon landing in your destination country.',
+        providerSpecificNote: isTravelEsim
+          ? `${providerName} travel packages are prepaid; turning Data Roaming ON for the ${providerName} eSIM does not add home-carrier roaming fees (keep your home SIM's Data Roaming OFF).`
+          : `Keep Data Roaming OFF on any separate primary home SIM to prevent unintended international roaming charges.`,
+        preventionAdvice: isTravelEsim
+          ? 'Turn Data Roaming ON for your travel eSIM upon landing, while keeping domestic home-country eSIMs with Data Roaming OFF at home.'
+          : 'Keep Data Roaming OFF at home for domestic SIMs, and turn it ON only when roaming abroad or using a travel eSIM.',
       };
     }
 
     // 4. APN configuration (Check if 'no' or 'not_sure')
-    // If APN is "Not Sure", do NOT treat it as a confirmed correct APN. Give customer an APN verification step.
+    // Differentiate verified, partially_verified (plan/device-dependent), and unverified/automatic carriers.
     if (
       answers.apn_configured === 'no' ||
       answers.apn_configured === 'not_sure'
@@ -1430,63 +1450,90 @@ function evaluateDiagnosisInternal(
           ? isUnsure
             ? `APN (Access Point Name) Verification Required: "${defaultApn}"`
             : `APN (Access Point Name) Missing or Incorrect: "${defaultApn}"`
+          : hasPartiallyVerifiedApn
+          ? `APN Configuration Needs Official ${providerName} Check`
+          : 'APN Uses Automatic Carrier Settings / Provider Verification Needed',
+        evidenceStrength: hasVerifiedApn
+          ? 'High'
+          : hasPartiallyVerifiedApn
+          ? 'Medium'
           : isUnsure
-          ? 'APN (Access Point Name) Verification Required'
-          : 'APN (Access Point Name) Needs Provider Verification',
-        evidenceStrength: hasVerifiedApn ? 'High' : 'Medium',
-        confidence: hasVerifiedApn ? 'High' : 'Medium',
+          ? 'Low'
+          : 'Medium',
+        confidence: hasVerifiedApn
+          ? 'High'
+          : hasPartiallyVerifiedApn
+          ? 'Medium'
+          : 'Low',
         category: 'APN/configuration problem',
         summaryReason: hasVerifiedApn
           ? isUnsure
-            ? `Your device has active signal, but the APN (Access Point Name) configuration for ${providerName} is unverified ("Not Sure"). Mobile internet packets cannot be transmitted without verifying the APN setting is set to "${defaultApn}".`
-            : `Your ${model || 'phone'} is connected to the radio cell tower, but the data gateway APN for ${providerName} is missing or improperly configured. Internet packets cannot route without the exact APN string "${defaultApn}".`
-          : `Your device has active signal, and APN configuration for ${providerName} has not been confirmed. Because ${providerName}'s manual APN is not verified in our directory (or uses automatic carrier settings), verify the official APN in your welcome email or support portal before editing.`,
+            ? `Your device shows signal bars, which confirm radio reception but not active internet routing. Because APN configuration for ${providerName} is unconfirmed, verify it is set to "${defaultApn}".`
+            : `Your ${model || 'phone'} has radio signal with the tower, which does not prove internet data routing is active. The APN for ${providerName} is reported unconfigured and should be set to "${defaultApn}".`
+          : hasPartiallyVerifiedApn
+          ? `Your device has radio signal, but signal bars alone do not prove data packets are routing. APN values for ${providerName} vary by device type or plan (${providerInfo.apnNote || `commonly "${partialApnHint}"`}), so check official ${providerName} instructions before editing automatic settings.`
+          : `Your device shows radio signal, but signal bars alone do not prove internet routing, plan allowance, or gateway status. Exact manual APN details for ${providerName} are unverified or carrier-managed automatically — keep automatic carrier settings unless ${providerName}'s official portal specifies otherwise.`,
         whyIdentified: [
-          'You reported that signal bars are present, but internet connectivity is failing.',
+          'Signal bars confirm radio tower reception, but they do not prove internet packet routing or active plan allowance.',
           isUnsure
-            ? 'The APN (Access Point Name) configuration is unverified ("Not Sure").'
-            : 'The APN is reported not configured or left as blank/default.',
+            ? 'Your APN configuration has not been confirmed yet.'
+            : 'APN was reported blank, missing, or unconfigured.',
           hasVerifiedApn
-            ? `${providerName} uses the verified APN: "${defaultApn}".`
-            : `Exact manual APN for ${providerName} is unverified in our directory; check your official confirmation email or provider support portal.`,
+            ? `${providerName}'s officially verified APN string is "${defaultApn}".`
+            : hasPartiallyVerifiedApn
+            ? `${providerName}'s APN depends on device/package (see official notes: ${providerInfo.apnNote || partialApnHint}).`
+            : `No universal manual APN is verified for ${providerName}; carrier settings are typically pushed automatically.`,
         ],
         solutionSteps: [
           {
             stepNumber: 1,
-            title: 'Open APN Settings on Your Phone (If Editable)',
+            title: 'Inspect APN Settings (Keep Automatic Bundle If Locked)',
             instruction:
               brand === 'apple'
-                ? 'Go to Settings > Cellular > Tap your eSIM > Check if "Cellular Data Network" is visible (some carriers lock this automatically).'
+                ? 'Go to Settings > Cellular > Tap your eSIM > Check if "Cellular Data Network" appears (many carriers lock and manage APN automatically).'
                 : brand === 'samsung'
-                ? 'Go to Settings > Connections > Mobile networks > Access Point Names > Select eSIM.'
-                : 'Go to Settings > Network & internet > SIMs > Tap eSIM > Access Point Names.',
+                ? 'Go to Settings > Connections > Mobile networks > Access Point Names > Select your eSIM.'
+                : 'Go to Settings > Network & internet > SIMs > Tap your eSIM > Access Point Names.',
             pathBadge: getApnPath(),
           },
           hasVerifiedApn
             ? {
                 stepNumber: 2,
                 title: `Set / Verify APN field is exactly: "${defaultApn}"`,
-                instruction: `In the "APN" field (and LTE Setup APN if present), enter: ${defaultApn}. Leave Username and Password blank unless specifically instructed by ${providerName}.`,
+                instruction: `In the "APN" field (and LTE Setup APN if shown), verify or enter "${defaultApn}". Leave Username and Password blank unless specifically instructed by ${providerName}.`,
                 copyableValue: defaultApn,
                 copyableLabel: `${providerName} APN`,
               }
+            : hasPartiallyVerifiedApn
+            ? {
+                stepNumber: 2,
+                title: `Verify Official ${providerName} APN for Your Specific Device / Plan`,
+                instruction: `${providerInfo.apnNote || `Check your ${providerName} app or official support email before editing.`}${providerInfo.apnNote ? '' : ` Standard smartphones often use "${partialApnHint}", while hotspots/data plans or destination eSIMs may differ.`}`,
+              }
             : {
                 stepNumber: 2,
-                title: `Verify Official APN Instructions from ${providerName}`,
-                instruction: `Check your ${providerName} welcome email, app, or official website for any required APN string. If your device manages APN automatically, keep the carrier default.`,
+                title: `Check Official ${providerName} Portal & Remaining Data Balance`,
+                instruction: `Confirm in your ${providerName} app, welcome email, or official website whether any manual APN is required, and verify that your plan is active with remaining data balance.`,
               },
           {
             stepNumber: 3,
-            title: 'Save (If Updated) & Toggle Airplane Mode',
+            title:
+              answers.restarted_device === 'yes'
+                ? 'Save (If Updated) & Toggle Airplane Mode'
+                : 'Save (If Updated) & Restart / Toggle Airplane Mode',
             instruction:
-              'If you updated an APN field, tap Save, select it, and toggle Airplane Mode ON for 10 seconds and OFF to refresh your data session.',
+              answers.restarted_device === 'yes'
+                ? 'If you updated an editable APN field, tap Save, select it, and toggle Airplane Mode ON for 10 seconds and OFF to refresh your data session.'
+                : 'If you updated an editable APN field, tap Save, select it, and restart your phone (or toggle Airplane Mode ON for 10s and OFF).',
           },
         ],
         providerSpecificNote: hasVerifiedApn
           ? `${providerName} verified APN: "${defaultApn}". ${providerInfo.apnNote || providerInfo.notes || ''}`.trim()
-          : `${providerName}: Exact manual APN is unverified / carrier-managed. Check official ${providerName} documentation before making manual APN changes.`,
+          : hasPartiallyVerifiedApn
+          ? `${providerName} (Partially verified APN): ${providerInfo.apnNote || `Varies by plan/device (e.g. "${partialApnHint}").`}`
+          : `${providerName}: Exact manual APN is unverified / carrier-managed. Rely on automatic carrier settings unless official ${providerName} support specifies an APN.`,
         preventionAdvice:
-          'Avoid typing unverified APN values; always match your provider confirmation email or automatic carrier profile.',
+          'Avoid typing unverified APNs from third-party blogs; match your provider’s official confirmation email or keep automatic carrier settings.',
       };
     }
 
@@ -1614,45 +1661,50 @@ function evaluateDiagnosisInternal(
       };
     }
 
-    // 8. Outage across all locations
+    // 8. Possible provider-side issue across all locations (outage cannot be confirmed offline)
     if (answers.location_scope === 'everywhere') {
+      const settingsSummary = hasVerifiedApn
+        ? 'reported device settings and verified APN details'
+        : 'reported device settings';
       return {
         id: 'possible_carrier_outage',
-        title: `Possible ${providerName} Network Outage or Carrier Data Gateway Issue`,
+        title: `Possible Provider-Side Issue; Outage Not Confirmed (${providerName})`,
         evidenceStrength: 'Medium',
         confidence: 'Medium',
         category: 'Possible provider outage',
-        summaryReason: `Your ${model || 'phone'} configuration, SIM line settings, and APN parameters are all verified correct. The persistent connection failure across multiple locations suggests a regional carrier network outage or tower maintenance on ${providerInfo.hostNetwork || providerName}.`,
+        summaryReason: `Your ${model || 'phone'} shows signal bars and ${settingsSummary} appear enabled, yet data fails across multiple locations. Signal bars only show radio tower reception — not active internet routing or account allowance. An outage cannot be confirmed offline; this points to a possible provider-side issue (data gateway, plan balance/suspension, or an unconfirmed network incident on ${providerInfo.hostNetwork || providerName}).`,
         whyIdentified: [
-          'All device settings (eSIM enabled, Mobile Data ON, APN verified) are confirmed correct.',
-          'The issue occurs everywhere across multiple locations.',
-          'Signal is present and settings are verified, but data routing fails across multiple locations, suggesting a carrier gateway or service outage.',
+          'Signal bars confirm radio tower reception, but do not prove data routing or account allowance are active.',
+          'Reported device toggles (eSIM enabled, Mobile Data ON, SIM selection) are confirmed.',
+          'Failure occurs across multiple locations rather than one indoor deadzone.',
+          'Live carrier outage status cannot be confirmed offline; check the provider status page and plan balance.',
         ],
-        solutionSteps: [
+        solutionSteps: renumberSolutionSteps([
           {
-            stepNumber: 1,
-            title: `Check ${providerName} Official Service Status Page`,
+            title: `Check ${providerName} Status Page (Outage Not Confirmed) & Plan Balance`,
             instruction: providerInfo.supportWebsite
-              ? `Check live outage reports and network maintenance on ${providerInfo.supportWebsite}.`
-              : 'Check your carrier mobile app for network incident notifications.',
+              ? `Open ${providerInfo.supportWebsite} (over Wi-Fi) to check for any official service disruption, and verify in the ${providerName} app that high-speed data balance is still active.`
+              : `Open the ${providerName} app or help center over Wi-Fi to check plan balance and any official service disruption notices.`,
           },
+          ...(isTravelEsim || location === 'international'
+            ? [
+                {
+                  title: 'Test an Alternate Authorized Roaming Partner Network',
+                  instruction:
+                    'Go to Settings > Network Selection > Turn OFF Automatic, and test another partner operator authorized by your roaming plan.',
+                  pathBadge: getManualNetworkPath(),
+                },
+              ]
+            : []),
           {
-            stepNumber: 2,
-            title: 'Switch to Alternate Carrier Partner (If Roaming / Travel)',
+            title: 'Contact Provider Support for Account & Gateway Check',
             instruction:
-              'If using a multi-network travel eSIM, go to Settings > Network Selection > Turn OFF Automatic, and choose an alternate local network operator.',
-            pathBadge: getManualNetworkPath(),
+              'Share this diagnostic summary with customer support so they can inspect your account provisioning, data allowance, and packet gateway routing.',
           },
-          {
-            stepNumber: 3,
-            title: 'Report Incident to Provider Support',
-            instruction:
-              'Share the technical diagnostic audit report with customer support to request a line reset or network investigation.',
-          },
-        ],
-        providerSpecificNote: `${providerName} support page: ${providerInfo.supportWebsite || 'Check provider help center'}`,
+        ]),
+        providerSpecificNote: `${providerName} official support: ${providerInfo.supportWebsite || 'Check provider help center'}. (Outage status is not verified offline.)`,
         preventionAdvice:
-          'Carrier outages are usually resolved by telecom network engineers within 1–3 hours.',
+          'Verify plan validity and official carrier status announcements before resetting network settings or removing your eSIM.',
       };
     }
 
@@ -1704,10 +1756,10 @@ function evaluateDiagnosisInternal(
       evidenceStrength: 'Medium',
       confidence: 'Medium',
       category: 'Mobile data configuration problem',
-      summaryReason: `Your ${model || 'device'} has signal bars, but mobile data packets are not routing through ${providerName}. Follow this structured verification sequence to isolate the connection layer.`,
+      summaryReason: `Your ${model || 'device'} has radio signal bars, but radio reception alone does not prove mobile data packets are routing through ${providerName}. Follow this verification sequence to isolate the data layer.`,
       whyIdentified: [
-        'Reported issue is internet connectivity failure with signal present.',
-        'Verifying SIM data assignment, APN, and restarting device resolves most data routing blocks.',
+        'Signal bars confirm cell tower reception, but mobile internet packets are failing.',
+        'Checking SIM data assignment, official APN rules, device restart, and plan balance isolates most routing issues.',
       ],
       solutionSteps: renumberSolutionSteps([
         ...(answers.esim_selected_for_data !== 'yes'
@@ -1730,6 +1782,12 @@ function evaluateDiagnosisInternal(
                     instruction: `Check Cellular Data Network / Access Point Names and ensure APN is typed as "${defaultApn}".`,
                     copyableValue: defaultApn,
                     copyableLabel: 'APN Setting',
+                    pathBadge: getApnPath(),
+                  }
+                : hasPartiallyVerifiedApn
+                ? {
+                    title: `Check Official ${providerName} APN Note`,
+                    instruction: `${providerInfo.apnNote || `Check your ${providerName} app or confirmation email before editing APN defaults.`}`,
                     pathBadge: getApnPath(),
                   }
                 : {
@@ -1755,6 +1813,8 @@ function evaluateDiagnosisInternal(
       ]),
       providerSpecificNote: hasVerifiedApn
         ? `${providerName} verified APN is "${defaultApn}".`
+        : hasPartiallyVerifiedApn
+        ? `${providerName} (Partially verified APN): ${providerInfo.apnNote || `Commonly "${partialApnHint}" — varies by device or plan.`}`
         : `${providerName}: exact manual APN is unverified / carrier-managed.`,
       preventionAdvice:
         'Always check SIM data line assignment when using dual SIMs.',

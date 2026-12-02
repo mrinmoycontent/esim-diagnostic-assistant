@@ -207,13 +207,17 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
               APN: {p.defaultApn}
             </span>
+          ) : p.apnStatus === 'partially_verified' && p.defaultApn ? (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 font-medium">
+              APN varies: {p.defaultApn}
+            </span>
           ) : p.apnStatus === 'automatic' ? (
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
               APN: Automatic / Verify with carrier
             </span>
           ) : (
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-medium">
-              Settings unverified
+              APN: Unverified / Auto
             </span>
           )}
           {p.providerType === 'domestic_mno' && (

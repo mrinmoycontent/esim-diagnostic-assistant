@@ -23,7 +23,7 @@ export const PROVIDER_COUNTRIES: ProviderCountryOption[] = [
   { code: 'KR', name: 'South Korea', regionLabel: 'Asia', isDomesticCountry: true },
 ];
 
-export const ESIM_PROVIDERS: EsimProviderOption[] = [
+export const RAW_ESIM_PROVIDERS: EsimProviderOption[] = [
   // ==========================================
   // INDIA DOMESTIC PROVIDERS (IN)
   // ==========================================
@@ -141,19 +141,19 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     eSIMAvailable: 'Supported on Telstra Upfront, Postpaid, and Prepaid',
     activationMethod: 'My Telstra app instant transfer, digital QR code in confirmation email, or in-store',
     commonIssues: [
-      'APN defaulting to "telstra.wap" instead of "telstra.internet"',
+      'APN left blank on unlocked BYOD devices (Telstra docs cite "telstra.wap" for standard smartphones or "telstra.internet" for broadband/tethering; modern devices auto-configure)',
       'VoLTE disabled causing voice call failure after 3G shutdown',
       'SIM transfer between devices requires My Telstra app verification',
     ],
     troubleshootingSteps: [
-      'Verify APN is set to "telstra.internet" under Mobile Data / Cellular Network settings.',
+      'Leave automatic carrier bundle APN enabled if fields are managed; if manual entry is required, check Telstra guidance ("telstra.wap" on standard phones or "telstra.internet" on broadband/tablets).',
       'Ensure VoLTE / 4G Voice Calling is turned ON in Voice & Data settings.',
       'Open My Telstra app to verify plan status and network provisioning.',
       'Restart device to register fresh with the nearest Telstra cell tower.',
     ],
     supportWebsite: 'https://www.telstra.com.au/support',
-    defaultApn: 'telstra.internet',
-    apnStatus: 'verified',
+    defaultApn: 'telstra.wap / telstra.internet',
+    apnStatus: 'partially_verified',
     esimSupportStatus: 'verified',
     requiresDataRoaming: false,
     volteRequired: true,
@@ -237,19 +237,19 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     eSIMAvailable: 'Supported on all Boost Prepaid plans (Physical to eSIM swap & new activations)',
     activationMethod: 'My Boost Mobile app, QR code upon online activation',
     commonIssues: [
-      'APN must be configured as "telstra.internet"',
+      'Automatic carrier APN profile not yet loaded after eSIM installation',
       'eSIM transfer to a new phone requires generating replacement eSIM in My Boost app',
       'Indoor signal drop in remote/thick concrete buildings (coverage attenuation)',
     ],
     troubleshootingSteps: [
       'Open the My Boost Mobile app to check plan balance and service activation state.',
-      'Confirm the APN is typed as "telstra.internet" with blank username/password.',
+      'Keep automatic APN settings (manual APN is unverified on boost.com.au; verify with Boost support before editing).',
       'Turn device off for 60 seconds to lock onto the full Telstra network footprint.',
       'Ensure VoLTE / 4G Calling is enabled in cellular settings.',
     ],
     supportWebsite: 'https://boost.com.au/pages/help',
-    defaultApn: 'telstra.internet',
-    apnStatus: 'verified',
+    defaultApn: 'Automatic (verify with Boost)',
+    apnStatus: 'unverified',
     esimSupportStatus: 'verified',
     requiresDataRoaming: false,
     volteRequired: true,
@@ -301,19 +301,19 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     eSIMAvailable: 'Supported on all Belong mobile plans',
     activationMethod: 'Belong app direct installation or QR code via email',
     commonIssues: [
-      'APN configuration needed: "mdata.net.au" or "telstra.internet"',
+      'Automatic APN configuration incomplete after eSIM download',
       'Dual SIM priority routing mobile data to secondary physical SIM',
       'VoLTE setting disabled preventing voice calls',
     ],
     troubleshootingSteps: [
       'Open the Belong app and confirm SIM activation status is complete.',
-      'Configure APN to "mdata.net.au" (or "telstra.internet" depending on batch).',
+      'Keep automatic carrier APN configuration (manual APN strings are not published on belong.com.au).',
       'In SIM settings, make sure Belong eSIM is chosen for Cellular Data.',
       'Power cycle device to refresh tower handshake.',
     ],
     supportWebsite: 'https://www.belong.com.au/help',
-    defaultApn: 'mdata.net.au',
-    apnStatus: 'verified',
+    defaultApn: 'Automatic (verify with Belong)',
+    apnStatus: 'unverified',
     esimSupportStatus: 'verified',
     requiresDataRoaming: false,
     volteRequired: true,
@@ -1525,17 +1525,17 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     commonIssues: [
       'Data Roaming disabled on Holafly profile upon landing',
       'Attempting traditional phone dialer calls on a Data-Only package',
-      'APN configuration needed: "holafly" (or receipt-specific)',
+      'APN configuration needed ("Global" per Holafly guide, or check email receipt)',
     ],
     troubleshootingSteps: [
       'Turn ON Data Roaming on the Holafly eSIM profile.',
-      'Verify APN matches your Holafly guide ("holafly" unless your receipt specifies otherwise).',
+      'Verify APN matches your Holafly guide ("Global" on holafly.com unless your plan receipt specifies otherwise).',
       'Use internet apps (WhatsApp, FaceTime, Signal) for voice/video calling on Data-Only plans.',
       'Switch Network Selection from Automatic to Manual if connection stalls.',
     ],
     supportWebsite: 'https://esim.holafly.com/help-center/',
-    defaultApn: 'holafly',
-    apnStatus: 'verified',
+    defaultApn: 'Global',
+    apnStatus: 'partially_verified',
     esimSupportStatus: 'verified',
     requiresDataRoaming: true,
     volteRequired: false,
@@ -1556,23 +1556,23 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     activationMethod: 'Saily App 1-click install or QR code scan',
     commonIssues: [
       'Data Roaming toggle not enabled upon arrival at destination',
-      'APN field not set to "1global"',
+      'Saily app not left open on Android to auto-configure APN',
       'Active VPN app interfering with initial local routing handshake',
     ],
     troubleshootingSteps: [
       'Turn ON "Data Roaming" for the Saily eSIM profile.',
-      'Configure APN to "1global" under Cellular Data Network settings.',
+      'On Android, keep the Saily app open up to 5 minutes to auto-configure APN, or enter the exact APN shown inside your Saily app.',
       'Temporarily disable active VPN profiles during initial connection handshake.',
       'Power cycle device for 60 seconds after landing at destination.',
     ],
     supportWebsite: 'https://support.saily.com',
-    defaultApn: '1global',
-    apnStatus: 'verified',
+    defaultApn: 'Check Saily App (auto-configures on Android)',
+    apnStatus: 'unverified',
     esimSupportStatus: 'verified',
     requiresDataRoaming: true,
     volteRequired: false,
     tagline: 'Global travel eSIM by Nord Security (Powered by 1GLOBAL network)',
-    notes: 'Saily operates on the 1GLOBAL telecom core and requires Data Roaming activated upon arrival.',
+    notes: 'Saily operates on global roaming partners and requires Data Roaming activated upon arrival.',
   },
   {
     id: 'nomad',
@@ -1582,30 +1582,30 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     countryCode: 'GLOBAL',
     regionCategory: 'travel',
     providerType: 'travel_esim',
-    hostNetwork: 'Truphone / LotusFlare Multi-IMSI Global Roaming',
+    hostNetwork: 'Multi-Partner Global Roaming Carriers',
     supportedDevices: 'Carrier-unlocked eSIM phones and cellular tablets',
     eSIMAvailable: 'Supported across 165+ countries with flexible data tiers',
     activationMethod: 'Nomad iOS/Android app 1-click install, QR code, or manual SM-DP+ code',
     commonIssues: [
       'Data Roaming turned OFF on the Nomad profile',
-      'APN needing manual assignment to "truphone.com" or "nomad"',
+      'Package-specific APN from Nomad email / Manage page not entered on manual setup',
       'Cellular data switching active on Home SIM',
     ],
     troubleshootingSteps: [
       'Turn ON Data Roaming on your Nomad eSIM profile.',
-      'Set APN to "truphone.com" (or "nomad" as instructed in your Nomad receipt).',
+      'Check your Nomad installation email or Manage page in the Nomad app for the exact APN assigned to your plan (varies by partner backend).',
       'Assign Nomad as the default line for Cellular / Mobile Data.',
       'Check the Nomad app to ensure the data plan has been activated.',
     ],
     supportWebsite: 'https://help.getnomad.app/',
-    defaultApn: 'truphone.com',
-    apnStatus: 'verified',
-    apnNote: 'Uses "truphone.com" or "nomad" depending on package; check your Nomad receipt.',
+    defaultApn: 'Check Nomad App Manage page (varies by partner)',
+    apnStatus: 'partially_verified',
+    apnNote: 'APN varies by plan partner backend; check your Nomad installation email or Manage page.',
     esimSupportStatus: 'verified',
     requiresDataRoaming: true,
     volteRequired: false,
     tagline: 'Flexible travel data packs with instant activation and top-up support',
-    notes: 'Nomad uses Truphone/Multi-IMSI routing. Ensure Data Roaming is ON and APN matches your plan.',
+    notes: 'Nomad uses multiple partner backends; ensure Data Roaming is ON and APN matches your Nomad Manage page.',
   },
   {
     id: 'ubigi',
@@ -1620,24 +1620,25 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     eSIMAvailable: 'Supported in 190+ destinations (Reusable eSIM profile)',
     activationMethod: 'Ubigi app, QR code, or pre-installed profile',
     commonIssues: [
-      'APN must be configured specifically as "mms"',
+      'APN not set to "mbb" (or profile-specific "mobiledata")',
       'Data Roaming disabled in device settings',
       'Accessing self-care portal ubigi.me before buying a data bundle',
     ],
     troubleshootingSteps: [
-      'Set APN to "mms" in Cellular Data settings.',
+      'Verify APN is set to "mbb" in Cellular Data settings (some Ubigi profiles specify "mobiledata").',
       'Turn ON Data Roaming for the Ubigi eSIM profile.',
       'Visit ubigi.me in your browser to check account status (portal access is always free).',
       'Restart device to connect to the local NTT/Transatel partner.',
     ],
     supportWebsite: 'https://ubigi.com/help/',
-    defaultApn: 'mms',
+    defaultApn: 'mbb',
     apnStatus: 'verified',
+    apnNote: 'Official ubigi.com confirms "mbb" for most mobile devices (some profiles use "mobiledata").',
     esimSupportStatus: 'verified',
     requiresDataRoaming: true,
     volteRequired: false,
     tagline: 'Worldwide cellular connectivity and transcontinental travel data packs',
-    notes: 'Ubigi uses APN "mms". Portal ubigi.me can be accessed without a data balance.',
+    notes: 'Ubigi typically uses APN "mbb". Portal ubigi.me can be accessed without a data balance.',
   },
 
   // ==========================================
@@ -1662,7 +1663,7 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     ],
     troubleshootingSteps: [
       'Check your provider welcome email or app for official APN and roaming instructions.',
-      'If traveling internationally or using a travel eSIM, ensure Data Roaming is ON for this eSIM.',
+      'Keep Data Roaming OFF for a domestic carrier at home; turn Data Roaming ON only if using a travel eSIM or roaming abroad.',
       'Confirm the eSIM line is toggled ON and designated as active Cellular Data line.',
       'Power cycle device for 60 seconds.',
     ],
@@ -1671,7 +1672,7 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     apnStatus: 'unverified',
     apnNote: 'Custom provider APN is unverified. Never enter an unconfirmed APN — check your welcome email or official provider website.',
     esimSupportStatus: 'unverified',
-    requiresDataRoaming: true,
+    requiresDataRoaming: false,
     volteRequired: false,
     tagline: 'Enter your local carrier or travel eSIM provider name manually',
     notes: 'Carrier-specific APNs and roaming policies vary by country and operator. Always verify instructions from your official confirmation email.',
@@ -1704,12 +1705,448 @@ export const ESIM_PROVIDERS: EsimProviderOption[] = [
     apnStatus: 'unverified',
     apnNote: 'Provider is unknown, so APN values are unverified. Keep automatic settings until you confirm the carrier from your email receipt or SIM settings.',
     esimSupportStatus: 'unverified',
-    requiresDataRoaming: true,
+    requiresDataRoaming: false,
     volteRequired: false,
     tagline: 'Identify and troubleshoot using standard GSMA cellular diagnostic checks',
     notes: 'We will run universal GSMA diagnostic checks across network, line selection, and SIM settings without guessing provider-specific parameters.',
   },
 ];
+
+interface ApnAuditEntry {
+  defaultApn: string;
+  status: 'verified' | 'partially_verified' | 'unverified' | 'not_available';
+  serviceType: string;
+  sourceUrl: string;
+  restrictions?: string;
+}
+
+const APN_AUDIT_MAP: Record<string, ApnAuditEntry> = {
+  // India
+  jio_in: {
+    defaultApn: 'jionet',
+    status: 'verified',
+    serviceType: 'Prepaid & Postpaid 4G/5G Mobile Data',
+    sourceUrl: 'https://www.jio.com/',
+    restrictions: 'iOS generally auto-detects Jio APN; Android manual setup uses "jionet" (IPv4/IPv6).',
+  },
+  airtel_in: {
+    defaultApn: 'Automatic (verify with Airtel)',
+    status: 'unverified',
+    serviceType: 'Domestic Mobile Data',
+    sourceUrl: 'https://www.airtel.in/',
+    restrictions: 'airtel.in confirms APN settings menus & SMS MO to 54321; manual string "airtelgprs.com" appeared in third-party guides and is unverified on airtel.in.',
+  },
+  vi_in: {
+    defaultApn: 'www',
+    status: 'verified',
+    serviceType: 'Prepaid & Postpaid Mobile Data',
+    sourceUrl: 'https://www.myvi.in/',
+    restrictions: 'Verified for standard Vi data on Android; iPhones typically auto-configure via carrier bundle.',
+  },
+  // Australia
+  telstra: {
+    defaultApn: 'telstra.wap / telstra.internet',
+    status: 'partially_verified',
+    serviceType: 'Smartphones (telstra.wap) vs Mobile Broadband/Tethering (telstra.internet)',
+    sourceUrl: 'https://www.telstra.com.au',
+    restrictions: 'Modern devices auto-configure via carrier bundle; Telstra docs cite telstra.wap for standard phones and telstra.internet for broadband/tablets/tethering.',
+  },
+  optus: {
+    defaultApn: 'yesinternet',
+    status: 'verified',
+    serviceType: 'Standard Prepaid & Postpaid Smartphones',
+    sourceUrl: 'https://www.optus.com.au',
+    restrictions: 'Standard mobile plans use "yesinternet"; tablets/broadband use "connect", business broadband uses "yesbusiness", and home wireless uses "LTEBROADBAND".',
+  },
+  vodafone_au: {
+    defaultApn: 'live.vodafone.com',
+    status: 'verified',
+    serviceType: 'Standard Consumer Mobile Data',
+    sourceUrl: 'https://www.vodafone.com.au',
+    restrictions: 'Standard consumer plans use "live.vodafone.com"; some IoT / data-only broadband plans may use separate APNs.',
+  },
+  boost_mobile: {
+    defaultApn: 'Automatic (verify with Boost)',
+    status: 'unverified',
+    serviceType: 'Prepaid Mobile Data',
+    sourceUrl: 'https://www.boost.com.au/',
+    restrictions: 'Auto-configures upon eSIM/SIM activation; manual APN strings are not published directly on boost.com.au.',
+  },
+  aldi_mobile: {
+    defaultApn: 'mdata.net.au',
+    status: 'verified',
+    serviceType: 'Prepaid Telstra Wholesale Mobile Data',
+    sourceUrl: 'https://www.aldimobile.com.au/',
+    restrictions: 'Usually auto-populated; manual fallback "mdata.net.au" (secondary fallback "telstra.internet") documented on aldimobile.com.au.',
+  },
+  belong: {
+    defaultApn: 'Automatic (verify with Belong)',
+    status: 'unverified',
+    serviceType: 'Domestic Mobile Data',
+    sourceUrl: 'https://www.belong.com.au/',
+    restrictions: 'Configures automatically upon installing eSIM; manual APN strings are not verified on belong.com.au.',
+  },
+  amaysim: {
+    defaultApn: 'yesinternet',
+    status: 'verified',
+    serviceType: 'Prepaid Optus MVNO Mobile Data',
+    sourceUrl: 'https://www.amaysim.com.au/',
+    restrictions: 'Usually auto-downloads; manual setup uses "yesinternet" (Auth: PAP).',
+  },
+  felix: {
+    defaultApn: 'live.vodafone.com',
+    status: 'verified',
+    serviceType: 'Digital Mobile Data (Vodafone Core)',
+    sourceUrl: 'https://felixmobile.com.au/',
+    restrictions: 'Usually auto-configures; manual APN documented on felixmobile.com.au is "live.vodafone.com".',
+  },
+  tpg: {
+    defaultApn: 'live.vodafone.com (Vodafone Core — confirm in TPG portal)',
+    status: 'partially_verified',
+    serviceType: 'Domestic Mobile Data',
+    sourceUrl: 'https://www.tpg.com.au/',
+    restrictions: 'Routes on Vodafone AU infrastructure ("live.vodafone.com"), though not directly confirmed on tpg.com.au search results.',
+  },
+  iinet: {
+    defaultApn: 'live.vodafone.com (Vodafone Core — confirm in iiNet Toolbox)',
+    status: 'partially_verified',
+    serviceType: 'Domestic Mobile Data',
+    sourceUrl: 'https://www.iinet.net.au/',
+    restrictions: 'Routes on Vodafone AU infrastructure ("live.vodafone.com"), though not directly confirmed on iinet.net.au search results.',
+  },
+  // United States
+  att_us: {
+    defaultApn: 'nxtgenphone / enhancedphone',
+    status: 'partially_verified',
+    serviceType: '4G LTE (nxtgenphone) vs 5G (enhancedphone)',
+    sourceUrl: 'https://www.att.com/',
+    restrictions: 'Official att.com cites "nxtgenphone" for 4G LTE devices and "enhancedphone" for 5G devices.',
+  },
+  tmobile_us: {
+    defaultApn: 'Automatic (verify with T-Mobile)',
+    status: 'unverified',
+    serviceType: 'US Wireless Mobile Data',
+    sourceUrl: 'https://www.t-mobile.com/support',
+    restrictions: 'Manual "fast.t-mobile.com" appeared in third-party repair/reseller guides and was not verified directly on t-mobile.com.',
+  },
+  verizon_us: {
+    defaultApn: 'vzwinternet',
+    status: 'verified',
+    serviceType: 'Postpaid & Prepaid Mobile Data',
+    sourceUrl: 'https://www.verizon.com/',
+    restrictions: 'Official Verizon documentation references "vzwinternet"; most devices auto-configure.',
+  },
+  // United Kingdom
+  ee_uk: {
+    defaultApn: 'Automatic (verify with EE)',
+    status: 'unverified',
+    serviceType: 'UK Mobile Data',
+    sourceUrl: 'https://ee.co.uk/',
+    restrictions: 'Manual "everywhere" appeared in third-party UK guides and was not verified directly on ee.co.uk.',
+  },
+  o2_uk: {
+    defaultApn: 'Automatic (verify with O2 UK)',
+    status: 'unverified',
+    serviceType: 'UK Mobile Data (Pay Monthly vs PAYG)',
+    sourceUrl: 'https://www.o2.co.uk/',
+    restrictions: 'Manual Pay Monthly/PAYG APNs appeared in third-party guides and were not verified directly on o2.co.uk.',
+  },
+  vodafone_uk: {
+    defaultApn: 'wap.vodafone.co.uk (Pay Monthly) / pp.vodafone.co.uk (PAYG)',
+    status: 'partially_verified',
+    serviceType: 'Pay Monthly vs Pay As You Go',
+    sourceUrl: 'https://www.vodafone.co.uk',
+    restrictions: 'Official vodafone.co.uk specifies "wap.vodafone.co.uk" for Pay Monthly contracts and "pp.vodafone.co.uk" for Pay As You Go.',
+  },
+  three_uk: {
+    defaultApn: 'Automatic (verify with Three UK)',
+    status: 'unverified',
+    serviceType: 'UK Mobile Data',
+    sourceUrl: 'https://www.three.co.uk/',
+    restrictions: 'Manual "three.co.uk" appeared in third-party guides and was not verified directly on three.co.uk.',
+  },
+  // Canada
+  rogers_ca: {
+    defaultApn: 'ltemobile.apn',
+    status: 'verified',
+    serviceType: 'Smartphones LTE/5G/eSIM',
+    sourceUrl: 'https://www.rogers.com/',
+    restrictions: 'Verified directly on rogers.com for smartphone LTE/5G data.',
+  },
+  bell_ca: {
+    defaultApn: 'pda.bell.ca',
+    status: 'verified',
+    serviceType: 'Smartphones LTE/5G/eSIM',
+    sourceUrl: 'https://www.bell.ca/',
+    restrictions: 'Verified directly on bell.ca for smartphone data.',
+  },
+  telus_ca: {
+    defaultApn: 'sp.telus.com',
+    status: 'verified',
+    serviceType: 'Smartphones LTE/5G/eSIM',
+    sourceUrl: 'https://www.telus.com/',
+    restrictions: 'Verified directly on telus.com.',
+  },
+  // Singapore
+  singtel_sg: {
+    defaultApn: 'e-ideas (or internet per plan)',
+    status: 'partially_verified',
+    serviceType: 'Plan-dependent Mobile Data',
+    sourceUrl: 'https://www.singtel.com/',
+    restrictions: 'Official singtel.com specifies "e-ideas" or "internet" depending on plan type.',
+  },
+  starhub_sg: {
+    defaultApn: 'shwap (or shinternet / shwapint)',
+    status: 'partially_verified',
+    serviceType: 'Plan-dependent Mobile Data',
+    sourceUrl: 'https://www.starhub.com/',
+    restrictions: 'Official starhub.com lists "shwap", "shinternet", or "shwapint" depending on plan.',
+  },
+  m1_sg: {
+    defaultApn: 'Automatic (verify with M1)',
+    status: 'unverified',
+    serviceType: 'Singapore Mobile Data',
+    sourceUrl: 'https://www.m1.com.sg/',
+    restrictions: 'Manual "sunsurf" came from a third-party blog and was not verified directly on m1.com.sg.',
+  },
+  // New Zealand
+  spark_nz: {
+    defaultApn: 'internet',
+    status: 'verified',
+    serviceType: 'Mobile Data & MMS',
+    sourceUrl: 'https://www.spark.co.nz',
+    restrictions: 'Verified on spark.co.nz (username & password left blank).',
+  },
+  one_nz: {
+    defaultApn: 'Automatic OTA (verify with One NZ)',
+    status: 'partially_verified',
+    serviceType: 'OTA Carrier Bundle Profile',
+    sourceUrl: 'https://one.nz',
+    restrictions: 'Official one.nz configures APN automatically Over-The-Air.',
+  },
+  twodegrees_nz: {
+    defaultApn: 'internet',
+    status: 'verified',
+    serviceType: 'Mobile Data',
+    sourceUrl: 'https://www.2degrees.nz',
+    restrictions: 'Verified on 2degrees.nz (username & password left blank).',
+  },
+  // UAE
+  eand_ae: {
+    defaultApn: 'Automatic (verify with e& UAE)',
+    status: 'unverified',
+    serviceType: 'UAE Mobile Data',
+    sourceUrl: 'https://www.eand.ae',
+    restrictions: 'Modern devices pull APN automatically; manual APN string is not verified on eand.ae.',
+  },
+  du_ae: {
+    defaultApn: 'Automatic (verify with du UAE)',
+    status: 'unverified',
+    serviceType: 'UAE Mobile Data',
+    sourceUrl: 'https://www.du.ae',
+    restrictions: 'Modern devices pull APN automatically; manual APN string is not verified on du.ae.',
+  },
+  // Germany
+  telekom_de: {
+    defaultApn: 'internet.v6.telekom',
+    status: 'verified',
+    serviceType: 'Mobile Internet (IPv4/IPv6; user "telekom", pass "tm")',
+    sourceUrl: 'https://www.telekom.de',
+    restrictions: 'Verified on telekom.de (or "internet.telekom" depending on profile).',
+  },
+  vodafone_de: {
+    defaultApn: 'Automatic (verify with Vodafone DE)',
+    status: 'unverified',
+    serviceType: 'German Mobile Data',
+    sourceUrl: 'https://www.vodafone.de',
+    restrictions: 'Manual "web.vodafone.de" came from third-party site and was not verified directly on vodafone.de.',
+  },
+  o2_de: {
+    defaultApn: 'internet',
+    status: 'partially_verified',
+    serviceType: 'Postpaid Contracts',
+    sourceUrl: 'https://www.o2online.de',
+    restrictions: 'Verified on o2online.de for Postpaid contracts; Prepaid tariff APN not verified on o2online.de.',
+  },
+  // France
+  orange_fr: {
+    defaultApn: 'orange',
+    status: 'verified',
+    serviceType: 'Mobile Data (user/pass "orange")',
+    sourceUrl: 'https://www.orange.fr',
+    restrictions: 'Verified on official orange.fr guidance.',
+  },
+  sfr_fr: {
+    defaultApn: 'sl2sfr',
+    status: 'verified',
+    serviceType: 'SFR Webphone / Mobile Data',
+    sourceUrl: 'https://www.sfr.fr',
+    restrictions: 'Verified on official sfr.fr guidance.',
+  },
+  bouygues_fr: {
+    defaultApn: 'Automatic (verify with Bouygues Telecom)',
+    status: 'unverified',
+    serviceType: 'French Mobile Data',
+    sourceUrl: 'https://www.bouyguestelecom.fr/',
+    restrictions: 'Manual APN strings came from third-party sites and were not verified directly on bouyguestelecom.fr.',
+  },
+  free_fr: {
+    defaultApn: 'Automatic (verify with Free Mobile)',
+    status: 'unverified',
+    serviceType: 'French Mobile Data',
+    sourceUrl: 'https://mobile.free.fr/',
+    restrictions: 'Manual APN strings came from third-party sites and were not verified directly on free.fr.',
+  },
+  // Japan & South Korea
+  docomo_jp: {
+    defaultApn: 'Automatic (verify with NTT DOCOMO)',
+    status: 'unverified',
+    serviceType: 'Japanese Mobile Data',
+    sourceUrl: 'https://www.docomo.ne.jp/english/',
+    restrictions: 'Manual APN "spmode.ne.jp" appeared on third-party travel SIM sites, not verified on docomo.ne.jp.',
+  },
+  au_jp: {
+    defaultApn: 'Automatic (verify with au KDDI)',
+    status: 'unverified',
+    serviceType: 'Japanese Mobile Data',
+    sourceUrl: 'https://www.au.com/english/',
+    restrictions: 'Modern eSIMs auto-provision via QR; plan-specific manual APNs not verified on au.com.',
+  },
+  softbank_jp: {
+    defaultApn: 'Automatic (verify with SoftBank)',
+    status: 'unverified',
+    serviceType: 'Japanese Mobile Data',
+    sourceUrl: 'https://www.softbank.jp/en/mobile/',
+    restrictions: 'Most unlocked devices auto-detect SoftBank data config; manual APN unverified on softbank.jp.',
+  },
+  rakuten_jp: {
+    defaultApn: 'Automatic (verify in my Rakuten Mobile)',
+    status: 'unverified',
+    serviceType: 'Japanese Mobile Data (includes national/roaming partner handoffs)',
+    sourceUrl: 'https://network.mobile.rakuten.co.jp/assets/en/',
+    restrictions: 'Manual APN "rakuten.jp" came from third-party guide, not verified directly on rakuten.co.jp.',
+  },
+  skt_kr: {
+    defaultApn: 'Automatic (verify with SK Telecom)',
+    status: 'unverified',
+    serviceType: 'South Korea Mobile / Visitor eSIM',
+    sourceUrl: 'https://www.tworld.co.kr',
+    restrictions: 'Manual APN not verified in official search snippets.',
+  },
+  kt_kr: {
+    defaultApn: 'Automatic (verify with KT)',
+    status: 'unverified',
+    serviceType: 'South Korea Mobile / Visitor eSIM',
+    sourceUrl: 'https://www.kt.com',
+    restrictions: 'Manual APN not verified in official search snippets.',
+  },
+  lguplus_kr: {
+    defaultApn: 'Automatic (verify with LG U+)',
+    status: 'unverified',
+    serviceType: 'South Korea Mobile / Traveler eSIM',
+    sourceUrl: 'https://www.lguplus.com',
+    restrictions: 'Manual APN not verified in official search snippets.',
+  },
+  // Travel eSIMs
+  airalo: {
+    defaultApn: 'Check Airalo App (e.g. globaldata or regional APN)',
+    status: 'partially_verified',
+    serviceType: 'International Travel eSIM (Package-specific)',
+    sourceUrl: 'https://www.airalo.com/',
+    restrictions: 'Official airalo.com confirms APN varies by destination/package; verify exact string inside Airalo App > My eSIMs > View Details > How to connect.',
+  },
+  holafly: {
+    defaultApn: 'Global',
+    status: 'partially_verified',
+    serviceType: 'Unlimited International Travel eSIM',
+    sourceUrl: 'https://holafly.com',
+    restrictions: 'Official holafly.com specifies "Global"; check plan setup guide if your specific country pack states otherwise.',
+  },
+  saily: {
+    defaultApn: 'Check Saily App (auto-configures on Android)',
+    status: 'unverified',
+    serviceType: 'International Travel eSIM',
+    sourceUrl: 'https://saily.com',
+    restrictions: 'Keep Saily app open up to 5 minutes on Android for auto-configuration or enter the plan-specific value shown in Saily app.',
+  },
+  nomad: {
+    defaultApn: 'Check Nomad Manage Page (varies by partner backend)',
+    status: 'partially_verified',
+    serviceType: 'Multi-Partner International Travel eSIM',
+    sourceUrl: 'https://getnomad.app',
+    restrictions: 'Varies by underlying network partner (e.g., data.esim, internet, globaldata, etc.); verify on Nomad Manage page or installation email.',
+  },
+  ubigi: {
+    defaultApn: 'mbb',
+    status: 'verified',
+    serviceType: 'International Travel eSIM (Mobile Devices)',
+    sourceUrl: 'https://ubigi.com',
+    restrictions: 'Verified on ubigi.com as "mbb" for most mobile profiles (some profiles use "mobiledata").',
+  },
+};
+
+function enrichProviderRecord(provider: EsimProviderOption): EsimProviderOption {
+  const audit = APN_AUDIT_MAP[provider.id];
+  const isTravel =
+    provider.providerType === 'travel_esim' || provider.regionCategory === 'travel';
+  const isDomestic =
+    provider.providerType === 'domestic_mno' || provider.providerType === 'domestic_mvno';
+  const regionStr = provider.countryOrRegion || provider.countryRegion || 'Global';
+  const countryCode = provider.countryCode || 'OTHER';
+
+  const apnStatus = audit?.status || provider.apnStatus || 'unverified';
+  const defaultApn = audit?.defaultApn || provider.defaultApn;
+  const apnNote = audit?.restrictions || provider.apnNote;
+
+  const roamingProfile = {
+    domesticRequiresDataRoaming: false,
+    nationalRoamingNote:
+      provider.id === 'rakuten_jp'
+        ? 'Rakuten Mobile uses au/KDDI partner towers for national roaming in certain areas; Data Roaming may be needed depending on device/OS if domestic partner handoffs require it.'
+        : isDomestic
+        ? `Keep Data Roaming OFF for domestic use inside ${regionStr}; turn ON only when roaming internationally with an active roaming pack.`
+        : isTravel
+        ? 'Travel eSIMs operate via roaming partner networks and require Data Roaming ON on the travel eSIM line (even if used locally within a covered region).'
+        : 'Only enable Data Roaming when traveling internationally or using a multi-network travel eSIM.',
+    internationalRoamingSummary: isTravel
+      ? 'Prepaid partner roaming network; Data Roaming ON is required on the travel eSIM line while Data Roaming stays OFF on your home SIM.'
+      : isDomestic
+      ? `Requires an active ${provider.providerName} international roaming pass/pack when outside ${regionStr}; pay-as-you-go roaming charges may apply otherwise.`
+      : 'Check your order email to confirm whether international roaming or travel partner roaming is supported.',
+    isTravelPartnerRoaming: isTravel,
+  };
+
+  return {
+    ...provider,
+    name: provider.providerName || provider.name,
+    countryRegion: regionStr,
+    defaultApn,
+    apnStatus,
+    apnNote,
+    apnRecord: {
+      country: regionStr,
+      countryCode,
+      providerId: provider.id,
+      serviceType: audit?.serviceType || 'Mobile Data',
+      value: defaultApn || (apnStatus === 'automatic' ? 'Automatic carrier configuration' : ''),
+      sourceUrl: audit?.sourceUrl || provider.supportWebsite || undefined,
+      status:
+        apnStatus === 'automatic'
+          ? audit?.sourceUrl
+            ? 'partially_verified'
+            : 'unverified'
+          : apnStatus,
+      lastVerifiedDate: '2026-12-02',
+      restrictions: apnNote,
+    },
+    requiresDataRoaming: isTravel,
+    roamingProfile,
+    supportDirectory: getProviderSupportRecord(provider.id) || undefined,
+  };
+}
+
+export const ESIM_PROVIDERS: EsimProviderOption[] =
+  RAW_ESIM_PROVIDERS.map(enrichProviderRecord);
 
 export const REGION_CATEGORIES: { id: string; label: string }[] = [
   { id: 'all', label: 'All Providers' },
@@ -1730,22 +2167,9 @@ export function getCountryNameByCode(code?: ProviderCountryCode | string): strin
 }
 
 export function getProviderById(id?: string): EsimProviderOption {
-  if (!id) {
-    const first = ESIM_PROVIDERS[0];
-    return {
-      ...first,
-      supportDirectory: getProviderSupportRecord(first.id) || undefined,
-    };
-  }
+  if (!id) return ESIM_PROVIDERS[0];
   const found = ESIM_PROVIDERS.find((p) => p.id.toLowerCase() === id.toLowerCase());
-  const provider = found || ESIM_PROVIDERS.find((p) => p.id === 'other') || ESIM_PROVIDERS[0];
-  const regionStr = provider.countryOrRegion || provider.countryRegion || 'Global';
-  return {
-    ...provider,
-    name: provider.providerName || provider.name,
-    countryRegion: regionStr,
-    supportDirectory: getProviderSupportRecord(provider.id) || undefined,
-  };
+  return found || ESIM_PROVIDERS.find((p) => p.id === 'other') || ESIM_PROVIDERS[0];
 }
 
 export function getProvidersByCountryCode(countryCode: ProviderCountryCode): {

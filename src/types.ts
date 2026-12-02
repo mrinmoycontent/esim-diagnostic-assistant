@@ -40,12 +40,37 @@ export type ProviderType =
   | 'unknown'
   | 'other';
 
+export type VerificationStatus =
+  | 'verified'
+  | 'partially_verified'
+  | 'unverified'
+  | 'not_available';
+
+export interface VerifiedDataItem<T = string> {
+  country: string;
+  countryCode: ProviderCountryCode;
+  providerId: string;
+  serviceType: string;
+  value: T;
+  sourceUrl?: string;
+  status: VerificationStatus;
+  lastVerifiedDate: string;
+  restrictions?: string;
+  callingConditions?: string;
+}
+
 export interface ProviderPhoneContact {
   number: string;
   label?: string;
-  /** True ONLY when officially confirmed as toll-free on the provider's official support page */
+  /** True ONLY when officially confirmed as toll-free for this exact calling situation */
   isTollFree?: boolean;
   tollFreeNote?: string;
+  serviceType?: string;
+  sourceUrl?: string;
+  status?: VerificationStatus;
+  lastVerifiedDate?: string;
+  restrictions?: string;
+  callingConditions?: string;
 }
 
 export interface ProviderSupportDirectoryRecord {
@@ -56,11 +81,17 @@ export interface ProviderSupportDirectoryRecord {
   customerCarePhone?: ProviderPhoneContact[];
   internationalRoamingSupport?: ProviderPhoneContact[];
   complaintsEscalation?: string;
+  complaintsEscalationItem?: VerifiedDataItem;
   officialSupportWebsite?: string;
+  officialSupportWebsiteItem?: VerifiedDataItem;
   officialSupportEmail?: string;
+  officialSupportEmailItem?: VerifiedDataItem;
   officialWhatsApp?: string;
+  officialWhatsAppItem?: VerifiedDataItem;
   officialMobileApp?: string;
+  officialMobileAppItem?: VerifiedDataItem;
   networkStatusPage?: string;
+  networkStatusPageItem?: VerifiedDataItem;
   sourceUrl: string;
   lastVerifiedDate: string;
   verificationNote?: string;
@@ -139,10 +170,17 @@ export interface EsimProviderOption {
   supportWebsite: string;
   supportContact?: string;
   defaultApn: string;
-  apnStatus?: 'verified' | 'automatic' | 'unverified';
+  apnStatus?: VerificationStatus | 'automatic';
   apnNote?: string;
-  esimSupportStatus?: 'verified' | 'partial' | 'unverified';
+  apnRecord?: VerifiedDataItem<string>;
+  esimSupportStatus?: VerificationStatus | 'partial';
   requiresDataRoaming: boolean;
+  roamingProfile?: {
+    domesticRequiresDataRoaming: boolean;
+    nationalRoamingNote?: string;
+    internationalRoamingSummary: string;
+    isTravelPartnerRoaming: boolean;
+  };
   volteRequired?: boolean;
   tagline: string;
   notes?: string;

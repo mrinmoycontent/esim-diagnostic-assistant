@@ -1,328 +1,843 @@
-import { ProviderSupportDirectoryRecord } from '../types';
+import {
+  ProviderCountryCode,
+  ProviderPhoneContact,
+  ProviderSupportDirectoryRecord,
+  VerificationStatus,
+  VerifiedDataItem,
+} from '../types';
 
 export const DIRECTORY_LAST_VERIFIED = '2026-12-02';
+
+interface RawContactField {
+  value: string;
+  serviceType: string;
+  sourceUrl?: string;
+  status: VerificationStatus;
+  restrictions?: string;
+  callingConditions?: string;
+}
+
+interface RawDirectoryInput {
+  providerId: string;
+  providerName: string;
+  countryOrRegion: string;
+  countryCode: ProviderCountryCode;
+  sourceUrl: string;
+  verificationNote?: string;
+  customerCarePhone?: ProviderPhoneContact[];
+  internationalRoamingSupport?: ProviderPhoneContact[];
+  complaintsEscalation?: RawContactField;
+  officialSupportWebsite?: RawContactField;
+  officialSupportEmail?: RawContactField;
+  officialWhatsApp?: RawContactField;
+  officialMobileApp?: RawContactField;
+  networkStatusPage?: RawContactField;
+}
+
+function makeItem(
+  base: Pick<RawDirectoryInput, 'countryOrRegion' | 'countryCode' | 'providerId'>,
+  field: RawContactField | undefined,
+  defaultServiceType: string
+): VerifiedDataItem {
+  if (!field || !field.value) {
+    return {
+      country: base.countryOrRegion,
+      countryCode: base.countryCode,
+      providerId: base.providerId,
+      serviceType: defaultServiceType,
+      value: '',
+      status: 'not_available',
+      lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
+    };
+  }
+  return {
+    country: base.countryOrRegion,
+    countryCode: base.countryCode,
+    providerId: base.providerId,
+    serviceType: field.serviceType || defaultServiceType,
+    value: field.value,
+    sourceUrl: field.sourceUrl,
+    status: field.status,
+    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
+    restrictions: field.restrictions,
+    callingConditions: field.callingConditions,
+  };
+}
+
+function normalizePhoneContacts(
+  contacts: ProviderPhoneContact[] | undefined,
+  defaultSourceUrl: string
+): ProviderPhoneContact[] | undefined {
+  if (!contacts || contacts.length === 0) return undefined;
+  return contacts.map((c) => ({
+    ...c,
+    // Strictly never expose isTollFree unless both explicitly confirmed AND item status is verified/partially_verified
+    isTollFree: c.status === 'unverified' ? false : Boolean(c.isTollFree),
+    sourceUrl: c.sourceUrl || (c.status === 'unverified' ? undefined : defaultSourceUrl),
+    status: c.status || 'verified',
+    lastVerifiedDate: c.lastVerifiedDate || DIRECTORY_LAST_VERIFIED,
+  }));
+}
+
+function buildDirectoryRecord(input: RawDirectoryInput): ProviderSupportDirectoryRecord {
+  const base = {
+    countryOrRegion: input.countryOrRegion,
+    countryCode: input.countryCode,
+    providerId: input.providerId,
+  };
+
+  const websiteItem = makeItem(base, input.officialSupportWebsite, 'Official Support Website');
+  const emailItem = makeItem(base, input.officialSupportEmail, 'Official Support Email');
+  const whatsappItem = makeItem(base, input.officialWhatsApp, 'Official WhatsApp Support');
+  const appItem = makeItem(base, input.officialMobileApp, 'Official Mobile App');
+  const statusItem = makeItem(base, input.networkStatusPage, 'Network Outage / Status Page');
+  const complaintsItem = makeItem(base, input.complaintsEscalation, 'Complaints / Escalation');
+
+  return {
+    providerId: input.providerId,
+    providerName: input.providerName,
+    countryOrRegion: input.countryOrRegion,
+    countryCode: input.countryCode,
+    customerCarePhone: normalizePhoneContacts(input.customerCarePhone, input.sourceUrl),
+    internationalRoamingSupport: normalizePhoneContacts(
+      input.internationalRoamingSupport,
+      input.sourceUrl
+    ),
+    complaintsEscalation: complaintsItem.value || undefined,
+    complaintsEscalationItem: complaintsItem,
+    officialSupportWebsite: websiteItem.value || undefined,
+    officialSupportWebsiteItem: websiteItem,
+    officialSupportEmail: emailItem.value || undefined,
+    officialSupportEmailItem: emailItem,
+    officialWhatsApp: whatsappItem.value || undefined,
+    officialWhatsAppItem: whatsappItem,
+    officialMobileApp: appItem.value || undefined,
+    officialMobileAppItem: appItem,
+    networkStatusPage: statusItem.value || undefined,
+    networkStatusPageItem: statusItem,
+    sourceUrl: input.sourceUrl,
+    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
+    verificationNote: input.verificationNote,
+  };
+}
 
 export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectoryRecord> = {
   // ==========================================
   // AUSTRALIA
   // ==========================================
-  telstra: {
+  telstra: buildDirectoryRecord({
     providerId: 'telstra',
     providerName: 'Telstra',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
+    sourceUrl: 'https://www.telstra.com.au/support',
     customerCarePhone: [
-      { number: '13 22 00', label: 'General & Outage Support (Within Australia)' },
-      { number: '13 2000', label: 'Business Customers (Within Australia)' },
+      {
+        number: '13 22 00',
+        label: 'General Support & Faults (Within Australia)',
+        callingConditions: 'Standard call charges may apply depending on originating phone plan; free status not confirmed.',
+        sourceUrl: 'https://www.telstra.com.au/support',
+        status: 'verified',
+      },
+      {
+        number: '13 2000',
+        label: 'Business Customers (Within Australia)',
+        callingConditions: 'Business support line inside Australia.',
+        sourceUrl: 'https://www.telstra.com.au/support',
+        status: 'verified',
+      },
     ],
     internationalRoamingSupport: [
       {
         number: '+61 439 125 109',
         label: 'International Roaming Support (From Overseas)',
         isTollFree: true,
-        tollFreeNote: 'Free when called from a Telstra mobile service while roaming',
+        tollFreeNote: 'Confirmed free when called from a Telstra mobile service while roaming.',
+        callingConditions: 'Calling from a non-Telstra phone overseas may incur international call rates.',
+        sourceUrl: 'https://www.telstra.com.au/support',
+        status: 'partially_verified',
       },
     ],
-    complaintsEscalation: 'Call 13 22 00 (say "complaint") or submit via the Telstra Make a Complaint online process.',
-    officialSupportWebsite: 'https://www.telstra.com.au/support',
-    officialMobileApp: 'My Telstra (iOS & Android)',
-    networkStatusPage: 'https://www.telstra.com.au/support/outages',
-    sourceUrl: 'https://www.telstra.com.au/support',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  optus: {
+    complaintsEscalation: {
+      value: 'Call 13 22 00 (say "complaint"), 13 2000 (Business), or submit via Telstra Make a Complaint online.',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.telstra.com.au',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.telstra.com.au/support',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.telstra.com.au/support',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My Telstra (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.telstra.com.au/support',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.telstra.com.au/support/outages',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.telstra.com.au/support/outages',
+      status: 'verified',
+    },
+  }),
+
+  optus: buildDirectoryRecord({
     providerId: 'optus',
     providerName: 'Optus',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
+    sourceUrl: 'https://www.optus.com.au/support/feedback-complaints',
     customerCarePhone: [
-      { number: '133 937', label: 'Customer Support (24/7 Within Australia)' },
+      {
+        number: '133 937',
+        label: 'Customer Support (24/7 Within Australia)',
+        callingConditions: 'Available 24/7 inside Australia; toll-free status from non-Optus lines not confirmed.',
+        sourceUrl: 'https://www.optus.com.au/support/feedback-complaints',
+        status: 'verified',
+      },
     ],
     internationalRoamingSupport: [
       {
         number: '+61 2 8082 5678',
         label: 'International / Roaming Support (Outside Australia)',
         isTollFree: true,
-        tollFreeNote: 'Free when called from an active roaming Optus mobile phone',
+        tollFreeNote: 'Confirmed free when called from an active roaming Optus mobile phone.',
+        callingConditions: 'Standard international rates apply if calling from non-Optus phones.',
+        sourceUrl: 'https://www.optus.com.au',
+        status: 'verified',
       },
     ],
-    complaintsEscalation:
-      'Email complaints@optus.com.au, submit via https://www.optus.com.au/support/feedback-complaints, or message 24/7 in My Optus App.',
-    officialSupportWebsite: 'https://www.optus.com.au/support',
-    officialMobileApp: 'My Optus (iOS & Android)',
-    networkStatusPage: 'https://www.optus.com.au/about/network/status',
-    sourceUrl: 'https://www.optus.com.au/support/feedback-complaints',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  vodafone_au: {
+    complaintsEscalation: {
+      value: 'Email complaints@optus.com.au, submit via https://www.optus.com.au/support/feedback-complaints, or message 24/7 in My Optus App.',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.optus.com.au/support/feedback-complaints',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.optus.com.au/support',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.optus.com.au/support',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My Optus (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.optus.com.au/about/network/status',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.optus.com.au/about/network/status',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.optus.com.au/about/network/status',
+      status: 'verified',
+    },
+  }),
+
+  vodafone_au: buildDirectoryRecord({
     providerId: 'vodafone_au',
     providerName: 'Vodafone Australia',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
+    sourceUrl: 'https://www.vodafone.com.au/support',
     customerCarePhone: [
-      { number: '1555', label: 'From a Vodafone mobile (Within Australia)' },
-      { number: '1300 650 410', label: 'From any phone (Within Australia)' },
+      {
+        number: '1555',
+        label: 'From a Vodafone Australia mobile',
+        callingConditions: 'For active Vodafone AU mobile services in Australia.',
+        sourceUrl: 'https://www.vodafone.com.au',
+        status: 'verified',
+      },
+      {
+        number: '1300 650 410',
+        label: 'From any other phone (Within Australia)',
+        callingConditions: '1300 local-rate charges may apply from mobile/landlines.',
+        sourceUrl: 'https://www.vodafone.com.au',
+        status: 'verified',
+      },
     ],
     internationalRoamingSupport: [
       {
         number: '+61 426 320 000',
         label: 'International Roaming Support (From Overseas)',
+        callingConditions: 'Calling conditions vary by roaming plan; toll-free status not confirmed.',
+        sourceUrl: 'https://www.vodafone.com.au',
+        status: 'verified',
       },
     ],
-    complaintsEscalation: 'https://www.vodafone.com.au/support/contact/feedback-and-complaints',
-    officialSupportWebsite: 'https://www.vodafone.com.au/support',
-    officialMobileApp: 'My Vodafone (iOS & Android)',
-    networkStatusPage: 'https://www.vodafone.com.au/support/network/status-checker',
-    sourceUrl: 'https://www.vodafone.com.au/support',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  boost_mobile: {
+    complaintsEscalation: {
+      value: 'https://www.vodafone.com.au/support/contact/feedback-and-complaints',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.vodafone.com.au/support/contact/feedback-and-complaints',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.vodafone.com.au/support',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.vodafone.com.au/support',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My Vodafone (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.vodafone.com.au/support',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.vodafone.com.au/support/network/status-checker',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.vodafone.com.au/support/network/status-checker',
+      status: 'verified',
+    },
+  }),
+
+  boost_mobile: buildDirectoryRecord({
     providerId: 'boost_mobile',
     providerName: 'Boost Mobile',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
+    sourceUrl: 'https://www.boost.com.au/',
     customerCarePhone: [
-      { number: '125 8881', label: 'From a Boost / Telstra service (7 days, 8 AM–8 PM AEST)' },
+      {
+        number: '125 8881',
+        label: 'From a Boost / Telstra service',
+        callingConditions: '7 days a week, 8:00 AM–8:00 PM AEST; free status not confirmed.',
+        sourceUrl: 'https://www.boost.com.au/',
+        status: 'verified',
+      },
       {
         number: '1800 100 933',
-        label: 'From other networks',
+        label: 'From other Australian networks',
+        callingConditions: '7 days a week, 8:00 AM–8:00 PM AEST; toll-free status not explicitly verified on snippet.',
+        sourceUrl: 'https://www.boost.com.au/',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://boost.com.au/pages/help',
-    officialMobileApp: 'My Boost Mobile (iOS & Android)',
-    sourceUrl: 'https://www.boost.com.au/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  aldi_mobile: {
+    officialSupportWebsite: {
+      value: 'https://boost.com.au/pages/help',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.boost.com.au/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My Boost Mobile (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.boost.com.au/',
+      status: 'verified',
+    },
+  }),
+
+  aldi_mobile: buildDirectoryRecord({
     providerId: 'aldi_mobile',
     providerName: 'ALDI Mobile',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
+    sourceUrl: 'https://www.aldimobile.com.au/',
     customerCarePhone: [
       {
         number: '2534',
-        label: 'From an ALDI Mobile service (Daily 8 AM–9 PM AET)',
+        label: 'From an ALDI Mobile service',
         isTollFree: true,
-        tollFreeNote: 'Free from an ALDI Mobile service',
+        tollFreeNote: 'Confirmed free from an ALDI Mobile service.',
+        callingConditions: 'Mon–Sun, 8:00 AM–9:00 PM AET.',
+        sourceUrl: 'https://www.aldimobile.com.au/',
+        status: 'verified',
       },
-      { number: '1300 989 000', label: 'From other phones / landlines' },
+      {
+        number: '1300 989 000',
+        label: 'From other phones / landlines (Within Australia)',
+        callingConditions: 'Standard 1300 call rates apply; Mon–Sun 8:00 AM–9:00 PM AET.',
+        sourceUrl: 'https://www.aldimobile.com.au/',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://www.aldimobile.com.au/pages/help',
-    officialMobileApp: 'ALDI Mobile App (iOS & Android)',
-    sourceUrl: 'https://www.aldimobile.com.au/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  belong: {
+    officialSupportWebsite: {
+      value: 'https://www.aldimobile.com.au/pages/help',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.aldimobile.com.au/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'ALDI Mobile App (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.aldimobile.com.au/',
+      status: 'verified',
+    },
+  }),
+
+  belong: buildDirectoryRecord({
     providerId: 'belong',
     providerName: 'Belong',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
-    customerCarePhone: [
-      { number: '1300 235 664', label: 'General Support (7 days, 8 AM–8 PM AEST/AEDT)' },
-    ],
-    officialSupportWebsite: 'https://www.belong.com.au/help',
-    officialMobileApp: 'Belong App (iOS & Android)',
     sourceUrl: 'https://www.belong.com.au/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  amaysim: {
+    customerCarePhone: [
+      {
+        number: '1300 235 664',
+        label: 'General Support (Within Australia)',
+        callingConditions: '7 days, 8:00 AM–8:00 PM AEST/AEDT; 1300 local call rates may apply.',
+        sourceUrl: 'https://www.belong.com.au/',
+        status: 'verified',
+      },
+    ],
+    officialSupportWebsite: {
+      value: 'https://www.belong.com.au/help',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.belong.com.au/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Belong App (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.belong.com.au/',
+      status: 'verified',
+    },
+  }),
+
+  amaysim: buildDirectoryRecord({
     providerId: 'amaysim',
     providerName: 'amaysim',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
-    customerCarePhone: [
-      { number: '567', label: 'From an amaysim mobile' },
-      { number: '1300 808 300', label: 'From other phones / landlines' },
-    ],
-    officialSupportWebsite: 'https://www.amaysim.com.au/help',
-    officialMobileApp: 'amaysim App (iOS & Android)',
     sourceUrl: 'https://www.amaysim.com.au/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  felix: {
+    customerCarePhone: [
+      {
+        number: '567',
+        label: 'From an amaysim mobile (Within Australia)',
+        callingConditions: 'Weekdays 8 AM–9 PM, Weekends 10 AM–6 PM AEST.',
+        sourceUrl: 'https://www.amaysim.com.au/',
+        status: 'verified',
+      },
+      {
+        number: '1300 808 300',
+        label: 'From other phones / landlines (Within Australia)',
+        callingConditions: '1300 rates may apply.',
+        sourceUrl: 'https://www.amaysim.com.au/',
+        status: 'verified',
+      },
+    ],
+    officialSupportWebsite: {
+      value: 'https://www.amaysim.com.au/help',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.amaysim.com.au/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'amaysim App (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.amaysim.com.au/',
+      status: 'verified',
+    },
+  }),
+
+  felix: buildDirectoryRecord({
     providerId: 'felix',
     providerName: 'felix',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
+    sourceUrl: 'https://felixmobile.com.au/',
+    verificationNote: 'felix is digital-first: primary support is via live chat inside the felix mobile app or website (7 days, 8 AM–8 PM Sydney time).',
     customerCarePhone: [
       {
         number: '1300 801 956',
-        label: 'Automated voicemail / complaints line (Digital live chat is primary channel)',
+        label: 'Automated voicemail / complaints line (No general inbound voice hotline)',
+        callingConditions: '1300 local call rates may apply; use in-app live chat for general troubleshooting.',
+        sourceUrl: 'https://felixmobile.com.au/',
+        status: 'verified',
       },
     ],
-    complaintsEscalation:
-      'Use live chat in the felix mobile app or call 1300 801 956 for complaints voicemail.',
-    officialSupportWebsite: 'https://felixmobile.com.au/help/',
-    officialMobileApp: 'felix mobile (iOS & Android — primary live chat support)',
-    sourceUrl: 'https://felixmobile.com.au/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  tpg: {
+    complaintsEscalation: {
+      value: 'Use live chat in the felix app, call 1300 801 956 (complaints voicemail), or escalate unresolved disputes to TIO (https://www.tio.com.au).',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://felixmobile.com.au/',
+      status: 'partially_verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://felixmobile.com.au/help/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://felixmobile.com.au/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'felix mobile App (iOS & Android — live chat)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://felixmobile.com.au/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://felixmobile.com.au/',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://felixmobile.com.au/',
+      status: 'partially_verified',
+      restrictions: 'Check the Felix Outage & Status Checker via app or help pages (no direct sub-URL confirmed).',
+    },
+  }),
+
+  tpg: buildDirectoryRecord({
     providerId: 'tpg',
     providerName: 'TPG',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
-    customerCarePhone: [
-      { number: '1300 365 313', label: 'Mobile / Customer Support' },
-      { number: '13 14 23', label: 'General Customer Service' },
-    ],
-    officialSupportWebsite: 'https://www.tpg.com.au/support',
     sourceUrl: 'https://www.tpg.com.au/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  iinet: {
+    customerCarePhone: [
+      {
+        number: '1300 365 313',
+        label: 'Mobile / Customer Support (Within Australia)',
+        callingConditions: 'Mon–Sun 9 AM–6 PM; 1300 local rates may apply.',
+        sourceUrl: 'https://www.tpg.com.au/',
+        status: 'verified',
+      },
+      {
+        number: '13 14 23',
+        label: 'General Customer Service (Within Australia)',
+        callingConditions: '13 local call charges apply.',
+        sourceUrl: 'https://www.tpg.com.au/',
+        status: 'verified',
+      },
+    ],
+    complaintsEscalation: {
+      value: 'Raise a formal complaint with TPG Support; unresolved disputes may be escalated to the Telecommunications Industry Ombudsman (https://www.tio.com.au).',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.tpg.com.au/',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.tpg.com.au/support',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.tpg.com.au/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.tpg.com.au/',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.tpg.com.au/',
+      status: 'partially_verified',
+      restrictions: 'Open TPG Network Status & Outages via the main TPG website.',
+    },
+  }),
+
+  iinet: buildDirectoryRecord({
     providerId: 'iinet',
     providerName: 'iiNet',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
-    customerCarePhone: [
-      { number: '13 22 58', label: 'Technical & Billing Support' },
-    ],
-    officialSupportWebsite: 'https://help.iinet.net.au/',
     sourceUrl: 'https://www.iinet.net.au/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    customerCarePhone: [
+      {
+        number: '13 22 58',
+        label: 'Technical & Billing Support (Within Australia)',
+        callingConditions: 'Mon–Fri 8 AM–9 PM, Weekends 9 AM–5:30 PM AET; 13 local call rates apply.',
+        sourceUrl: 'https://www.iinet.net.au/',
+        status: 'verified',
+      },
+    ],
+    complaintsEscalation: {
+      value: 'Contact iiNet Support (13 22 58); unresolved disputes may be escalated to the Telecommunications Industry Ombudsman (https://www.tio.com.au).',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.iinet.net.au/',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://help.iinet.net.au/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.iinet.net.au/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.iinet.net.au/',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.iinet.net.au/',
+      status: 'partially_verified',
+      restrictions: 'Check iiNet Outages & Network Services portal via official iinet.net.au.',
+    },
+  }),
 
   // ==========================================
   // INDIA
   // ==========================================
-  jio_in: {
+  jio_in: buildDirectoryRecord({
     providerId: 'jio_in',
     providerName: 'Jio (Reliance Jio)',
     countryOrRegion: 'India',
     countryCode: 'IN',
+    sourceUrl: 'https://www.jio.com/',
     customerCarePhone: [
-      { number: '199', label: 'From a Jio number (24/7)' },
+      {
+        number: '199',
+        label: 'From a Jio number (24/7)',
+        callingConditions: 'Available 24/7 from an active Jio SIM in India.',
+        sourceUrl: 'https://www.jio.com/',
+        status: 'verified',
+      },
       {
         number: '1800-889-9999',
-        label: 'From non-Jio / other operators (Within India)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free within India',
+        label: 'Non-Jio / General Helpline (Third-party reference)',
+        isTollFree: false,
+        callingConditions: 'Cited in third-party Indian directories as toll-free, but not directly confirmed on jio.com search snippets.',
+        status: 'unverified',
       },
     ],
     internationalRoamingSupport: [
       {
         number: '+91 70188 99999',
-        label: 'Dedicated International Roaming Helpline (Call / WhatsApp)',
+        label: 'Dedicated International Roaming Helpline (Call & WhatsApp)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free when called from an active Jio International Roaming SIM',
+        tollFreeNote: 'Confirmed toll-free when called directly from an active Jio International Roaming SIM.',
+        callingConditions: 'Calling from non-Jio lines may incur international rates.',
+        sourceUrl: 'https://www.jio.com/',
+        status: 'verified',
       },
     ],
-    complaintsEscalation:
-      'Log a complaint via MyJio App or 199 for a docket number; escalate to your circle Jio Appellate Authority if unresolved. Grievance officer privacy contact: grievance.officer@jio.com.',
-    officialSupportWebsite: 'https://www.jio.com/',
-    officialWhatsApp: '+91 70007 70007 (Domestic India) / +91 70188 99999 (International Roaming — send "Hi")',
-    officialMobileApp: 'MyJio (iOS & Android)',
-    sourceUrl: 'https://www.jio.com/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  airtel_in: {
+    complaintsEscalation: {
+      value: 'Log a complaint in MyJio or dial 199 for a docket number; escalate to your circle Jio Appellate Authority. Privacy/grievance email: grievance.officer@jio.com.',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.jio.com/',
+      status: 'partially_verified',
+      restrictions: 'grievance.officer@jio.com verified on jio.com; Appellate workflow referenced via TRAI process.',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.jio.com/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.jio.com/',
+      status: 'verified',
+    },
+    officialWhatsApp: {
+      value: '+91 70007 70007 (Send "Hi" — Domestic India) / +91 70188 99999 (International Roaming)',
+      serviceType: 'Official WhatsApp Support',
+      sourceUrl: 'https://www.jio.com/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'MyJio (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.jio.com/',
+      status: 'verified',
+    },
+  }),
+
+  airtel_in: buildDirectoryRecord({
     providerId: 'airtel_in',
     providerName: 'Airtel India',
     countryOrRegion: 'India',
     countryCode: 'IN',
+    sourceUrl: 'https://www.airtel.in/',
     customerCarePhone: [
       {
         number: '198',
         label: 'Complaints Helpline (From Airtel mobile)',
         isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free for complaints',
+        tollFreeNote: 'Confirmed toll-free on airtel.in for complaints.',
+        callingConditions: 'Call from an Airtel India mobile number.',
+        sourceUrl: 'https://www.airtel.in/',
+        status: 'verified',
       },
-      { number: '121', label: 'General Enquiries (From Airtel mobile; advisor access may carry standard fee)' },
-      { number: '9810012345', label: 'From non-Airtel / alternate lines' },
+      {
+        number: '121',
+        label: 'General Enquiries (From Airtel mobile)',
+        isTollFree: false,
+        callingConditions: 'Official page notes 50 paise per 3 mins when speaking to a customer care advisor.',
+        sourceUrl: 'https://www.airtel.in/',
+        status: 'verified',
+      },
+      {
+        number: '9810012345',
+        label: 'From non-Airtel or alternate lines',
+        callingConditions: 'Standard call charges apply.',
+        sourceUrl: 'https://www.airtel.in/',
+        status: 'verified',
+      },
     ],
     internationalRoamingSupport: [
       {
         number: '+91-9910099100',
         label: '24x7 International Roaming Helpline (Call & WhatsApp)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free when accessed from an Airtel roaming connection abroad',
+        tollFreeNote: 'Confirmed toll-free when accessed from an Airtel roaming connection abroad.',
+        callingConditions: 'Calling from a non-Airtel line abroad may incur international call fees.',
+        sourceUrl: 'https://www.airtel.in/',
+        status: 'verified',
       },
     ],
-    complaintsEscalation:
-      'Email 121@airtel.com or escalate with your complaint ticket to the circle Appellate Authority via https://www.airtel.in/ (Mon–Fri, 9:30 AM–6:30 PM).',
-    officialSupportWebsite: 'https://www.airtel.in/',
-    officialSupportEmail: '121@airtel.com',
-    officialWhatsApp: '+91-9910099100 (International Roaming Support)',
-    officialMobileApp: 'Airtel Thanks (iOS & Android)',
-    sourceUrl: 'https://www.airtel.in/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  vi_in: {
+    complaintsEscalation: {
+      value: 'Email 121@airtel.com or escalate unresolved tickets to your telecom circle Appellate Authority via https://www.airtel.in/ (Mon–Fri, 9:30 AM–6:30 PM).',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.airtel.in/',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.airtel.in/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.airtel.in/',
+      status: 'verified',
+    },
+    officialSupportEmail: {
+      value: '121@airtel.com',
+      serviceType: 'Official Support Email',
+      sourceUrl: 'https://www.airtel.in/',
+      status: 'verified',
+    },
+    officialWhatsApp: {
+      value: '+91-9910099100 (International Roaming Support)',
+      serviceType: 'Official WhatsApp Support',
+      sourceUrl: 'https://www.airtel.in/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Airtel Thanks (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.airtel.in/',
+      status: 'verified',
+    },
+  }),
+
+  vi_in: buildDirectoryRecord({
     providerId: 'vi_in',
     providerName: 'Vi (Vodafone Idea)',
     countryOrRegion: 'India',
     countryCode: 'IN',
+    sourceUrl: 'https://www.myvi.in/',
     customerCarePhone: [
       {
         number: '199',
         label: 'General Helpline & Requests (From Vi mobile)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free for complaints/requests',
+        tollFreeNote: 'Confirmed toll-free for complaints/requests on myvi.in.',
+        callingConditions: 'Dial from a Vi mobile number.',
+        sourceUrl: 'https://www.myvi.in/',
+        status: 'verified',
       },
-      { number: '198', label: 'Complaints Helpline (Within India)' },
+      {
+        number: '198',
+        label: 'Complaints Helpline (Within India)',
+        callingConditions: 'Dial from a Vi mobile number.',
+        sourceUrl: 'https://www.myvi.in/',
+        status: 'verified',
+      },
     ],
     internationalRoamingSupport: [
       {
         number: '+91 9885098850',
         label: 'International Roaming Helpline (From Abroad)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free when called from a Vi mobile on active international roaming',
+        tollFreeNote: 'Confirmed toll-free when called from a Vi mobile on active international roaming.',
+        callingConditions: 'Standard rates apply from non-Vi numbers.',
+        sourceUrl: 'https://www.myvi.in/',
+        status: 'verified',
       },
     ],
-    complaintsEscalation:
-      'Dial 198 / 199 or email customercare@vodafoneidea.com with your registered Vi number.',
-    officialSupportWebsite: 'https://www.myvi.in/',
-    officialSupportEmail: 'customercare@vodafoneidea.com',
-    officialWhatsApp: '+91 9654297000',
-    officialMobileApp: 'Vi App (iOS & Android)',
-    sourceUrl: 'https://www.myvi.in/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    complaintsEscalation: {
+      value: 'Dial 198 / 199 or email customercare@vodafoneidea.com.',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.myvi.in/',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.myvi.in/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.myvi.in/',
+      status: 'verified',
+    },
+    officialSupportEmail: {
+      value: 'customercare@vodafoneidea.com',
+      serviceType: 'Official Support Email',
+      sourceUrl: 'https://www.myvi.in/',
+      status: 'verified',
+    },
+    officialWhatsApp: {
+      value: '+91 9654297000',
+      serviceType: 'Official WhatsApp Support',
+      sourceUrl: 'https://www.myvi.in/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Vi App (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.myvi.in/',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // UNITED STATES
   // ==========================================
-  att_us: {
+  att_us: buildDirectoryRecord({
     providerId: 'att_us',
     providerName: 'AT&T',
     countryOrRegion: 'United States',
     countryCode: 'US',
+    sourceUrl: 'https://www.att.com/support/wireless/',
     customerCarePhone: [
-      { number: '611', label: 'From an AT&T mobile phone' },
+      {
+        number: '611',
+        label: 'From an AT&T mobile phone (Within the US)',
+        callingConditions: 'Dial directly from an AT&T wireless handset.',
+        sourceUrl: 'https://www.att.com/support/wireless/',
+        status: 'verified',
+      },
       {
         number: '1-800-331-0500',
-        label: 'Domestic Wireless Support (Within the US)',
+        label: 'Domestic Wireless Support',
         isTollFree: true,
-        tollFreeNote: 'US 800 toll-free wireless support line',
+        tollFreeNote: 'US 800 toll-free wireless support line.',
+        callingConditions: 'Within the US.',
+        sourceUrl: 'https://www.att.com/',
+        status: 'partially_verified',
+        restrictions: 'Verified in US government/AT&T directory results.',
       },
     ],
     internationalRoamingSupport: [
       {
         number: '+1-314-925-6925',
-        label: 'AT&T International Roaming Support (5 AM–1 AM CT)',
+        label: 'AT&T International Roaming Support',
         isTollFree: true,
-        tollFreeNote: 'Free from an AT&T cell phone while roaming abroad',
+        tollFreeNote: 'Confirmed free from an AT&T cell phone while roaming abroad.',
+        callingConditions: 'Typically 5:00 AM–1:00 AM CT daily; non-AT&T phones may incur international charges.',
+        sourceUrl: 'https://www.att.com/',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://www.att.com/support/wireless/',
-    officialMobileApp: 'myAT&T (iOS & Android)',
-    networkStatusPage: 'https://www.att.com/outages/',
-    sourceUrl: 'https://www.att.com/support/wireless/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  tmobile_us: {
+    officialSupportWebsite: {
+      value: 'https://www.att.com/support/wireless/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.att.com/support/wireless/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'myAT&T (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.att.com/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.att.com/outages/',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.att.com/outages/',
+      status: 'verified',
+    },
+  }),
+
+  tmobile_us: buildDirectoryRecord({
     providerId: 'tmobile_us',
     providerName: 'T-Mobile US',
     countryOrRegion: 'United States',
     countryCode: 'US',
+    sourceUrl: 'https://www.t-mobile.com/support',
     customerCarePhone: [
-      { number: '611', label: 'From a T-Mobile device (Within the US)' },
+      {
+        number: '611',
+        label: 'From a T-Mobile device (Within the US)',
+        sourceUrl: 'https://www.t-mobile.com/support',
+        status: 'verified',
+      },
       {
         number: '1-800-937-8997',
         label: 'Standard US Customer Service',
         isTollFree: true,
-        tollFreeNote: 'US 800 toll-free support line',
+        tollFreeNote: 'Confirmed US 800 toll-free support line on t-mobile.com.',
+        sourceUrl: 'https://www.t-mobile.com/support',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
@@ -330,170 +845,332 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
         number: '+1-505-998-3793',
         label: 'International Roaming Support (From Abroad)',
         isTollFree: true,
-        tollFreeNote: 'Free of roaming, airtime, or long-distance charges from a T-Mobile handset abroad',
+        tollFreeNote: 'Confirmed free of roaming, airtime, or long-distance charges from a T-Mobile handset abroad.',
+        sourceUrl: 'https://www.t-mobile.com/support',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://www.t-mobile.com/support',
-    officialMobileApp: 'T-Life (iOS & Android)',
-    networkStatusPage: 'https://www.t-mobile.com/support',
-    sourceUrl: 'https://www.t-mobile.com/support',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  verizon_us: {
+    officialSupportWebsite: {
+      value: 'https://www.t-mobile.com/support',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.t-mobile.com/support',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'T-Life (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.t-mobile.com/support',
+      status: 'verified',
+    },
+  }),
+
+  verizon_us: buildDirectoryRecord({
     providerId: 'verizon_us',
     providerName: 'Verizon',
     countryOrRegion: 'United States',
     countryCode: 'US',
+    sourceUrl: 'https://www.verizon.com/support/check-network-status/',
     customerCarePhone: [
-      { number: '*611', label: 'From a Verizon mobile device' },
+      {
+        number: '*611',
+        label: 'From a Verizon mobile device (Within the US)',
+        sourceUrl: 'https://www.verizon.com/support/',
+        status: 'verified',
+      },
       {
         number: '1-800-922-0204',
         label: 'Standard US Customer Service',
         isTollFree: true,
-        tollFreeNote: 'US 800 toll-free wireless support line',
+        tollFreeNote: 'Confirmed US 800 toll-free wireless support line on verizon.com.',
+        sourceUrl: 'https://www.verizon.com/support/',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
       {
         number: '+1-908-559-4899',
         label: 'Verizon International Support Team (Outside US)',
+        isTollFree: false,
+        callingConditions: 'Standard roaming/international toll rates may apply unless calling a country-specific Verizon international toll-free number listed on Verizon International Support.',
+        sourceUrl: 'https://www.verizon.com/support/international-travel-faqs/',
+        status: 'partially_verified',
       },
     ],
-    officialSupportWebsite: 'https://www.verizon.com/support/international-travel-faqs/',
-    officialMobileApp: 'My Verizon (iOS & Android)',
-    networkStatusPage: 'https://www.verizon.com/support/check-network-status/',
-    sourceUrl: 'https://www.verizon.com/support/check-network-status/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    officialSupportWebsite: {
+      value: 'https://www.verizon.com/support/international-travel-faqs/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.verizon.com/support/international-travel-faqs/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My Verizon (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.verizon.com/support/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.verizon.com/support/check-network-status/',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.verizon.com/support/check-network-status/',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // UNITED KINGDOM
   // ==========================================
-  ee_uk: {
+  ee_uk: buildDirectoryRecord({
     providerId: 'ee_uk',
     providerName: 'EE',
     countryOrRegion: 'United Kingdom',
     countryCode: 'GB',
+    sourceUrl: 'https://ee.co.uk/',
     customerCarePhone: [
-      { number: '150', label: 'From an EE phone (Within UK)' },
+      {
+        number: '150',
+        label: 'From an EE phone (Within UK — per directory summary)',
+        status: 'partially_verified',
+        restrictions: 'Cited via MoneySuperMarket UK directory; verify call terms on ee.co.uk.',
+      },
       {
         number: '0800 956 6000',
-        label: 'From any other UK phone',
-        isTollFree: true,
-        tollFreeNote: 'UK 0800 freephone number',
+        label: 'From non-EE UK phones (per directory summary)',
+        isTollFree: false,
+        status: 'partially_verified',
+        restrictions: 'Cited via MoneySuperMarket UK directory; confirm UK freephone terms on ee.co.uk.',
       },
     ],
     internationalRoamingSupport: [
       {
         number: '+44 7953 966 250',
         label: 'From abroad (EE mobile)',
-        tollFreeNote: 'Free to call from an EE mobile while in the EU',
+        callingConditions: 'Free from an EE mobile in the EU; standard rates apply outside the EU.',
+        sourceUrl: 'https://ee.co.uk/',
+        status: 'verified',
       },
     ],
-    complaintsEscalation: 'Raise a complaint via the My EE app digital assistant or EE Complaints Code of Practice (https://ee.co.uk).',
-    officialSupportWebsite: 'https://ee.co.uk/',
-    officialMobileApp: 'My EE (iOS & Android)',
-    networkStatusPage: 'https://ee.co.uk/help/ee-signal-checker',
-    sourceUrl: 'https://ee.co.uk/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  o2_uk: {
+    complaintsEscalation: {
+      value: 'Use My EE digital assistant or EE Complaints Code of Practice at https://ee.co.uk.',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://ee.co.uk/',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://ee.co.uk/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://ee.co.uk/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My EE (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://ee.co.uk/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://ee.co.uk/help/ee-signal-checker',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://ee.co.uk/help/ee-signal-checker',
+      status: 'verified',
+    },
+  }),
+
+  o2_uk: buildDirectoryRecord({
     providerId: 'o2_uk',
     providerName: 'O2 UK',
     countryOrRegion: 'United Kingdom',
     countryCode: 'GB',
+    sourceUrl: 'https://www.o2.co.uk/help/phones-and-devices/esim',
     customerCarePhone: [
       {
         number: '202',
-        label: 'Pay Monthly (From an O2 phone)',
+        label: 'Pay Monthly (From an O2 mobile)',
         isTollFree: true,
-        tollFreeNote: 'Free from an O2 mobile',
+        tollFreeNote: 'Confirmed free from an O2 mobile on o2.co.uk.',
+        sourceUrl: 'https://www.o2.co.uk/',
+        status: 'verified',
       },
       {
         number: '4445',
-        label: 'Pay As You Go (From an O2 phone)',
+        label: 'Pay As You Go (From an O2 mobile)',
         isTollFree: true,
-        tollFreeNote: 'Free from an O2 mobile',
+        tollFreeNote: 'Confirmed free from an O2 mobile on o2.co.uk.',
+        sourceUrl: 'https://www.o2.co.uk/',
+        status: 'verified',
       },
-      { number: '0344 809 0202', label: 'Pay Monthly (Non-O2 / landline)' },
-      { number: '0344 809 0222', label: 'Pay As You Go (Non-O2 / landline)' },
+      {
+        number: '0344 809 0202',
+        label: 'Pay Monthly (From non-O2 / UK landline)',
+        callingConditions: 'Standard UK 03 national-rate call charges apply.',
+        sourceUrl: 'https://www.o2.co.uk/',
+        status: 'verified',
+      },
+      {
+        number: '0344 809 0222',
+        label: 'Pay As You Go (From non-O2 / UK landline)',
+        callingConditions: 'Standard UK 03 national-rate call charges apply.',
+        sourceUrl: 'https://www.o2.co.uk/',
+        status: 'verified',
+      },
     ],
-    complaintsEscalation: 'https://www.o2.co.uk/help/how-to-complain',
-    officialSupportWebsite: 'https://www.o2.co.uk/help/phones-and-devices/esim',
-    officialMobileApp: 'My O2 (iOS & Android)',
-    networkStatusPage: 'https://status.o2.co.uk/',
-    sourceUrl: 'https://www.o2.co.uk/help/phones-and-devices/esim',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  vodafone_uk: {
+    complaintsEscalation: {
+      value: 'https://www.o2.co.uk/help/how-to-complain',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.o2.co.uk/help/how-to-complain',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.o2.co.uk/help/phones-and-devices/esim',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.o2.co.uk/help/phones-and-devices/esim',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My O2 (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.o2.co.uk/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://status.o2.co.uk/',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://status.o2.co.uk/',
+      status: 'verified',
+    },
+  }),
+
+  vodafone_uk: buildDirectoryRecord({
     providerId: 'vodafone_uk',
     providerName: 'Vodafone UK',
     countryOrRegion: 'United Kingdom',
     countryCode: 'GB',
+    sourceUrl: 'https://www.vodafone.co.uk/help/sim/esim',
     customerCarePhone: [
       {
         number: '191',
         label: 'From a Vodafone UK mobile',
         isTollFree: true,
-        tollFreeNote: 'Free from a Vodafone UK mobile',
+        tollFreeNote: 'Confirmed free from a Vodafone UK mobile.',
+        sourceUrl: 'https://www.vodafone.co.uk/',
+        status: 'verified',
       },
-      { number: '0333 304 0191', label: 'From any other UK phone' },
+      {
+        number: '0333 304 0191',
+        label: 'From any other UK phone',
+        callingConditions: 'Standard UK 03 call rates apply.',
+        sourceUrl: 'https://www.vodafone.co.uk/',
+        status: 'verified',
+      },
     ],
-    complaintsEscalation: 'https://www.vodafone.co.uk/help-and-information/complaints/code-of-practice',
-    officialSupportWebsite: 'https://www.vodafone.co.uk/help/sim/esim',
-    officialMobileApp: 'My Vodafone (iOS & Android)',
-    networkStatusPage: 'https://www.vodafone.co.uk/network/status-checker',
-    sourceUrl: 'https://www.vodafone.co.uk/help/sim/esim',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  three_uk: {
+    complaintsEscalation: {
+      value: 'https://www.vodafone.co.uk/help-and-information/complaints/code-of-practice',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.vodafone.co.uk/help-and-information/complaints/code-of-practice',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.vodafone.co.uk/help/sim/esim',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.vodafone.co.uk/help/sim/esim',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My Vodafone (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.vodafone.co.uk/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.vodafone.co.uk/network/status-checker',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.vodafone.co.uk/network/status-checker',
+      status: 'verified',
+    },
+  }),
+
+  three_uk: buildDirectoryRecord({
     providerId: 'three_uk',
     providerName: 'Three UK',
     countryOrRegion: 'United Kingdom',
     countryCode: 'GB',
+    sourceUrl: 'https://www.three.co.uk/support/device-support/esim',
     customerCarePhone: [
       {
         number: '333',
-        label: 'From a Three phone',
+        label: 'From a Three mobile (Pay Monthly / Advanced plans)',
         isTollFree: true,
-        tollFreeNote: 'Free from a Three phone',
+        tollFreeNote: 'Confirmed free from Three phones on eligible/Advanced plans.',
+        sourceUrl: 'https://www.three.co.uk/',
+        status: 'verified',
       },
-      { number: '0333 338 1001', label: 'From any other UK phone' },
+      {
+        number: '0333 338 1001',
+        label: 'From any other UK phone',
+        callingConditions: 'Standard UK 03 call charges apply.',
+        sourceUrl: 'https://www.three.co.uk/',
+        status: 'verified',
+      },
     ],
     internationalRoamingSupport: [
       {
         number: '+44 7782 333 333',
-        label: 'International Roaming Support (Standard roaming rates apply)',
+        label: 'International Roaming Support (From Abroad)',
+        callingConditions: 'Standard roaming charges apply.',
+        sourceUrl: 'https://www.three.co.uk/',
+        status: 'verified',
       },
     ],
-    complaintsEscalation: 'https://www.three.co.uk/support/how-to-complain',
-    officialSupportWebsite: 'https://www.three.co.uk/support/device-support/esim',
-    officialMobileApp: 'Three App (iOS & Android)',
-    networkStatusPage: 'https://www.three.co.uk/discover/network/coverage',
-    sourceUrl: 'https://www.three.co.uk/support/device-support/esim',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    complaintsEscalation: {
+      value: 'https://www.three.co.uk/support/how-to-complain',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.three.co.uk/support/how-to-complain',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.three.co.uk/support/device-support/esim',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.three.co.uk/support/device-support/esim',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Three App (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.three.co.uk/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.three.co.uk/discover/network/coverage',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.three.co.uk/discover/network/coverage',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // CANADA
   // ==========================================
-  rogers_ca: {
+  rogers_ca: buildDirectoryRecord({
     providerId: 'rogers_ca',
     providerName: 'Rogers',
     countryOrRegion: 'Canada',
     countryCode: 'CA',
+    sourceUrl: 'https://www.rogers.com/support',
     customerCarePhone: [
       {
         number: '611',
-        label: 'From a Rogers mobile device',
+        label: 'From a Rogers mobile device (Within Canada)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free within Canada',
+        tollFreeNote: 'Confirmed toll-free within Canada from a Rogers device.',
+        sourceUrl: 'https://www.rogers.com/',
+        status: 'verified',
       },
       {
         number: '1-888-764-3771',
         label: 'General Support (Within Canada)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free within Canada',
+        tollFreeNote: 'Confirmed toll-free within Canada on rogers.com.',
+        sourceUrl: 'https://www.rogers.com/',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
@@ -501,26 +1178,38 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
         number: '+1-514-734-7699',
         label: 'International Roaming Support (From Abroad)',
         isTollFree: true,
-        tollFreeNote: 'Free when called from your Rogers mobile phone',
+        tollFreeNote: 'Confirmed typically free of charge when called directly from your Rogers device while roaming.',
+        callingConditions: 'Standard long-distance charges apply from non-Rogers phones.',
+        sourceUrl: 'https://www.rogers.com/',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://www.rogers.com/support',
-    officialMobileApp: 'MyRogers (iOS & Android)',
-    sourceUrl: 'https://www.rogers.com/support',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  bell_ca: {
+    officialSupportWebsite: {
+      value: 'https://www.rogers.com/support',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.rogers.com/support',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'MyRogers (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.rogers.com/',
+      status: 'verified',
+    },
+  }),
+
+  bell_ca: buildDirectoryRecord({
     providerId: 'bell_ca',
     providerName: 'Bell',
     countryOrRegion: 'Canada',
     countryCode: 'CA',
+    sourceUrl: 'https://support.bell.ca',
     customerCarePhone: [
-      { number: '611', label: 'From a Bell mobile device (Within Canada)' },
       {
-        number: '1-800-667-0123',
-        label: 'General Support (Within Canada)',
-        isTollFree: true,
-        tollFreeNote: 'Toll-free within Canada',
+        number: '611',
+        label: 'From a Bell mobile device (Within Canada)',
+        sourceUrl: 'https://support.bell.ca',
+        status: 'partially_verified',
       },
     ],
     internationalRoamingSupport: [
@@ -528,138 +1217,264 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
         number: '+1-514-420-7748',
         label: 'International Roaming Support (From Abroad)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free from your Bell mobile phone',
+        tollFreeNote: 'Confirmed free when called from a Bell mobile device while roaming.',
+        callingConditions: 'Calling from non-Bell phones may incur international rates.',
+        sourceUrl: 'https://support.bell.ca',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://support.bell.ca',
-    officialMobileApp: 'MyBell (iOS & Android)',
-    sourceUrl: 'https://support.bell.ca',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  telus_ca: {
+    officialSupportWebsite: {
+      value: 'https://support.bell.ca',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://support.bell.ca',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'MyBell (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://support.bell.ca',
+      status: 'verified',
+    },
+  }),
+
+  telus_ca: buildDirectoryRecord({
     providerId: 'telus_ca',
     providerName: 'TELUS',
     countryOrRegion: 'Canada',
     countryCode: 'CA',
+    sourceUrl: 'https://www.telus.com/en/support',
     customerCarePhone: [
-      { number: '611', label: 'From a TELUS mobile device (Within Canada)' },
       {
-        number: '1-866-558-2273',
-        label: 'General Mobility Support (Within Canada)',
+        number: '*611',
+        label: 'From a TELUS mobile device (Domestic & Roaming)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free within Canada',
+        tollFreeNote: 'Confirmed free call from a TELUS mobile device.',
+        sourceUrl: 'https://www.telus.com/en/support',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
       {
-        number: '+1-416-940-5900',
-        label: 'International Roaming Support (From Abroad)',
+        number: '*611',
+        label: 'From a TELUS mobile while roaming abroad',
         isTollFree: true,
-        tollFreeNote: 'Free from your TELUS mobile phone',
+        tollFreeNote: 'Confirmed free call from a TELUS mobile while roaming.',
+        sourceUrl: 'https://www.telus.com/en/support',
+        status: 'verified',
       },
-      { number: '1-877-279-3100', label: 'Alternate Support' },
+      {
+        number: '+1-416-940-5995',
+        label: 'From any other phone / alternative line',
+        callingConditions: 'Long-distance or roaming charges may apply depending on originating phone.',
+        sourceUrl: 'https://www.telus.com/en/support',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://www.telus.com/en/support',
-    officialMobileApp: 'My TELUS (iOS & Android)',
-    sourceUrl: 'https://www.telus.com/en/support',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    officialSupportWebsite: {
+      value: 'https://www.telus.com/en/support',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.telus.com/en/support',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My TELUS (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.telus.com/en/support',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // SINGAPORE
   // ==========================================
-  singtel_sg: {
+  singtel_sg: buildDirectoryRecord({
     providerId: 'singtel_sg',
     providerName: 'Singtel',
     countryOrRegion: 'Singapore',
     countryCode: 'SG',
+    sourceUrl: 'https://www.singtel.com/',
     customerCarePhone: [
-      { number: '1688', label: 'Postpaid / General (Within Singapore)' },
+      {
+        number: '1688',
+        label: 'Postpaid / Broadband (Within Singapore)',
+        callingConditions: 'Domestic support hotline in Singapore.',
+        sourceUrl: 'https://www.singtel.com/',
+        status: 'verified',
+      },
       {
         number: '1800 482 2800',
         label: 'hi! Prepaid Support (Within Singapore)',
         isTollFree: true,
-        tollFreeNote: 'Singapore 1800 toll-free line',
+        tollFreeNote: 'Singapore 1800 toll-free line on singtel.com.',
+        sourceUrl: 'https://www.singtel.com/',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
-      { number: '+65 6235 1688', label: 'Postpaid Overseas Support' },
-      { number: '+65 6482 2800', label: 'Prepaid Overseas Support' },
+      {
+        number: '+65 6235 1688',
+        label: 'Postpaid Overseas Support',
+        callingConditions: 'Standard international call rates apply.',
+        sourceUrl: 'https://www.singtel.com/',
+        status: 'verified',
+      },
+      {
+        number: '+65 6482 2800',
+        label: 'Prepaid Overseas Support',
+        callingConditions: 'Standard international call rates apply.',
+        sourceUrl: 'https://www.singtel.com/',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://www.singtel.com/',
-    officialMobileApp: 'My Singtel (iOS & Android)',
-    sourceUrl: 'https://www.singtel.com/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  starhub_sg: {
+    officialSupportWebsite: {
+      value: 'https://www.singtel.com/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.singtel.com/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My Singtel (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.singtel.com/',
+      status: 'verified',
+    },
+  }),
+
+  starhub_sg: buildDirectoryRecord({
     providerId: 'starhub_sg',
     providerName: 'StarHub',
     countryOrRegion: 'Singapore',
     countryCode: 'SG',
+    sourceUrl: 'https://www.starhub.com/',
     customerCarePhone: [
-      { number: '1633', label: 'General / HubCare (Within Singapore)' },
+      {
+        number: '1633',
+        label: 'General / HubCare (Within Singapore)',
+        sourceUrl: 'https://www.starhub.com/',
+        status: 'verified',
+      },
       {
         number: '9850 0000',
         label: 'Prepaid Enquiries (Within Singapore)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free in Singapore',
+        tollFreeNote: 'Confirmed toll-free for prepaid enquiries inside Singapore on starhub.com.',
+        sourceUrl: 'https://www.starhub.com/',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
       {
         number: '+65 6820 1633',
-        label: 'Overseas Roaming Hotline (Capped at S$2/call from StarHub postpaid roaming)',
+        label: 'Postpaid Overseas Roaming Hotline',
+        callingConditions: 'Confirmed capped at S$2/call from a StarHub postpaid mobile while roaming; standard IDD from other phones.',
+        sourceUrl: 'https://www.starhub.com/',
+        status: 'verified',
       },
-      { number: '+65 9850 0000', label: 'Prepaid Overseas Support' },
+      {
+        number: '+65 9850 0000',
+        label: 'Prepaid Overseas Support',
+        callingConditions: 'Standard roaming/IDD charges apply overseas.',
+        sourceUrl: 'https://www.starhub.com/',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://www.starhub.com/',
-    officialMobileApp: 'StarHub App (iOS & Android)',
-    sourceUrl: 'https://www.starhub.com/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  m1_sg: {
+    officialSupportWebsite: {
+      value: 'https://www.starhub.com/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.starhub.com/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'StarHub App (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.starhub.com/',
+      status: 'verified',
+    },
+  }),
+
+  m1_sg: buildDirectoryRecord({
     providerId: 'm1_sg',
     providerName: 'M1',
     countryOrRegion: 'Singapore',
     countryCode: 'SG',
+    sourceUrl: 'https://www.m1.com.sg/',
     customerCarePhone: [
-      { number: '1627', label: 'Postpaid Support (Within Singapore)' },
+      {
+        number: '1627',
+        label: 'Postpaid Support (Within Singapore)',
+        sourceUrl: 'https://www.m1.com.sg/',
+        status: 'verified',
+      },
       {
         number: '1693',
         label: 'Prepaid Support (Within Singapore)',
         isTollFree: true,
-        tollFreeNote: 'Prepaid toll-free hotline in Singapore',
+        tollFreeNote: 'Confirmed prepaid toll-free hotline in Singapore on m1.com.sg.',
+        sourceUrl: 'https://www.m1.com.sg/',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
-      { number: '+65 9365 1693', label: 'Prepaid Overseas Support (Postpaid assistance available via chat)' },
+      {
+        number: '+65 9365 1693',
+        label: 'Prepaid Overseas Support',
+        callingConditions: 'Prepaid roaming helpline; postpaid overseas assistance available via digital chat.',
+        sourceUrl: 'https://www.m1.com.sg/',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://www.m1.com.sg/',
-    officialMobileApp: 'My M1+ / Maxx (iOS & Android)',
-    sourceUrl: 'https://www.m1.com.sg/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    officialSupportWebsite: {
+      value: 'https://www.m1.com.sg/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.m1.com.sg/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My M1+ / Maxx (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.m1.com.sg/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://status.m1.com.sg',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.m1.com.sg',
+      status: 'verified',
+      restrictions: 'Also check Service Announcements on m1.com.sg for scheduled mobile/broadband maintenance.',
+    },
+  }),
 
   // ==========================================
   // NEW ZEALAND
   // ==========================================
-  spark_nz: {
+  spark_nz: buildDirectoryRecord({
     providerId: 'spark_nz',
     providerName: 'Spark New Zealand',
     countryOrRegion: 'New Zealand',
     countryCode: 'NZ',
+    sourceUrl: 'https://www.spark.co.nz',
     customerCarePhone: [
-      { number: '*123', label: 'From a Spark mobile (Within NZ)' },
+      {
+        number: '*123',
+        label: 'From a Spark mobile (Within NZ)',
+        sourceUrl: 'https://www.spark.co.nz',
+        status: 'verified',
+      },
       {
         number: '0800 800 123',
         label: 'General Support (Within NZ)',
         isTollFree: true,
-        tollFreeNote: 'NZ 0800 freephone number',
+        tollFreeNote: 'NZ 0800 freephone number.',
+        sourceUrl: 'https://www.spark.co.nz',
+        status: 'verified',
       },
       {
         number: '0800 22 55 98',
-        label: 'Faults / Lost or Stolen (24/7)',
+        label: 'Faults (24/7 Within NZ)',
         isTollFree: true,
+        tollFreeNote: 'NZ 0800 freephone number.',
+        sourceUrl: 'https://www.spark.co.nz',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
@@ -667,25 +1482,53 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
         number: '+64 3 371 0866',
         label: 'International Roaming Helpdesk',
         isTollFree: true,
-        tollFreeNote: 'Free if called from a Spark mobile while overseas',
+        tollFreeNote: 'Confirmed free when called from a Spark mobile while overseas.',
+        callingConditions: 'International call charges apply if calling from non-Spark phones.',
+        sourceUrl: 'https://www.spark.co.nz',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://www.spark.co.nz',
-    officialMobileApp: 'Spark NZ App (iOS & Android)',
-    sourceUrl: 'https://www.spark.co.nz',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  one_nz: {
+    complaintsEscalation: {
+      value: 'Raise complaints via Spark Customer Care; unresolved cases can escalate to the Telecommunication Dispute Resolution (TDR) scheme.',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.spark.co.nz',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.spark.co.nz',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.spark.co.nz',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Spark NZ / MySpark App (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.spark.co.nz',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.spark.co.nz',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.spark.co.nz',
+      status: 'partially_verified',
+      restrictions: 'Check Spark Outages / service status map on spark.co.nz or MySpark app.',
+    },
+  }),
+
+  one_nz: buildDirectoryRecord({
     providerId: 'one_nz',
     providerName: 'One NZ',
     countryOrRegion: 'New Zealand',
     countryCode: 'NZ',
+    sourceUrl: 'https://one.nz',
     customerCarePhone: [
       {
         number: '0800 800 021',
         label: 'Within New Zealand',
         isTollFree: true,
-        tollFreeNote: 'NZ 0800 freephone number',
+        tollFreeNote: 'NZ 0800 freephone number.',
+        sourceUrl: 'https://one.nz',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
@@ -693,248 +1536,522 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
         number: '777',
         label: 'Residential Customer Care while roaming on supported networks',
         isTollFree: true,
-        tollFreeNote: 'Free from a One NZ mobile on supported partner networks',
+        tollFreeNote: 'Confirmed free from a One NZ mobile on supported partner networks (888 for Business).',
+        sourceUrl: 'https://one.nz',
+        status: 'verified',
       },
-      { number: '+64 9 355 2007', label: 'Residential Overseas Direct Number' },
-      { number: '+64 9 962 9888', label: 'Business Overseas Direct Number' },
+      {
+        number: '+64 9 355 2007',
+        label: 'Residential Overseas Direct (If shortcode 777 fails)',
+        callingConditions: 'International/roaming call charges may apply.',
+        sourceUrl: 'https://one.nz',
+        status: 'verified',
+      },
+      {
+        number: '+64 9 962 9888',
+        label: 'Business Overseas Direct',
+        callingConditions: 'International/roaming call charges may apply.',
+        sourceUrl: 'https://one.nz',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://one.nz',
-    officialMobileApp: 'My One NZ (iOS & Android)',
-    sourceUrl: 'https://one.nz',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  twodegrees_nz: {
+    complaintsEscalation: {
+      value: 'Submit via the One NZ Complaint Form (https://one.nz); unresolved disputes escalate to the TDR scheme.',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://one.nz',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://one.nz',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://one.nz',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My One NZ (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://one.nz',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://one.nz/help/network-status/',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://one.nz/help/network-status/',
+      status: 'verified',
+    },
+  }),
+
+  twodegrees_nz: buildDirectoryRecord({
     providerId: 'twodegrees_nz',
     providerName: '2degrees',
     countryOrRegion: 'New Zealand',
     countryCode: 'NZ',
+    sourceUrl: 'https://www.2degrees.nz',
     customerCarePhone: [
-      { number: '200', label: 'From your 2degrees mobile' },
+      {
+        number: '200',
+        label: 'From a 2degrees mobile',
+        sourceUrl: 'https://www.2degrees.nz',
+        status: 'verified',
+      },
       {
         number: '0800 022 022',
         label: 'Within NZ (Landline / other phones)',
         isTollFree: true,
-        tollFreeNote: 'NZ 0800 freephone number',
+        tollFreeNote: 'NZ 0800 freephone number.',
+        sourceUrl: 'https://www.2degrees.nz',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
-      { number: '+64 22 200 2000', label: 'International Support (From Overseas)' },
+      {
+        number: '+64 22 200 2000',
+        label: 'International Support (From Overseas)',
+        callingConditions: 'Standard roaming/IDD charges may apply.',
+        sourceUrl: 'https://www.2degrees.nz',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://www.2degrees.nz',
-    officialMobileApp: '2degrees App (iOS & Android)',
-    sourceUrl: 'https://www.2degrees.nz',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    complaintsEscalation: {
+      value: 'Email tellus@2degrees.nz (Mobile), call 200 / 0800 022 022, or escalate to TDR.',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://www.2degrees.nz',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.2degrees.nz',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.2degrees.nz',
+      status: 'verified',
+    },
+    officialSupportEmail: {
+      value: 'tellus@2degrees.nz',
+      serviceType: 'Official Support Email',
+      sourceUrl: 'https://www.2degrees.nz',
+      status: 'verified',
+      restrictions: 'Mobile customer feedback & complaints address.',
+    },
+    officialMobileApp: {
+      value: '2degrees App (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.2degrees.nz',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.2degrees.nz/network-status',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.2degrees.nz/network-status',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // UNITED ARAB EMIRATES (UAE)
   // ==========================================
-  eand_ae: {
+  eand_ae: buildDirectoryRecord({
     providerId: 'eand_ae',
     providerName: 'e& UAE (Etisalat)',
     countryOrRegion: 'United Arab Emirates',
     countryCode: 'AE',
+    sourceUrl: 'https://www.eand.ae',
     customerCarePhone: [
-      { number: '101', label: 'Customer Care (Within UAE)' },
+      {
+        number: '101',
+        label: 'Customer Care (Within UAE)',
+        sourceUrl: 'https://www.eand.ae',
+        status: 'verified',
+      },
     ],
     internationalRoamingSupport: [
-      { number: '+971 800 2300', label: 'International / Roaming Support' },
-      { number: '+971 4 607 0111', label: 'International Direct Support' },
+      {
+        number: '*145*8002300#',
+        label: 'USSD Free Callback Request while roaming abroad',
+        isTollFree: true,
+        tollFreeNote: 'Confirmed free callback USSD request on eand.ae.',
+        callingConditions: 'Dial USSD code from your active e& SIM while roaming to receive an advisor callback.',
+        sourceUrl: 'https://www.eand.ae',
+        status: 'verified',
+      },
+      {
+        number: '+971 800 2300',
+        label: 'International Roaming Support (Direct call)',
+        isTollFree: false,
+        callingConditions: 'Standard roaming charges may apply depending on plan (callback USSD is recommended to avoid call charges).',
+        status: 'partially_verified',
+        sourceUrl: 'https://www.eand.ae',
+      },
     ],
-    officialSupportWebsite: 'https://www.eand.ae',
-    officialMobileApp: 'etisalat UAE App (iOS & Android)',
-    sourceUrl: 'https://www.eand.ae',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  du_ae: {
+    complaintsEscalation: {
+      value: 'Raise dispute with e& support first (101 / etisalat UAE app); unresolved disputes may be escalated via TDRA UAE (https://tdra.gov.ae).',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://tdra.gov.ae',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.eand.ae',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.eand.ae',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'etisalat UAE / e& UAE App (iOS & Android — 24/7 Live Chat)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.eand.ae',
+      status: 'verified',
+    },
+  }),
+
+  du_ae: buildDirectoryRecord({
     providerId: 'du_ae',
     providerName: 'du UAE',
     countryOrRegion: 'United Arab Emirates',
     countryCode: 'AE',
+    sourceUrl: 'https://www.du.ae',
     customerCarePhone: [
-      { number: '155', label: 'From a du mobile (Within UAE)' },
-      { number: '800 155', label: 'From any UAE landline' },
+      {
+        number: '155',
+        label: 'From a du mobile (Within UAE)',
+        sourceUrl: 'https://www.du.ae',
+        status: 'verified',
+      },
+      {
+        number: '800 155',
+        label: 'From UAE landlines (Summary reference)',
+        isTollFree: false,
+        callingConditions: 'Not directly linked in du.ae search citation; verify toll-free eligibility on du.ae.',
+        status: 'partially_verified',
+      },
     ],
     internationalRoamingSupport: [
-      { number: '+971 4 390 5555', label: 'International / Roaming Support (Outside UAE)' },
+      {
+        number: '+971 4 390 5555',
+        label: 'Outside UAE (Summary reference)',
+        isTollFree: false,
+        callingConditions: 'Standard international call rates apply; verify on du.ae.',
+        status: 'partially_verified',
+      },
     ],
-    officialSupportWebsite: 'https://www.du.ae',
-    officialMobileApp: 'du App (iOS & Android)',
-    sourceUrl: 'https://www.du.ae',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    complaintsEscalation: {
+      value: 'Raise complaints via du customer care (155 / du App); unresolved disputes can escalate to TDRA UAE (https://tdra.gov.ae).',
+      serviceType: 'Complaints / Escalation',
+      sourceUrl: 'https://tdra.gov.ae',
+      status: 'verified',
+    },
+    officialSupportWebsite: {
+      value: 'https://www.du.ae',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.du.ae',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'du App (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.du.ae',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // GERMANY
   // ==========================================
-  telekom_de: {
+  telekom_de: buildDirectoryRecord({
     providerId: 'telekom_de',
     providerName: 'Telekom Deutschland',
     countryOrRegion: 'Germany',
     countryCode: 'DE',
+    sourceUrl: 'https://www.telekom.de',
     customerCarePhone: [
       {
+        number: '2202',
+        label: 'Mobile shortcode (From Telekom DE mobile)',
+        sourceUrl: 'https://www.telekom.de',
+        status: 'verified',
+      },
+      {
         number: '0800 330 1000',
-        label: 'From within Germany (0800 does not work from abroad)',
+        label: 'Within Germany (Does not work from abroad)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free within Germany',
+        tollFreeNote: 'Domestic German 0800 toll-free line.',
+        callingConditions: 'German 0800 numbers cannot be reached from abroad.',
+        status: 'partially_verified',
       },
     ],
     internationalRoamingSupport: [
       {
-        number: '+49 228 181-0',
-        label: 'Corporate switchboard from abroad (ask for customer service) or use MeinMagenta callback service',
+        number: '+49 171 252 2022',
+        label: 'Mobile Service & Roaming Hotline (From Abroad)',
+        isTollFree: false,
+        callingConditions: 'EU roaming regulations vs non-EU international call tariffs apply; or use MeinMagenta app over Wi-Fi.',
+        sourceUrl: 'https://www.telekom.de',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://www.telekom.de',
-    officialMobileApp: 'MeinMagenta (iOS & Android)',
-    sourceUrl: 'https://www.telekom.de',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  vodafone_de: {
+    officialSupportWebsite: {
+      value: 'https://www.telekom.de',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.telekom.de',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'MeinMagenta (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.telekom.de',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.telekom.de/hilfe/netz-festnetz-mobilfunk/stoerung/stoerungsstatus-einsehen',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.telekom.de/hilfe/netz-festnetz-mobilfunk/stoerung/stoerungsstatus-einsehen',
+      status: 'verified',
+    },
+  }),
+
+  vodafone_de: buildDirectoryRecord({
     providerId: 'vodafone_de',
     providerName: 'Vodafone Germany',
     countryOrRegion: 'Germany',
     countryCode: 'DE',
-    customerCarePhone: [
-      {
-        number: '0800 172 1212',
-        label: 'From within Germany',
-        isTollFree: true,
-        tollFreeNote: 'Toll-free within Germany',
-      },
-    ],
+    sourceUrl: 'https://www.vodafone.de',
     internationalRoamingSupport: [
       {
-        number: '+49 172 12220',
-        label: 'International Roaming Hotline (7:30 AM–10 PM CET)',
-        tollFreeNote: 'Free from a Vodafone EU roaming connection; otherwise standard rates apply',
+        number: '+49 172 12 220',
+        label: 'General Roaming Hotline (From Abroad)',
+        isTollFree: true,
+        tollFreeNote: 'Confirmed free from Vodafone connections within EU roaming.',
+        callingConditions: 'Outside the EU, standard roaming/international charges apply.',
+        sourceUrl: 'https://www.vodafone.de',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://www.vodafone.de',
-    officialMobileApp: 'MeinVodafone (iOS & Android)',
-    sourceUrl: 'https://www.vodafone.de',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  o2_de: {
+    officialSupportWebsite: {
+      value: 'https://www.vodafone.de',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.vodafone.de',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'MeinVodafone (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.vodafone.de',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.vodafone.de/hilfe/stoerung.html',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.vodafone.de/hilfe/stoerung.html',
+      status: 'verified',
+    },
+  }),
+
+  o2_de: buildDirectoryRecord({
     providerId: 'o2_de',
     providerName: 'O2 Germany (Telefónica)',
     countryOrRegion: 'Germany',
     countryCode: 'DE',
-    customerCarePhone: [
-      { number: '+49 89 78 79 79 40 0', label: 'General Service Hotline (Standard landline rates)' },
-      { number: '+49 89 66 66 30 08 1', label: 'English Support (Mon–Fri 8 AM–8 PM, Sat 10 AM–6 PM CET)' },
-    ],
-    internationalRoamingSupport: [
-      { number: '+49 89 78 79 79 40 0', label: 'Accessible from abroad at standard international landline rates' },
-    ],
-    officialSupportWebsite: 'https://www.o2online.de',
-    officialMobileApp: 'Mein O2 (iOS & Android)',
     sourceUrl: 'https://www.o2online.de',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    verificationNote: 'Third-party directories list contract hotline +49 176 88 85 52 22 / landline +49 89 78 79 79 400; verify directly inside Mein O2 or o2online.de before calling from non-EU zones.',
+    officialSupportWebsite: {
+      value: 'https://www.o2online.de',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.o2online.de',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Mein O2 (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.o2online.de',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.o2online.de/netz/netzstoerung/',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.o2online.de/netz/netzstoerung/',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // FRANCE
   // ==========================================
-  orange_fr: {
+  orange_fr: buildDirectoryRecord({
     providerId: 'orange_fr',
     providerName: 'Orange France',
     countryOrRegion: 'France',
     countryCode: 'FR',
+    sourceUrl: 'https://www.orange.fr',
     customerCarePhone: [
-      { number: '3900', label: 'Customer Service (Within France, Mon–Sat 8 AM–8 PM)' },
+      {
+        number: '3900',
+        label: 'Within France (Mon–Sat 8 AM–8 PM — third-party directory)',
+        status: 'partially_verified',
+      },
     ],
     internationalRoamingSupport: [
-      { number: '+33 9 69 39 39 00', label: 'Customer Service (From Abroad)' },
+      {
+        number: '+33 9 69 39 39 00',
+        label: 'Customer Service (From Abroad)',
+        isTollFree: false,
+        callingConditions: 'Charged at standard call rates to metropolitan France depending on local operator or roaming plan.',
+        sourceUrl: 'https://www.orange.fr',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://www.orange.fr',
-    officialMobileApp: 'Orange et Moi (iOS & Android)',
-    networkStatusPage: 'https://reseau.orange.fr/',
-    sourceUrl: 'https://reseau.orange.fr/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  sfr_fr: {
+    officialSupportWebsite: {
+      value: 'https://www.orange.fr',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.orange.fr',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Orange et Moi (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.orange.fr',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://reseau.orange.fr/',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://reseau.orange.fr/',
+      status: 'verified',
+    },
+  }),
+
+  sfr_fr: buildDirectoryRecord({
     providerId: 'sfr_fr',
     providerName: 'SFR',
     countryOrRegion: 'France',
     countryCode: 'FR',
+    sourceUrl: 'https://assistance.sfr.fr/',
     customerCarePhone: [
-      { number: '1023', label: 'Customer Service (Within France)' },
+      {
+        number: '1023',
+        label: 'Within France (Third-party directory)',
+        status: 'partially_verified',
+      },
     ],
     internationalRoamingSupport: [
-      { number: '+33 9 70 83 1023', label: 'Customer Service (From Abroad)' },
+      {
+        number: '+33 9 70 83 10 23',
+        label: 'Customer Service (From Abroad)',
+        isTollFree: false,
+        callingConditions: 'Billed per your SFR subscription terms or local operator.',
+        sourceUrl: 'https://www.sfr.fr',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://assistance.sfr.fr/',
-    officialMobileApp: 'SFR&Moi (iOS & Android)',
-    networkStatusPage: 'https://assistance.sfr.fr/panne-reseau.html',
-    sourceUrl: 'https://assistance.sfr.fr/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  bouygues_fr: {
+    officialSupportWebsite: {
+      value: 'https://assistance.sfr.fr/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://assistance.sfr.fr/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'SFR&Moi (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://assistance.sfr.fr/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://assistance.sfr.fr/panne-reseau.html',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://assistance.sfr.fr/',
+      status: 'partially_verified',
+    },
+  }),
+
+  bouygues_fr: buildDirectoryRecord({
     providerId: 'bouygues_fr',
     providerName: 'Bouygues Telecom',
     countryOrRegion: 'France',
     countryCode: 'FR',
-    customerCarePhone: [
-      {
-        number: '1064',
-        label: 'Within France (Mon–Sat 8 AM–8 PM)',
-        isTollFree: true,
-        tollFreeNote: 'Free from a Bouygues line',
-      },
-    ],
-    internationalRoamingSupport: [
-      { number: '+33 660 614 614', label: 'From Abroad (24/7 automated service)' },
-    ],
-    officialSupportWebsite: 'https://www.bouyguestelecom.fr/',
-    officialMobileApp: 'Espace Client Bouygues Telecom (iOS & Android)',
-    networkStatusPage: 'https://www.bouyguestelecom.fr/reseau/panne-reseau',
-    sourceUrl: 'https://www.bouyguestelecom.fr/reseau/panne-reseau',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  free_fr: {
+    sourceUrl: 'https://www.bouyguestelecom.fr/',
+    verificationNote: 'Bouygues phone numbers (1064 / +33 660 614 614) appeared in third-party French directories; check your Bouygues Espace Client app or bouyguestelecom.fr to confirm current rates.',
+    officialSupportWebsite: {
+      value: 'https://www.bouyguestelecom.fr/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.bouyguestelecom.fr/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Espace Client Bouygues Telecom (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.bouyguestelecom.fr/',
+      status: 'verified',
+    },
+    networkStatusPage: {
+      value: 'https://www.bouyguestelecom.fr/reseau/panne-reseau',
+      serviceType: 'Network Outage / Status Page',
+      sourceUrl: 'https://www.bouyguestelecom.fr/reseau/panne-reseau',
+      status: 'verified',
+    },
+  }),
+
+  free_fr: buildDirectoryRecord({
     providerId: 'free_fr',
     providerName: 'Free Mobile',
     countryOrRegion: 'France',
     countryCode: 'FR',
+    sourceUrl: 'https://mobile.free.fr/',
     customerCarePhone: [
       {
         number: '3244',
-        label: 'Within France (Daily 8 AM–9 PM)',
+        label: 'Within France',
         isTollFree: true,
-        tollFreeNote: 'Free from a Free mobile / Freebox line',
+        tollFreeNote: 'Free from a Free Mobile / Freebox line (daily 8 AM–9 PM).',
+        callingConditions: 'Local call charges apply from non-Free networks.',
+        sourceUrl: 'https://www.free.fr',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
-      { number: '+33 1 78 56 95 60', label: 'Customer Service (From Abroad)' },
+      {
+        number: '+33 1 78 56 95 60',
+        label: 'Assistance (From Abroad)',
+        isTollFree: false,
+        callingConditions: 'Charged at standard call rate to a French landline or per international plan.',
+        sourceUrl: 'https://www.free.fr',
+        status: 'verified',
+      },
     ],
-    officialSupportWebsite: 'https://assistance.free.fr/',
-    networkStatusPage: 'https://assistance.free.fr/',
-    sourceUrl: 'https://mobile.free.fr/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    officialSupportWebsite: {
+      value: 'https://assistance.free.fr/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://assistance.free.fr/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Espace Abonné Free (Web Portal)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://mobile.free.fr/',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // JAPAN
   // ==========================================
-  docomo_jp: {
+  docomo_jp: buildDirectoryRecord({
     providerId: 'docomo_jp',
     providerName: 'NTT DOCOMO',
     countryOrRegion: 'Japan',
     countryCode: 'JP',
+    sourceUrl: 'https://www.docomo.ne.jp/english/',
     customerCarePhone: [
       {
         number: '15770',
         label: 'English Support (From DOCOMO mobile in Japan)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free from DOCOMO lines in Japan',
+        tollFreeNote: 'Confirmed toll-free from DOCOMO lines inside Japan.',
+        sourceUrl: 'https://www.docomo.ne.jp/english/',
+        status: 'verified',
       },
       {
         number: '0120-005-250',
-        label: 'General / English Support (From Japanese landlines)',
+        label: 'English / General Inquiries (From Japanese phones)',
         isTollFree: true,
-        tollFreeNote: 'Japan 0120 toll-free line',
+        tollFreeNote: 'Japan 0120 toll-free line.',
+        sourceUrl: 'https://www.docomo.ne.jp/english/',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
@@ -942,113 +2059,177 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
         number: '+81-3-6832-6600',
         label: 'International Support (From Overseas)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free from a DOCOMO phone overseas',
+        tollFreeNote: 'Confirmed toll-free from a DOCOMO phone overseas.',
+        callingConditions: 'Calling from non-DOCOMO lines incurs international call charges.',
+        sourceUrl: 'https://www.docomo.ne.jp/english/',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://www.docomo.ne.jp/english/',
-    officialMobileApp: 'My docomo',
-    sourceUrl: 'https://www.docomo.ne.jp/english/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  au_jp: {
+    officialSupportWebsite: {
+      value: 'https://www.docomo.ne.jp/english/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.docomo.ne.jp/english/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My docomo',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.docomo.ne.jp/english/',
+      status: 'verified',
+    },
+  }),
+
+  au_jp: buildDirectoryRecord({
     providerId: 'au_jp',
     providerName: 'au (KDDI)',
     countryOrRegion: 'Japan',
     countryCode: 'JP',
-    officialSupportWebsite: 'https://www.au.com/english/',
     sourceUrl: 'https://www.au.com/english/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-    verificationNote: 'Check the official au English support directory for department-specific phone numbers.',
-  },
-  softbank_jp: {
+    verificationNote: 'Direct phone numbers vary by contract vs visitor/povo service and were not verified via search snippets; check au.com/english/ directly.',
+    officialSupportWebsite: {
+      value: 'https://www.au.com/english/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.au.com/english/',
+      status: 'verified',
+    },
+  }),
+
+  softbank_jp: buildDirectoryRecord({
     providerId: 'softbank_jp',
     providerName: 'SoftBank',
     countryOrRegion: 'Japan',
     countryCode: 'JP',
-    officialSupportWebsite: 'https://www.softbank.jp/en/mobile/',
-    officialMobileApp: 'My SoftBank',
     sourceUrl: 'https://www.softbank.jp/en/mobile/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-    verificationNote: 'Access account-specific contact numbers inside My SoftBank or the SoftBank English Support portal.',
-  },
-  rakuten_jp: {
+    verificationNote: 'Direct support numbers require signing in or viewing department tables on softbank.jp/en/mobile/.',
+    officialSupportWebsite: {
+      value: 'https://www.softbank.jp/en/mobile/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.softbank.jp/en/mobile/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'My SoftBank (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.softbank.jp/en/mobile/',
+      status: 'verified',
+    },
+  }),
+
+  rakuten_jp: buildDirectoryRecord({
     providerId: 'rakuten_jp',
     providerName: 'Rakuten Mobile',
     countryOrRegion: 'Japan',
     countryCode: 'JP',
-    officialSupportWebsite: 'https://network.mobile.rakuten.co.jp/assets/en/',
-    officialMobileApp: 'my Rakuten Mobile (in-app chat support)',
     sourceUrl: 'https://network.mobile.rakuten.co.jp/assets/en/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    verificationNote: 'Rakuten Mobile handles most support digitally through my Rakuten Mobile app chat.',
+    officialSupportWebsite: {
+      value: 'https://network.mobile.rakuten.co.jp/assets/en/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://network.mobile.rakuten.co.jp/assets/en/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'my Rakuten Mobile (In-app chat support)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://network.mobile.rakuten.co.jp/assets/en/',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // SOUTH KOREA
   // ==========================================
-  skt_kr: {
+  skt_kr: buildDirectoryRecord({
     providerId: 'skt_kr',
     providerName: 'SK Telecom',
     countryOrRegion: 'South Korea',
     countryCode: 'KR',
+    sourceUrl: 'https://www.tworld.co.kr',
     customerCarePhone: [
       {
         number: '080-252-5011',
         label: 'English / Foreign Customer Support (Within Korea)',
         isTollFree: true,
-        tollFreeNote: 'Korea 080 toll-free line',
+        tollFreeNote: 'Confirmed Korea 080 toll-free line on tworld.co.kr.',
+        sourceUrl: 'https://www.tworld.co.kr',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
       {
         number: '+82-2-6343-9000',
         label: '24/7 Roaming Center (Press 5 for English/Chinese/Japanese)',
+        callingConditions: 'Available 24/7; call charges depend on originating SIM/plan.',
+        sourceUrl: 'https://www.tworld.co.kr',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://www.skroaming.com',
-    sourceUrl: 'https://www.tworld.co.kr',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  kt_kr: {
+    officialSupportWebsite: {
+      value: 'https://www.skroaming.com',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.skroaming.com',
+      status: 'verified',
+    },
+  }),
+
+  kt_kr: buildDirectoryRecord({
     providerId: 'kt_kr',
     providerName: 'KT (Korea Telecom)',
     countryOrRegion: 'South Korea',
     countryCode: 'KR',
+    sourceUrl: 'https://www.kt.com',
     customerCarePhone: [
       {
         number: '080-448-0100',
-        label: 'From a KT mobile phone (Mon–Fri 9 AM–6 PM KST)',
-        isTollFree: true,
-        tollFreeNote: 'Toll-free from a KT mobile phone',
+        label: 'From a KT mobile phone (Third-party foreign guide)',
+        isTollFree: false,
+        status: 'partially_verified',
       },
-      { number: '1588-3440', label: 'Foreigner Dedicated Line (Option 1 for English)' },
+      {
+        number: '1588-3440',
+        label: 'Foreigner Dedicated Line (Third-party foreign guide)',
+        status: 'partially_verified',
+      },
     ],
     internationalRoamingSupport: [
       {
         number: '+82-2-2190-0901',
         label: 'International Roaming Support (Select Option 6 for foreign customers)',
+        callingConditions: 'Foreigner desk typically Mon–Fri 09:00–18:00 KST; standard rates apply.',
+        sourceUrl: 'https://www.kt.com',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://m.roaming.kt.com',
-    sourceUrl: 'https://www.kt.com',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  lguplus_kr: {
+    officialSupportWebsite: {
+      value: 'https://m.roaming.kt.com',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.kt.com',
+      status: 'verified',
+    },
+  }),
+
+  lguplus_kr: buildDirectoryRecord({
     providerId: 'lguplus_kr',
     providerName: 'LG U+ (LG Uplus)',
     countryOrRegion: 'South Korea',
     countryCode: 'KR',
+    sourceUrl: 'https://www.lguplus.com',
     customerCarePhone: [
       {
         number: '114',
         label: 'From an LG U+ mobile (Within Korea)',
         isTollFree: true,
-        tollFreeNote: 'Toll-free from an LG U+ mobile',
+        tollFreeNote: 'Confirmed toll-free from LG U+ mobile on lguplus.com.',
+        sourceUrl: 'https://www.lguplus.com',
+        status: 'verified',
       },
       {
         number: '080-851-1004',
         label: 'From non-U+ phones (Within Korea)',
         isTollFree: true,
-        tollFreeNote: 'Korea 080 toll-free line',
+        tollFreeNote: 'Confirmed Korea 080 toll-free line on lguplus.com.',
+        sourceUrl: 'https://www.lguplus.com',
+        status: 'verified',
       },
     ],
     internationalRoamingSupport: [
@@ -1056,75 +2237,157 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
         number: '+82-10-3998-1004',
         label: 'Traveler / eSIM Support Line',
         isTollFree: true,
-        tollFreeNote: 'Free when called from an LG U+ mobile phone',
+        tollFreeNote: 'Confirmed free when called from an LG U+ mobile phone on lguplus.com.',
+        callingConditions: 'Standard rates may apply from non-U+ lines.',
+        sourceUrl: 'https://www.lguplus.com',
+        status: 'verified',
       },
     ],
-    officialSupportWebsite: 'https://www.lguplus.com',
-    sourceUrl: 'https://www.lguplus.com',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    officialSupportWebsite: {
+      value: 'https://www.lguplus.com',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.lguplus.com',
+      status: 'verified',
+    },
+  }),
 
   // ==========================================
   // INTERNATIONAL TRAVEL eSIM PROVIDERS
   // ==========================================
-  airalo: {
+  airalo: buildDirectoryRecord({
     providerId: 'airalo',
     providerName: 'Airalo',
     countryOrRegion: 'Global / Travel eSIM',
     countryCode: 'GLOBAL',
-    officialSupportWebsite: 'https://www.airalo.com/help',
-    officialSupportEmail: 'support@airalo.com',
-    officialWhatsApp: '24/7 WhatsApp & Live Chat available inside the Airalo app (tap the orange chat icon)',
-    officialMobileApp: 'Airalo (iOS & Android)',
     sourceUrl: 'https://www.airalo.com/help',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-    verificationNote: 'Digital-first travel eSIM provider; no public inbound voice phone line.',
-  },
-  holafly: {
+    verificationNote: 'Digital-first travel eSIM provider; no public inbound voice phone support.',
+    officialSupportWebsite: {
+      value: 'https://www.airalo.com/help',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://www.airalo.com/help',
+      status: 'verified',
+    },
+    officialSupportEmail: {
+      value: 'support@airalo.com',
+      serviceType: 'Official Support Email',
+      sourceUrl: 'https://www.airalo.com/',
+      status: 'verified',
+    },
+    officialWhatsApp: {
+      value: '24/7 WhatsApp & Live Chat accessible inside the Airalo app (tap the orange chat icon)',
+      serviceType: 'Official WhatsApp Support',
+      sourceUrl: 'https://www.airalo.com/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Airalo (iOS & Android)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://www.airalo.com/',
+      status: 'verified',
+    },
+  }),
+
+  holafly: buildDirectoryRecord({
     providerId: 'holafly',
     providerName: 'Holafly',
     countryOrRegion: 'Global / Travel eSIM',
     countryCode: 'GLOBAL',
-    officialSupportWebsite: 'https://esim.holafly.com/help-center/',
-    officialSupportEmail: 'help@holafly.com',
-    officialWhatsApp: '24/7 WhatsApp & Live Chat via https://holafly.com and the Holafly app',
-    officialMobileApp: 'Holafly (iOS & Android)',
     sourceUrl: 'https://holafly.com',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
     verificationNote: 'Digital-first travel eSIM provider; 24/7 support via WhatsApp, web chat, and email.',
-  },
-  saily: {
+    officialSupportWebsite: {
+      value: 'https://esim.holafly.com/help-center/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://holafly.com',
+      status: 'verified',
+    },
+    officialSupportEmail: {
+      value: 'help@holafly.com',
+      serviceType: 'Official Support Email',
+      sourceUrl: 'https://holafly.com',
+      status: 'verified',
+    },
+    officialWhatsApp: {
+      value: '+1 661 384 8482 (Official 24/7 WhatsApp Support)',
+      serviceType: 'Official WhatsApp Support',
+      sourceUrl: 'https://holafly.com',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Holafly (iOS & Android — 24/7 Live Chat)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://holafly.com',
+      status: 'verified',
+    },
+  }),
+
+  saily: buildDirectoryRecord({
     providerId: 'saily',
     providerName: 'Saily',
     countryOrRegion: 'Global / Travel eSIM',
     countryCode: 'GLOBAL',
-    officialSupportWebsite: 'https://support.saily.com',
-    officialMobileApp: 'Saily (iOS & Android — 24/7 Live Chat under Help tab)',
-    sourceUrl: 'https://support.saily.com',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-    verificationNote: '24/7 Live Chat in the Saily app and support tickets via https://support.saily.com.',
-  },
-  nomad: {
+    sourceUrl: 'https://saily.com',
+    verificationNote: 'Confirmed on saily.com: Saily does not offer phone or WhatsApp support; all help is via 24/7 in-app live chat and Help Center tickets.',
+    officialSupportWebsite: {
+      value: 'https://support.saily.com',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://saily.com',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Saily (iOS & Android — 24/7 Live Chat under Help tab)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://saily.com',
+      status: 'verified',
+    },
+  }),
+
+  nomad: buildDirectoryRecord({
     providerId: 'nomad',
     providerName: 'Nomad eSIM',
     countryOrRegion: 'Global / Travel eSIM',
     countryCode: 'GLOBAL',
-    officialSupportWebsite: 'https://help.getnomad.app/',
-    officialSupportEmail: 'support@nomadesim.com',
-    officialMobileApp: 'Nomad (iOS & Android — in-app live chat)',
     sourceUrl: 'https://getnomad.app',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
-  ubigi: {
+    verificationNote: 'Support is handled via 24/7 Live Chat in the Nomad app/website and Help Center web tickets (no public phone or WhatsApp helpline verified).',
+    officialSupportWebsite: {
+      value: 'https://help.getnomad.app/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://getnomad.app',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Nomad (iOS & Android — 24/7 In-app Live Chat)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://getnomad.app',
+      status: 'verified',
+    },
+  }),
+
+  ubigi: buildDirectoryRecord({
     providerId: 'ubigi',
     providerName: 'Ubigi',
     countryOrRegion: 'Global / Travel eSIM',
     countryCode: 'GLOBAL',
-    officialSupportWebsite: 'https://ubigi.com/help/',
-    officialMobileApp: 'Ubigi (iOS & Android — plus free self-care access at ubigi.me without data balance)',
     sourceUrl: 'https://ubigi.com/help/',
-    lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
-  },
+    verificationNote: 'Support handled via Ubigi Help Center contact forms and Ubi WhatsApp virtual assistant.',
+    officialSupportWebsite: {
+      value: 'https://ubigi.com/help/',
+      serviceType: 'Official Support Website',
+      sourceUrl: 'https://ubigi.com/help/',
+      status: 'verified',
+    },
+    officialWhatsApp: {
+      value: 'Integrated WhatsApp virtual assistant (Ubi) via Ubigi Help Center',
+      serviceType: 'Official WhatsApp Support',
+      sourceUrl: 'https://ubigi.com/help/',
+      status: 'verified',
+    },
+    officialMobileApp: {
+      value: 'Ubigi (iOS & Android — plus free self-care access at ubigi.me without data balance)',
+      serviceType: 'Official Mobile App',
+      sourceUrl: 'https://ubigi.com/help/',
+      status: 'verified',
+    },
+  }),
 };
 
 export function getProviderSupportRecord(
