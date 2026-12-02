@@ -146,7 +146,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   {
     id: 'roaming_enabled',
     text: 'Is "Data Roaming" turned ON for this eSIM?',
-    subtitle: 'Travel eSIMs (like Airalo, Holafly, Saily, Nomad) route traffic through foreign roaming partners and REQUIRE data roaming.',
+    subtitle: 'Keep Data Roaming OFF for most domestic plans in your home country. Travel eSIMs and international roaming passes usually require Data Roaming ON.',
     applicableIssues: [
       'installed_no_signal',
       'signal_no_internet',
@@ -155,15 +155,15 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       'other_issue',
     ],
     options: [
-      { id: 'yes', label: 'Yes, Data Roaming is ON', sublabel: 'Roaming toggle is switched on for this eSIM', indicator: 'positive' },
-      { id: 'no', label: 'No, Data Roaming is OFF', sublabel: 'It is turned off or greyed out', indicator: 'negative' },
-      { id: 'not_sure', label: 'Not Sure', sublabel: 'I was worried about roaming fees', indicator: 'neutral' },
+      { id: 'yes', label: 'Yes, Data Roaming is ON', sublabel: 'Roaming toggle is switched on for this eSIM', indicator: 'neutral' },
+      { id: 'no', label: 'No, Data Roaming is OFF', sublabel: 'Expected for domestic use at home; blocks travel/international roaming', indicator: 'neutral' },
+      { id: 'not_sure', label: 'Not Sure', sublabel: 'Have not checked Data Roaming toggle yet', indicator: 'neutral' },
     ],
     brandTips: {
-      apple: 'Settings > Cellular > Tap your travel eSIM line > Turn ON "Data Roaming" (green).',
-      samsung: 'Settings > Connections > Mobile networks > Turn ON "Data roaming".',
-      google: 'Settings > Network & internet > SIMs > Tap eSIM > Turn ON "Roaming".',
-      other: 'Settings > Mobile Network > Select eSIM > Turn ON Data Roaming.',
+      apple: 'Settings > Cellular > Tap this eSIM line > Check "Data Roaming" (keep OFF on home SIMs unless roaming internationally).',
+      samsung: 'Settings > Connections > Mobile networks > Check "Data roaming".',
+      google: 'Settings > Network & internet > SIMs > Tap eSIM > Check "Roaming".',
+      other: 'Settings > Mobile Network > Select eSIM > Check Data Roaming.',
     },
   },
   {
@@ -261,16 +261,16 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   {
     id: 'apn_configured',
     text: 'Is the APN (Access Point Name) configured as instructed?',
-    subtitle: 'Some travel providers require entering a custom APN name like "globaldata", "1global", or "mms".',
+    subtitle: 'Many domestic carriers configure APN automatically, while some travel eSIMs or BYOD setups specify an APN in your welcome email or provider app.',
     applicableIssues: [
       'signal_no_internet',
       'slow_internet',
       'other_issue',
     ],
     options: [
-      { id: 'yes', label: 'Yes, APN is typed accurately', sublabel: 'Matches provider instructions exactly', indicator: 'positive' },
-      { id: 'no', label: 'No / Left as blank or default', sublabel: 'I did not configure the APN field', indicator: 'negative' },
-      { id: 'not_sure', label: 'Not Sure what APN is', sublabel: 'Need instructions on how to set APN', indicator: 'neutral' },
+      { id: 'yes', label: 'Yes, APN matches official instructions (or auto-locked)', sublabel: 'Matches carrier bundle or provider instructions', indicator: 'positive' },
+      { id: 'no', label: 'No / Left as blank or default', sublabel: 'I did not enter a manual APN', indicator: 'neutral' },
+      { id: 'not_sure', label: 'Not Sure what APN is', sublabel: 'Need instructions on how to check APN', indicator: 'neutral' },
     ],
     brandTips: {
       apple: 'Settings > Cellular > Tap eSIM > "Cellular Data Network" > Check "APN" field under Cellular Data and LTE Setup.',

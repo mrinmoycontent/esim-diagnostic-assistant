@@ -208,6 +208,10 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
   const a = session.answers || {};
   const deviceLabel = getDeviceLabel(session);
   const providerName = getProviderName(session);
+  const providerInfo = getProviderById(session.provider.providerId || 'other');
+  const isTravelEsim =
+    providerInfo.regionCategory === 'travel' ||
+    providerInfo.providerType === 'travel_esim';
   const symptomTitle = getSymptomTitle(session);
 
   facts.push(`Reported symptom: ${symptomTitle}.`);
@@ -266,7 +270,9 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
   }
 
   if (a.signal_bars === 'yes') {
-    facts.push('Signal bars / carrier indicator are visible on the device.');
+    facts.push(
+      'Signal bars / carrier indicator are visible on the device (confirms radio reception, not necessarily active data routing or plan allowance).'
+    );
   } else if (a.signal_bars === 'no') {
     facts.push('Device displays No Service, SOS Only, or zero signal bars.');
   }
@@ -286,13 +292,17 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
   if (a.roaming_enabled === 'yes' || a.data_roaming_on === 'yes') {
     facts.push('Data Roaming is switched ON for this eSIM.');
   } else if (a.roaming_enabled === 'no' || a.data_roaming_on === 'no') {
-    facts.push('Data Roaming is switched OFF for this eSIM.');
+    facts.push(
+      session.location === 'home_country' && !isTravelEsim
+        ? 'Data Roaming is switched OFF (normal for domestic home-country use).'
+        : 'Data Roaming is switched OFF for this eSIM.'
+    );
   }
 
   if (a.apn_configured === 'yes') {
-    facts.push('APN settings were reported as matching provider instructions.');
+    facts.push('APN settings were reported as matching provider instructions or carrier defaults.');
   } else if (a.apn_configured === 'no') {
-    facts.push('APN field was left blank or not configured.');
+    facts.push('APN field was reported blank or not manually configured.');
   } else if (a.apn_configured === 'not_sure') {
     facts.push('APN configuration has not yet been verified.');
   }
@@ -468,18 +478,27 @@ export function extractPossibleCauses(
     return causes;
   }
 
+  if (
+    evaluation.id === 'possible_carrier_outage' ||
+    evaluation.category === 'Possible provider outage'
+  ) {
+    causes.push('Possible provider-side issue (data gateway block, exhausted/suspended allowance, or local network incident); outage not confirmed offline.');
+    causes.push('Signal bars alone indicate tower reception, not active internet packet routing.');
+    return causes;
+  }
+
   if (evaluation.category === 'Carrier/network registration problem') {
     causes.push(`Device modem failed automatic registration with ${providerName} host network towers.`);
     causes.push('Line provisioning or SIM authentication on the carrier core may require a service refresh.');
     if (a.location_scope === 'everywhere') {
-      causes.push('Possible localized or regional carrier outage.');
+      causes.push('Possible provider-side incident or unconfirmed local network disruption (check official status page).');
     }
     return causes;
   }
 
   if (evaluation.category === 'APN/configuration problem') {
-    causes.push(`Access Point Name (APN) may be missing, blank, or mismatched from ${providerName}'s expected value.`);
-    causes.push('Device may require a restart after confirming or updating APN parameters.');
+    causes.push(`Access Point Name (APN) may be missing, mismatched, or require verification against ${providerName}'s official guidance.`);
+    causes.push('Signal bars confirm radio reception, not active data routing or remaining plan allowance.');
     return causes;
   }
 
@@ -724,14 +743,19 @@ export function buildContextualWarnings(
   ) {
     const hasVerifiedApn =
       providerInfo.apnStatus === 'verified' && Boolean(providerInfo.defaultApn);
+    const hasPartiallyVerifiedApn =
+      providerInfo.apnStatus === 'partially_verified' &&
+      Boolean(providerInfo.defaultApn);
     warnings.push({
       id: 'info_optional_apn',
       severity: 'info',
       title: 'Optional APN Configuration & Device-Specific Settings',
       message: hasVerifiedApn
         ? `Manual APN editing is optional and only available when permitted by your device and carrier bundle. ${providerName}'s verified APN is "${providerInfo.defaultApn}".`
-        : `Manual APN editing is optional and only available when permitted by your device and carrier bundle. ${providerName}'s manual APN is not verified in our directory — check your official confirmation email or support site before changing APN settings.`,
-      detail: 'If the APN menu is hidden or locked by your carrier profile, do not force a full network reset before checking line selection and provider account balance.',
+        : hasPartiallyVerifiedApn
+        ? `Manual APN editing is optional and depends on your ${providerName} plan or device type (${providerInfo.apnNote || `commonly "${providerInfo.defaultApn}"`}). Verify in official ${providerName} docs before altering carrier defaults.`
+        : `Manual APN editing is optional and only available when permitted by your device and carrier bundle. ${providerName}'s manual APN is unverified / carrier-managed — keep automatic carrier defaults unless official ${providerName} support specifies an APN.`,
+      detail: 'Signal bars alone show radio reception, not active data routing. If the APN menu is locked by your carrier profile, check SIM line selection, remaining balance, and support guidance first.',
       stepNumber: findMatchingStepNumber(steps, ['apn', 'access point']),
     });
   }
@@ -793,6 +817,10 @@ export function buildDiagnosticDiagram(
   const providerInfo = getProviderById(session.provider.providerId || 'other');
   const verifiedApnLabel =
     providerInfo.apnStatus === 'verified' && providerInfo.defaultApn
+      ? providerInfo.defaultApn
+      : '';
+  const partialApnLabel =
+    providerInfo.apnStatus === 'partially_verified' && providerInfo.defaultApn
       ? providerInfo.defaultApn
       : '';
 
@@ -1180,16 +1208,24 @@ export function buildDiagnosticDiagram(
   // =========================================================================
   if (flowType === 'roaming_configuration_failure') {
     const noSignal = a.signal_bars === 'no';
+    const isTravel =
+      providerInfo.regionCategory === 'travel' ||
+      providerInfo.providerType === 'travel_esim';
+    const isDomesticAbroad = !isTravel && evaluation.id === 'domestic_esim_roaming_abroad';
     return {
       flowType: 'roaming_configuration_failure',
       flowTitle: 'International Roaming & Travel Connectivity Flow',
       flowSubtitle: `Partner network registration and safe roaming setup for ${deviceLabel} with ${providerName}`,
       branchBadge: noSignal
         ? 'Dual Factor: No Partner Signal & Data Roaming OFF'
+        : isDomesticAbroad
+        ? `Domestic ${providerName} Abroad: Roaming Pass & Toggle Needed`
         : 'Data Roaming Disabled for Travel eSIM',
       branchTone: 'caution',
       branchExplanation: noSignal
         ? 'Both foreign tower registration (No Service/SOS) and Data Roaming configuration need to be resolved before mobile data can connect abroad.'
+        : isDomesticAbroad
+        ? `Signal bars are present abroad on your domestic ${providerName} eSIM, which requires both an active international roaming pack and Data Roaming turned ON.`
         : 'Signal bars are present, but Data Roaming is turned OFF on the travel eSIM, blocking data packet forwarding across foreign partner towers.',
       nodes: [
         {
@@ -1211,8 +1247,12 @@ export function buildDiagnosticDiagram(
         {
           id: 'roam-3',
           stageLabel: '3. Data Roaming & Cost Protection',
-          title: 'Enable Roaming on Travel eSIM ONLY',
-          detail: `Turn Data Roaming ON for ${providerName}. Keep Data Roaming OFF on your home primary SIM to minimize unwanted charges.`,
+          title: isDomesticAbroad
+            ? `Verify ${providerName} Roaming Pass & Toggle ON`
+            : 'Enable Roaming on Travel eSIM ONLY',
+          detail: isDomesticAbroad
+            ? `Confirm an International Roaming Pack is active in the ${providerName} app before turning Data Roaming ON.`
+            : `Turn Data Roaming ON for ${providerName}. Keep Data Roaming OFF on your home primary SIM to minimize unwanted charges.`,
           status: 'critical',
           badge: 'Roaming OFF',
         },
@@ -1224,14 +1264,18 @@ export function buildDiagnosticDiagram(
             ? 'Toggle Airplane Mode 15s, then check Manual Network Selection if supported to attach to an authorized local partner.'
             : verifiedApnLabel
             ? `Verify APN ("${verifiedApnLabel}") and confirm 4G/5G indicator appears.`
-            : 'Verify automatic APN / official provider APN instructions and confirm 4G/5G indicator appears.',
+            : partialApnLabel
+            ? `Verify official ${providerName} APN note (varies by plan/device, often "${partialApnLabel}") and confirm 4G/5G indicator.`
+            : 'Verify automatic carrier APN / official provider APN instructions and confirm 4G/5G indicator appears.',
           status: 'action',
         },
         {
           id: 'roam-5',
           stageLabel: '5. Recommended Solution',
           title: 'Refresh Roaming Data Connection',
-          detail: 'After enabling Data Roaming on the travel eSIM, toggle Airplane Mode for 15 seconds and load a test webpage.',
+          detail: isDomesticAbroad
+            ? 'After confirming your roaming pack and enabling Data Roaming, toggle Airplane Mode for 15 seconds and load a test webpage.'
+            : 'After enabling Data Roaming on the travel eSIM, toggle Airplane Mode for 15 seconds and load a test webpage.',
           status: 'action',
           badge: 'Primary Fix',
         },
@@ -1295,10 +1339,10 @@ export function buildDiagnosticDiagram(
         {
           id: 'nosig-4',
           stageLabel: '4. Location & Coverage Check',
-          title: isSpecificSpot ? 'Test Outdoors / Near Window' : 'Rule Out Local Outage',
+          title: isSpecificSpot ? 'Test Outdoors / Near Window' : 'Check Status (Outage Not Confirmed)',
           detail: isSpecificSpot
             ? 'Move clear of basements, concrete walls, or subterranean parking to test outdoor tower reception.'
-            : `Check ${providerName} / ${providerInfo.hostNetwork || 'host carrier'} live service status for regional maintenance or outages.`,
+            : `Outage is not confirmed offline. Check ${providerName} / ${providerInfo.hostNetwork || 'host carrier'} official status page for any incident.`,
           status: isSpecificSpot ? 'attention' : 'action',
         },
         {
@@ -1346,7 +1390,9 @@ export function buildDiagnosticDiagram(
       : apnNeedsCheck
       ? verifiedApnLabel
         ? `APN Verification Needed (${verifiedApnLabel})`
-        : 'APN Verification Needed (Check Official Provider Guidance)'
+        : partialApnLabel
+        ? `APN Check Needed (Varies by Plan/Device)`
+        : 'APN Check Needed (Automatic / Official Docs)'
       : 'Data Session & Gateway Verification',
     branchTone: dataOff || wrongSim ? 'caution' : 'info',
     branchExplanation: dataOff
@@ -1354,14 +1400,16 @@ export function buildDiagnosticDiagram(
       : wrongSim
       ? 'Signal is available, but another SIM line is currently assigned as the active Mobile Data SIM.'
       : verifiedApnLabel
-      ? `Signal is present on ${deviceLabel}, so the flow isolates data line assignment, APN configuration ("${verifiedApnLabel}"), and provider data balance.`
-      : `Signal is present on ${deviceLabel}, so the flow isolates data line assignment, official APN configuration, and provider data balance.`,
+      ? `Signal bars confirm radio reception on ${deviceLabel} (not active data routing); this flow checks data assignment, APN ("${verifiedApnLabel}"), and plan balance.`
+      : partialApnLabel
+      ? `Signal bars confirm radio reception on ${deviceLabel} (not active data routing); this flow checks data assignment, plan-specific APN guidance, and balance.`
+      : `Signal bars confirm radio reception on ${deviceLabel} (not active data routing); this flow checks data assignment, automatic carrier APN, and plan balance.`,
     nodes: [
       {
         id: 'data-1',
         stageLabel: '1. Reported Symptom',
         title: symptomTitle,
-        detail: `Signal status: ${a.signal_bars === 'yes' ? 'Signal bars visible' : 'Verify signal indicator'} | Provider: ${providerName}.`,
+        detail: `Signal status: ${a.signal_bars === 'yes' ? 'Signal bars visible (radio only)' : 'Verify signal indicator'} | Provider: ${providerName}.`,
         status: 'confirmed',
       },
       {
@@ -1385,12 +1433,16 @@ export function buildDiagnosticDiagram(
         title: apnNeedsCheck
           ? verifiedApnLabel
             ? `Verify APN: "${verifiedApnLabel}"`
-            : 'Verify Official APN Guidance'
+            : partialApnLabel
+            ? 'Verify Plan-Specific APN Guidance'
+            : 'Verify Automatic / Official APN'
           : 'APN & 4G/5G Mode Check',
         detail: apnNeedsCheck
           ? verifiedApnLabel
             ? `Check Cellular Data Network / Access Point Names (if editable on your device) and verify "${verifiedApnLabel}".`
-            : `Check your ${providerName} welcome email or official support site to confirm whether an APN edit is needed.`
+            : partialApnLabel
+            ? `APN for ${providerName} varies by plan/device (often "${partialApnLabel}" — confirm in your official ${providerName} instructions before editing).`
+            : `Keep automatic carrier APN defaults unless your official ${providerName} email or support page specifies an APN.`
           : 'Confirm APN matches provider specification and Network Mode is set to 5G Auto / LTE.',
         status: apnNeedsCheck ? 'attention' : 'confirmed',
         badge: apnNeedsCheck ? 'Verify APN' : 'Checked',

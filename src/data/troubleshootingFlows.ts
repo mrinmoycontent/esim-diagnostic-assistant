@@ -198,14 +198,25 @@ export function generateTroubleshootingPlan(
       : providerInfo.providerName || providerInfo.name || 'eSIM Provider';
   const hasVerifiedApn =
     providerInfo.apnStatus === 'verified' && Boolean(providerInfo.defaultApn);
+  const hasPartiallyVerifiedApn =
+    providerInfo.apnStatus === 'partially_verified' &&
+    Boolean(providerInfo.defaultApn);
   const defaultApn = hasVerifiedApn ? providerInfo.defaultApn : '';
+  const partialApnHint = hasPartiallyVerifiedApn
+    ? providerInfo.defaultApn
+    : '';
+  const isTravelEsim =
+    providerInfo.regionCategory === 'travel' ||
+    providerInfo.providerType === 'travel_esim';
   const isDomestic =
-    session.location === 'home_country' ||
     providerInfo.regionCategory === 'australia' ||
     providerInfo.regionCategory === 'domestic' ||
     providerInfo.providerType === 'domestic_mno' ||
-    providerInfo.providerType === 'domestic_mvno';
-  const isAbroad = session.location === 'international' || session.answers.is_traveling_abroad === 'international';
+    providerInfo.providerType === 'domestic_mvno' ||
+    (session.location === 'home_country' && !isTravelEsim);
+  const isAbroad =
+    session.location === 'international' ||
+    session.answers.is_traveling_abroad === 'international';
   const issue: IssueType = session.problem || 'signal_no_internet';
   const answers = session.answers || {};
 
@@ -526,13 +537,18 @@ export function generateTroubleshootingPlan(
       });
     }
 
-    if (answers.restarted_device === 'not_sure') {
+    if (answers.restarted_device !== 'yes') {
+      const onlyAirplaneModeDone = answers.restarted_device === 'not_sure';
       steps.push({
-        title: 'Perform a Full Device Restart (Not Just Airplane Mode)',
-        whatToCheck: 'Because only Airplane Mode was toggled so far, power off your phone completely for 30–60 seconds and turn it back on to re-initialize the cellular modem.',
+        title: onlyAirplaneModeDone
+          ? 'Perform a Full Device Restart (Not Just Airplane Mode)'
+          : 'Restart Your Phone Completely',
+        whatToCheck: onlyAirplaneModeDone
+          ? 'Because only Airplane Mode was toggled so far, power off your phone completely for 30–60 seconds and turn it back on to re-initialize the cellular modem.'
+          : 'Power off your device completely, wait 30–60 seconds, and turn it back on to refresh the eSIM profile and trigger a fresh network search.',
         expectedResult: 'Device performs a fresh radio registration upon boot.',
         ifItWorks: 'Signal bars appear and service connects.',
-        ifItDoesNotWork: 'If No Service persists, continue to Step 2.',
+        ifItDoesNotWork: 'If No Service persists, continue to the next step.',
       });
     } else {
       steps.push({
@@ -541,7 +557,28 @@ export function generateTroubleshootingPlan(
         devicePath: getDeviceSpecificPath(brand, 'airplane_mode'),
         expectedResult: 'Device scans for nearby mobile towers and establishes a mobile network connection.',
         ifItWorks: 'Connection restored. No further troubleshooting is required.',
-        ifItDoesNotWork: 'If connection issues persist, continue to Step 2.',
+        ifItDoesNotWork: 'If connection issues persist, continue to the next step.',
+      });
+    }
+
+    if (
+      (isTravelEsim || isAbroad) &&
+      answers.roaming_enabled !== 'yes' &&
+      answers.data_roaming_on !== 'yes'
+    ) {
+      steps.push({
+        title:
+          isDomestic && isAbroad
+            ? `Confirm ${providerName} International Roaming Pack & Turn ON Data Roaming`
+            : 'Turn ON Data Roaming for This Travel/International eSIM',
+        whatToCheck:
+          isDomestic && isAbroad
+            ? `Confirm an international roaming add-on is active in your ${providerName} account, and turn ON Data Roaming on this eSIM line.`
+            : 'Turn ON Data Roaming for this travel/international eSIM (while keeping Data Roaming OFF on your home primary SIM).',
+        devicePath: getDeviceSpecificPath(brand, 'data_roaming'),
+        expectedResult: 'Device is authorized to register with local roaming partner towers.',
+        ifItWorks: 'Partner network signal bars appear and roaming service activates.',
+        ifItDoesNotWork: 'If No Service persists after enabling Data Roaming, continue to manual network check.',
       });
     }
 
@@ -567,11 +604,11 @@ export function generateTroubleshootingPlan(
 
     steps.push(
       {
-        title: 'Check provider/network status',
-        whatToCheck: `Check official service status or maintenance announcements for ${providerName} / ${providerInfo.hostNetwork || 'host carrier'} to verify if a regional network outage or tower maintenance is underway.`,
-        expectedResult: 'Confirm whether the local network is experiencing an unplanned outage or active maintenance.',
-        ifItWorks: 'Provider/network outage may be responsible. Normal service will resume automatically once carrier engineers resolve the incident.',
-        ifItDoesNotWork: 'If there is no known outage, continue to Step 5.',
+        title: 'Check Official Provider Status (Outage Not Confirmed)',
+        whatToCheck: `An outage cannot be confirmed offline. Check official service status or maintenance announcements for ${providerName} / ${providerInfo.hostNetwork || 'host carrier'} to verify whether a network incident is active.`,
+        expectedResult: 'Confirm whether the local network has any reported incident or active maintenance.',
+        ifItWorks: 'If an official outage is listed, normal service should resume once carrier engineers resolve the incident.',
+        ifItDoesNotWork: 'If no outage is reported, continue to the escalation step.',
       },
       {
         title: 'Escalate to provider if necessary',
@@ -602,8 +639,7 @@ export function generateTroubleshootingPlan(
     const steps: DraftTroubleshootingStep[] = [];
     const roamingAlreadyOn =
       answers.roaming_enabled === 'yes' || answers.data_roaming_on === 'yes';
-    const roamingNotNeededDomestically =
-      isDomestic && !isAbroad && !providerInfo.requiresDataRoaming;
+    const needsRoamingCheck = isTravelEsim || isAbroad;
 
     if (answers.mobile_data_turned_on !== 'yes') {
       steps.push({
@@ -627,14 +663,22 @@ export function generateTroubleshootingPlan(
       });
     }
 
-    if (!roamingAlreadyOn && !roamingNotNeededDomestically) {
+    if (!roamingAlreadyOn && needsRoamingCheck) {
       steps.push({
-        title: isAbroad ? 'Verify Data Roaming is Switched ON (Abroad)' : 'Check Data Roaming Setting for International/Travel eSIM',
-        whatToCheck: 'If traveling abroad or using a roaming/travel eSIM, verify that "Data Roaming" is toggled ON for this specific eSIM profile. (Keep Data Roaming OFF on your home primary SIM).',
+        title:
+          isDomestic && isAbroad
+            ? `Confirm ${providerName} International Roaming Pack & Turn ON Data Roaming`
+            : isTravelEsim
+            ? 'Verify Data Roaming is Switched ON (Travel eSIM Only)'
+            : 'Verify Data Roaming Setting While Abroad',
+        whatToCheck:
+          isDomestic && isAbroad
+            ? `Because you are using your domestic ${providerName} eSIM abroad, verify an International Roaming Pack is active in the ${providerName} app and toggle Data Roaming ON for this eSIM.`
+            : 'Toggle "Data Roaming" ON for this travel/international eSIM profile (and keep Data Roaming OFF on your home primary SIM to prevent unwanted charges).',
         devicePath: getDeviceSpecificPath(brand, 'data_roaming'),
         expectedResult: 'The cellular modem allows data packet forwarding across partner carrier gateways.',
         ifItWorks: 'Data connection established. You should see 5G / 4G / LTE icons next to your signal bars.',
-        ifItDoesNotWork: 'If Data Roaming is already ON (or not required) and internet is still down, continue to Step 4.',
+        ifItDoesNotWork: 'If Data Roaming is already ON (or not required) and internet is still down, continue to the next step.',
       });
     }
 
@@ -642,7 +686,7 @@ export function generateTroubleshootingPlan(
       if (hasVerifiedApn) {
         steps.push({
           title: `Verify APN (Access Point Name) Matches "${defaultApn}"`,
-          whatToCheck: `Check the Access Point Name (APN) configuration for this eSIM line. Verify that the APN field is entered exactly as "${defaultApn}" with no trailing spaces, uppercase errors, or typos.`,
+          whatToCheck: `Check the Access Point Name (APN) configuration for this eSIM line. Verify that the APN field matches "${defaultApn}" with no trailing spaces or typos (if editable on your device).`,
           devicePath: getDeviceSpecificPath(brand, 'apn'),
           expectedResult: `APN field displays "${defaultApn}".`,
           copyableValue: defaultApn,
@@ -651,15 +695,25 @@ export function generateTroubleshootingPlan(
           ifItDoesNotWork: 'If APN is confirmed correct and internet is still unreachable, continue to the next step.',
           note: 'Safety Rule: Only edit APN values if specified by your carrier instructions and permitted by your device.',
         });
+      } else if (hasPartiallyVerifiedApn) {
+        steps.push({
+          title: `Check Official ${providerName} APN Instructions (Plan/Device Dependent)`,
+          whatToCheck: `${providerInfo.apnNote || `APN for ${providerName} varies by device or plan (often "${partialApnHint}").`} Inspect APN settings only if editable, and match your ${providerName} welcome email or official support page.`,
+          devicePath: getDeviceSpecificPath(brand, 'apn'),
+          expectedResult: 'APN matches official carrier instructions or automatic carrier settings.',
+          ifItWorks: 'Data gateway connected and internet is active.',
+          ifItDoesNotWork: 'Keep automatic settings if locked or matching carrier profile, and continue to the next step.',
+          note: 'Safety Rule: Verify whether a smartphone vs hotspot/travel-region APN applies before editing.',
+        });
       } else {
         steps.push({
-          title: `Check APN Settings via Official ${providerName} Guidance`,
-          whatToCheck: `Inspect Access Point Name (APN) settings if editable on your device. Because ${providerName}'s manual APN is not verified in our directory (or uses automatic carrier defaults), verify any required APN value in your welcome email or official support portal.`,
+          title: `Keep Automatic Carrier APN / Verify in ${providerName} Portal`,
+          whatToCheck: `Inspect Access Point Name (APN) settings if editable on your device. Because ${providerName}'s manual APN is unverified / automatically pushed via carrier bundle, keep automatic defaults unless your ${providerName} welcome email specifies an exact string.`,
           devicePath: getDeviceSpecificPath(brand, 'apn'),
-          expectedResult: 'APN matches official carrier documentation or automatic carrier bundle.',
+          expectedResult: 'APN matches automatic carrier bundle or official provider documentation.',
           ifItWorks: 'Data gateway connected and internet is active.',
-          ifItDoesNotWork: 'Keep automatic settings if locked/unverified and continue to the next step.',
-          note: 'Safety Rule: Do not enter unverified APN strings; check official provider instructions.',
+          ifItDoesNotWork: 'Keep automatic settings and continue to the next step.',
+          note: 'Safety Rule: Never enter unverified APN strings from third-party websites.',
         });
       }
     }
@@ -702,22 +756,22 @@ export function generateTroubleshootingPlan(
     }
 
     steps.push({
-      title: 'Check Provider Data Balance & Network Availability',
+      title: 'Check Provider Data Balance & Status Page (Outage Not Confirmed)',
       whatToCheck:
         answers.carrier_activation_status === 'active'
-          ? `Log in to your ${providerName} app or customer portal to confirm your data package still has remaining high-speed allowance and has not expired, and check for any live service outage.`
-          : `Log in to your ${providerName} app or customer portal to confirm your service is active, has remaining high-speed balance, and has not expired.`,
-      expectedResult: 'Account shows active remaining data balance and valid plan dates.',
+          ? `Signal bars only confirm tower reception — not active internet routing or plan allowance. Log in to your ${providerName} app or customer portal over Wi-Fi to confirm remaining high-speed balance and check the official status page (outages cannot be confirmed offline).`
+          : `Signal bars only confirm tower reception — not active internet routing or plan allowance. Log in to your ${providerName} app or customer portal over Wi-Fi to confirm active service status, remaining high-speed balance, and official status notices.`,
+      expectedResult: 'Account shows active remaining data balance, valid plan dates, and no reported local outage.',
       ifItWorks: 'If data plan was exhausted, top up data to resume internet access.',
       ifItDoesNotWork: `Escalate to ${providerName} support for a data gateway / provisioning refresh.`,
     });
 
     return {
       troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
-      whenToEscalate: `Escalate to ${providerName} support if Mobile Data, Active Data Line, Data Roaming, and APN settings are verified correct, signal bars are strong, but data packets fail to route.`,
+      whenToEscalate: `Escalate to ${providerName} support if Mobile Data, Active Data Line, Data Roaming (if required), and official APN settings are checked, signal bars are visible, yet data packets fail to route.`,
       escalationMessage: hasVerifiedApn
-        ? `My eSIM is active with strong signal bars, Mobile Data and Roaming are configured properly, and the APN is set to "${defaultApn}", but no data/internet traffic is passing through. Please check the data balance and packet gateway routing on my line.`
-        : `My eSIM is active with strong signal bars and Mobile Data and Roaming settings are verified, but no data/internet traffic is passing through. Please verify the required APN settings, data balance, and packet gateway routing for my line.`,
+        ? `My eSIM shows signal bars, Mobile Data and Roaming settings match my location, and the APN is set to "${defaultApn}", but no data/internet traffic is routing. Please check my data balance, service provisioning, and packet gateway routing.`
+        : `My eSIM shows signal bars and Mobile Data and Roaming settings match my location, but no data/internet traffic is routing. Please verify my plan balance, automatic/official APN settings, and packet gateway routing.`,
     };
   }
 

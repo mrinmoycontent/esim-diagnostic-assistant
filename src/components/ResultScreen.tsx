@@ -60,6 +60,18 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     'Global';
   const hasVerifiedApn =
     providerMeta.apnStatus === 'verified' && Boolean(providerMeta.defaultApn);
+  const hasPartiallyVerifiedApn =
+    providerMeta.apnStatus === 'partially_verified' &&
+    Boolean(providerMeta.defaultApn);
+  const isTravelProvider =
+    providerMeta.regionCategory === 'travel' ||
+    providerMeta.providerType === 'travel_esim';
+  const isAbroadSession =
+    session.location === 'international' ||
+    session.answers?.is_traveling_abroad === 'international' ||
+    session.answers?.is_traveling_abroad === 'traveling';
+  const isManualProvider =
+    providerMeta.id === 'other' || providerMeta.id === 'unknown';
   const issueMeta =
     ESIM_ISSUES.find((i) => i.id === session.problem) || ESIM_ISSUES[0];
 
@@ -336,25 +348,49 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             </strong>
           </div>
 
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+          <div
+            className="p-3 bg-slate-50 rounded-xl border border-slate-100"
+            title={providerMeta.apnNote || undefined}
+          >
             <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
-              APN ({hasVerifiedApn ? 'Verified' : 'Unverified'})
+              APN (
+              {hasVerifiedApn
+                ? 'Verified'
+                : hasPartiallyVerifiedApn
+                ? 'Partially Verified'
+                : providerMeta.apnStatus === 'automatic'
+                ? 'Automatic'
+                : 'Unverified'}
+              )
             </span>
             <strong className="text-slate-900 block font-semibold truncate font-mono">
               {hasVerifiedApn
                 ? providerMeta.defaultApn
+                : hasPartiallyVerifiedApn
+                ? `${providerMeta.defaultApn} (Varies)`
                 : providerMeta.apnStatus === 'automatic'
-                ? 'Automatic (Verify)'
-                : 'Unverified — Check email'}
+                ? 'Automatic (Carrier)'
+                : 'Auto / Check official docs'}
             </strong>
           </div>
 
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+          <div
+            className="p-3 bg-slate-50 rounded-xl border border-slate-100"
+            title={providerMeta.roamingProfile?.nationalRoamingNote || undefined}
+          >
             <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
               Data Roaming Req.
             </span>
             <strong className="text-slate-900 block font-semibold">
-              {providerMeta.requiresDataRoaming ? 'YES (When Abroad)' : 'No (Domestic)'}
+              {isTravelProvider
+                ? 'YES (Travel eSIM)'
+                : isManualProvider
+                ? isAbroadSession
+                  ? 'YES (When Abroad)'
+                  : 'No at Home / Yes Abroad'
+                : isAbroadSession
+                ? 'YES (Abroad + Pass)'
+                : 'No (Domestic)'}
             </strong>
           </div>
 
