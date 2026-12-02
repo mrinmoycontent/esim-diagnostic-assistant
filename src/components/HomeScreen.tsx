@@ -103,10 +103,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <ShieldCheck className="w-6 h-6" />
           </div>
           <h2 className="text-base font-bold text-slate-900 mb-2">
-            No personal information required
+            Private, in-memory diagnostics
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Zero tracking, no logins, and no account details or phone numbers collected. Safe, private, and offline.
+            Zero tracking, no logins, and no personal details or diagnostic answers saved to browser storage—everything resets on refresh or restart. (Only optional Travel Mode checklists save progress locally on your device.)
           </p>
         </div>
       </div>

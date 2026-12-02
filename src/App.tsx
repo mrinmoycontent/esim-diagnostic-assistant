@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Navbar } from './components/Navbar';
 import { ProgressBar } from './components/ProgressBar';
 import { HomeScreen } from './components/HomeScreen';
@@ -26,19 +26,66 @@ import {
 import { DIAGNOSTIC_QUESTIONS } from './data/questionsData';
 import { evaluateDiagnosis } from './data/diagnosticRules';
 
-const INITIAL_EMPTY_SESSION: DiagnosticSession = {
-  device: {
-    brand: null,
-    model: null,
-  },
-  provider: {
-    providerId: null,
-    customName: '',
-  },
-  problem: null,
-  location: 'unknown',
-  answers: {},
-};
+export function createEmptyDiagnosticSession(): DiagnosticSession {
+  return {
+    device: {
+      brand: null,
+      model: null,
+    },
+    provider: {
+      providerId: null,
+      customName: '',
+    },
+    problem: null,
+    location: 'unknown',
+    answers: {},
+  };
+}
+
+const TRAVEL_MODE_STORAGE_PREFIX = 'esim_travel_mode_';
+const LEGACY_DIAGNOSTIC_KEY_PATTERNS = [
+  'esim_diagnostic',
+  'esim-diagnostic',
+  'diagnostic_session',
+  'diagnostic_answers',
+  'diagnostic_report',
+  'esim_session',
+  'esim_answers',
+  'esim_report',
+];
+
+export function clearLegacyDiagnosticStorage(): void {
+  if (typeof window === 'undefined') return;
+  const stores: Storage[] = [];
+  try {
+    if (window.localStorage) stores.push(window.localStorage);
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
+  try {
+    if (window.sessionStorage) stores.push(window.sessionStorage);
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
+
+  for (const store of stores) {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (!key) continue;
+        if (key.startsWith(TRAVEL_MODE_STORAGE_PREFIX)) continue;
+        const lower = key.toLowerCase();
+        if (LEGACY_DIAGNOSTIC_KEY_PATTERNS.some((p) => lower.includes(p))) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((key) => store.removeItem(key));
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+}
 
 function formatReportTimestamp(date: Date): string {
   return date.toLocaleDateString('en-US', {
@@ -52,7 +99,9 @@ function formatReportTimestamp(date: Date): string {
 
 export default function App() {
   const [currentStep, setCurrentStep] = useState<AppStep>('home');
-  const [session, setSession] = useState<DiagnosticSession>(INITIAL_EMPTY_SESSION);
+  const [session, setSession] = useState<DiagnosticSession>(() =>
+    createEmptyDiagnosticSession()
+  );
   const [evaluatedSnapshot, setEvaluatedSnapshot] = useState<DiagnosticSession | null>(null);
   const [questionIndex, setQuestionIndex] = useState<number>(0);
   const [evaluation, setEvaluation] = useState<DiagnosticEvaluation | null>(null);
@@ -60,6 +109,46 @@ export default function App() {
   const [isClarificationOpen, setIsClarificationOpen] = useState<boolean>(false);
 
   const [reportTimestamp, setReportTimestamp] = useState<string>('');
+
+  const clearDiagnosticSessionState = useCallback(
+    (nextStep: AppStep = 'home') => {
+      setCurrentStep(nextStep);
+      setSession(createEmptyDiagnosticSession());
+      setEvaluatedSnapshot(null);
+      setQuestionIndex(0);
+      setEvaluation(null);
+      setValidationError(null);
+      setIsClarificationOpen(false);
+      setReportTimestamp('');
+    },
+    []
+  );
+
+  // Remove any legacy saved diagnostic-answer keys on startup while preserving Travel Mode storage.
+  // Also clear in-memory diagnostic answers/report state on page unload or bfcache restore.
+  useEffect(() => {
+    clearLegacyDiagnosticStorage();
+
+    const handleBeforeUnload = () => {
+      setSession(createEmptyDiagnosticSession());
+      setEvaluatedSnapshot(null);
+      setEvaluation(null);
+      setReportTimestamp('');
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        clearDiagnosticSessionState('home');
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, [clearDiagnosticSessionState]);
 
   // Dynamically determine questions applicable to chosen problem/issue
   const activeQuestions = useMemo(() => {
@@ -81,19 +170,7 @@ export default function App() {
 
   // Handle start from home - always start with a clean session
   const handleStart = () => {
-    setSession({
-      device: { brand: null, model: null },
-      provider: { providerId: null, customName: '' },
-      problem: null,
-      location: 'unknown',
-      answers: {},
-    });
-    setEvaluatedSnapshot(null);
-    setEvaluation(null);
-    setQuestionIndex(0);
-    setValidationError(null);
-    setIsClarificationOpen(false);
-    setCurrentStep('brand');
+    clearDiagnosticSessionState('brand');
   };
 
   // Open Travel eSIM Mode dashboard
@@ -120,6 +197,7 @@ export default function App() {
     });
     setEvaluatedSnapshot(null);
     setEvaluation(null);
+    setReportTimestamp('');
     setQuestionIndex(0);
     setValidationError(null);
     setIsClarificationOpen(false);
@@ -139,6 +217,7 @@ export default function App() {
     }));
     setEvaluatedSnapshot(null);
     setEvaluation(null);
+    setReportTimestamp('');
     setIsClarificationOpen(false);
     setCurrentStep('provider');
   };
@@ -160,6 +239,7 @@ export default function App() {
     }));
     setEvaluatedSnapshot(null);
     setEvaluation(null);
+    setReportTimestamp('');
     setIsClarificationOpen(false);
     setCurrentStep('issue');
   };
@@ -176,6 +256,7 @@ export default function App() {
     setValidationError(null);
     setEvaluation(null);
     setEvaluatedSnapshot(null);
+    setReportTimestamp('');
     setIsClarificationOpen(false);
     setCurrentStep('questions');
   };
@@ -317,25 +398,13 @@ export default function App() {
     }
   };
 
-  // Complete reset of all state
+  // Complete reset of all diagnostic state & generated report state
   const handleReset = () => {
-    setCurrentStep('home');
-    setSession(INITIAL_EMPTY_SESSION);
-    setEvaluatedSnapshot(null);
-    setQuestionIndex(0);
-    setEvaluation(null);
-    setValidationError(null);
-    setIsClarificationOpen(false);
+    clearDiagnosticSessionState('home');
   };
 
   const handleTryAgain = () => {
-    setCurrentStep('brand');
-    setSession(INITIAL_EMPTY_SESSION);
-    setEvaluatedSnapshot(null);
-    setQuestionIndex(0);
-    setEvaluation(null);
-    setValidationError(null);
-    setIsClarificationOpen(false);
+    clearDiagnosticSessionState('brand');
   };
 
   const handleEditAnswers = () => {
@@ -577,7 +646,7 @@ export default function App() {
 
         {currentStep === 'result' && evaluation && (
           <ResultScreen
-            session={session}
+            session={evaluatedSnapshot || session}
             evaluation={evaluation}
             onTryAgain={handleTryAgain}
             onEditAnswers={handleEditAnswers}
@@ -590,7 +659,7 @@ export default function App() {
 
         {currentStep === 'report' && evaluation && (
           <ReportView
-            session={session}
+            session={evaluatedSnapshot || session}
             snapshotSession={evaluatedSnapshot}
             evaluation={evaluation}
             questions={activeQuestions}
