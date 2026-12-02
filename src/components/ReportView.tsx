@@ -9,16 +9,22 @@ import {
   CheckCircle2,
   MapPin,
   MessageSquare,
-  ShieldAlert,
+  AlertTriangle,
+  AlertOctagon,
+  Info,
+  HelpCircle,
 } from 'lucide-react';
 import {
   DiagnosticEvaluation,
   DiagnosticQuestion,
   DiagnosticSession,
+  WarningSeverity,
 } from '../types';
 import { DEVICE_BRANDS } from '../data/deviceData';
 import { getProviderById } from '../data/providerData';
 import { ESIM_ISSUES } from '../data/issuesData';
+import { DiagnosticFlowDiagram } from './DiagnosticFlowDiagram';
+import { DiagnosticWarningPanel } from './DiagnosticWarningPanel';
 
 interface ReportViewProps {
   session: DiagnosticSession;
@@ -27,8 +33,7 @@ interface ReportViewProps {
   questions: DiagnosticQuestion[];
   onBackToResult: () => void;
   onRestartDiagnosis: () => void;
-  reportRefId: string;
-  reportTimestamp: string;
+  reportTimestamp?: string;
 }
 
 export const ReportView: React.FC<ReportViewProps> = ({
@@ -38,7 +43,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
   questions,
   onBackToResult,
   onRestartDiagnosis,
-  reportRefId,
   reportTimestamp,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -123,6 +127,77 @@ export const ReportView: React.FC<ReportViewProps> = ({
           copyableLabel: s.copyableLabel,
         }));
 
+  const generatedTimestamp = useMemo(() => {
+    if (reportTimestamp && reportTimestamp.trim()) return reportTimestamp;
+    return new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }, [reportTimestamp]);
+
+  const shouldShowDoNotDeleteWarning =
+    session.answers?.esim_installed === 'yes' ||
+    evaluation.id === 'qr_profile_already_installed_check_activation' ||
+    evaluation.id === 'qr_profile_listed_identity_unconfirmed' ||
+    evaluation.id === 'carrier_activation_pending' ||
+    evaluation.id === 'qr_activation_pending' ||
+    (session.answers?.esim_installed !== 'no' &&
+      (session.problem === 'wont_activate' ||
+        session.problem === 'installed_no_signal' ||
+        session.problem === 'signal_no_internet' ||
+        session.problem === 'slow_internet' ||
+        session.problem === 'qr_code_error'));
+
+  const sortedContextualWarnings = useMemo(() => {
+    const items = evaluation.contextualWarnings || [];
+    const seen = new Set<string>();
+    const deduped = items.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+    const order: Record<WarningSeverity, number> = {
+      critical: 0,
+      caution: 1,
+      info: 2,
+    };
+    return [...deduped].sort((a, b) => order[a.severity] - order[b.severity]);
+  }, [evaluation.contextualWarnings]);
+
+  const confirmedFacts = evaluation.confirmedFacts || [];
+  const possibleCauses = evaluation.possibleCauses || [];
+
+  const getSeverityBadgeMeta = (severity?: WarningSeverity) => {
+    switch (severity) {
+      case 'critical':
+        return {
+          classes: 'bg-rose-100 text-rose-800 border-rose-200',
+          label: 'Critical Priority',
+          Icon: AlertOctagon,
+        };
+      case 'caution':
+        return {
+          classes: 'bg-amber-100 text-amber-800 border-amber-200',
+          label: 'Caution Required',
+          Icon: AlertTriangle,
+        };
+      case 'info':
+      default:
+        return {
+          classes: 'bg-blue-100 text-blue-800 border-blue-200',
+          label: 'Informational',
+          Icon: Info,
+        };
+    }
+  };
+
+  const severityMeta = evaluation.severity
+    ? getSeverityBadgeMeta(evaluation.severity)
+    : null;
+
   const getLocationLabel = () => {
     if (session.location === 'home_country' || session.answers.is_traveling_abroad === 'home_country' || session.answers.is_traveling_abroad === 'domestic') {
       return 'Domestic / Home country';
@@ -136,7 +211,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
   const generatePlainTextReport = () => {
     let text = `========================================\n`;
     text += `eSIM DIAGNOSTIC ASSISTANT - AUDIT REPORT\n`;
-    text += `Ref: ${reportRefId} | Generated: ${reportTimestamp}\n`;
+    text += `Generated: ${generatedTimestamp}\n`;
     text += `========================================\n\n`;
 
     text += `[DEVICE & SERVICE INFORMATION]\n`;
@@ -148,6 +223,17 @@ export const ReportView: React.FC<ReportViewProps> = ({
     text += `• Default APN: ${providerMeta.defaultApn || 'Automatic'}\n`;
     text += `• Location Context: ${getLocationLabel()}\n`;
     text += `• Reported Symptom: ${issueMeta.title}\n\n`;
+
+    if (shouldShowDoNotDeleteWarning || sortedContextualWarnings.length > 0) {
+      text += `[WARNINGS & SAFETY ALERTS]\n`;
+      if (shouldShowDoNotDeleteWarning) {
+        text += `• [CRITICAL] DO NOT DELETE YOUR eSIM PROFILE: Keep your ${providerDisplayName} eSIM profile installed in device settings unless support explicitly instructs removal after checking their reinstallation policy.\n`;
+      }
+      sortedContextualWarnings.forEach((w) => {
+        text += `• [${w.severity.toUpperCase()}] ${w.title}: ${w.message}${w.detail ? ` (${w.detail})` : ''}\n`;
+      });
+      text += `\n`;
+    }
 
     text += `[DIAGNOSTIC QUESTION AUDIT TRAIL]\n`;
     questions.forEach((q, idx) => {
@@ -161,6 +247,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
     text += `• Cause: ${evaluation.title}\n`;
     text += `• Category: ${evaluation.category}\n`;
     text += `• Evidence Strength: ${evaluation.evidenceStrength || 'High'}\n`;
+    if (evaluation.severity) {
+      text += `• Severity: ${evaluation.severity.toUpperCase()}\n`;
+    }
     text += `• Summary: ${evaluation.summaryReason}\n\n`;
 
     text += `[WHY]\n`;
@@ -169,7 +258,23 @@ export const ReportView: React.FC<ReportViewProps> = ({
     });
     text += `\n`;
 
-    text += `[TROUBLESHOOTING ACTION PLAN]\n`;
+    if (confirmedFacts.length > 0) {
+      text += `[CONFIRMED FACTS]\n`;
+      confirmedFacts.forEach((fact) => {
+        text += `• ${fact}\n`;
+      });
+      text += `\n`;
+    }
+
+    if (possibleCauses.length > 0) {
+      text += `[POSSIBLE CAUSES (NEEDS VERIFICATION)]\n`;
+      possibleCauses.forEach((cause) => {
+        text += `• ${cause}\n`;
+      });
+      text += `\n`;
+    }
+
+    text += `[RECOMMENDED TROUBLESHOOTING STEPS]\n`;
     planSteps.forEach((s) => {
       text += `Step ${s.stepNumber}: ${s.title}\n`;
       text += `  1. What to check: ${s.whatToCheck}\n`;
@@ -184,14 +289,15 @@ export const ReportView: React.FC<ReportViewProps> = ({
       text += `  5. If it does not work: ${s.ifItDoesNotWork}\n\n`;
     });
 
-    if (evaluation.whenToEscalate) {
-      text += `[WHEN TO ESCALATE]\n`;
-      text += `${evaluation.whenToEscalate}\n\n`;
-    }
-
-    if (evaluation.escalationMessage) {
-      text += `[CUSTOMER/PROVIDER MESSAGE]\n`;
-      text += `"${evaluation.escalationMessage}"\n\n`;
+    if (evaluation.whenToEscalate || evaluation.escalationMessage) {
+      text += `[PROVIDER ESCALATION GUIDANCE]\n`;
+      if (evaluation.whenToEscalate) {
+        text += `When to Escalate: ${evaluation.whenToEscalate}\n`;
+      }
+      if (evaluation.escalationMessage) {
+        text += `Customer/Provider Message: "${evaluation.escalationMessage}"\n`;
+      }
+      text += `\n`;
     }
 
     if (evaluation.providerSpecificNote) {
@@ -287,15 +393,17 @@ export const ReportView: React.FC<ReportViewProps> = ({
           </div>
 
           <div className="text-left sm:text-right text-xs">
-            <span className="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded block sm:inline-block mb-1">
-              REF: {reportRefId}
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+              Report Generated
             </span>
-            <p className="text-slate-400">{reportTimestamp}</p>
+            <p className="font-mono font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded inline-block">
+              {generatedTimestamp}
+            </p>
           </div>
         </div>
 
         {/* Device, Location & Provider Summary Matrix */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 mb-8 text-xs">
+        <div className="print-avoid-break grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 mb-8 text-xs">
           <div>
             <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
               Device Model
@@ -338,46 +446,170 @@ export const ReportView: React.FC<ReportViewProps> = ({
             <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
               Diagnosis Result
             </span>
-            <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
-              <CheckCircle2 className="w-3 h-3" />
-              {evaluation.evidenceStrength || 'High'} Evidence
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                <CheckCircle2 className="w-3 h-3" />
+                {evaluation.evidenceStrength || 'High'} Evidence
+              </span>
+              {severityMeta && (
+                <span
+                  className={`inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-full border ${severityMeta.classes}`}
+                >
+                  <severityMeta.Icon className="w-3 h-3" />
+                  {severityMeta.label}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Section: Most Likely Cause & Why */}
-        <div className="mb-8 pb-6 border-b border-slate-200">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold uppercase tracking-wider">
-              {evaluation.category}
-            </span>
-            <span className="text-xs text-slate-500 font-semibold">• Most Likely Cause</span>
+        {/* Section: Contextual Warning Panels & Critical eSIM Safety */}
+        {(shouldShowDoNotDeleteWarning ||
+          sortedContextualWarnings.length > 0 ||
+          evaluation.severity === 'critical') && (
+          <div className="mb-8 pb-6 border-b border-slate-200 space-y-2.5">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-3">
+              Warnings &amp; Safety Alerts
+            </h2>
+
+            {shouldShowDoNotDeleteWarning && (
+              <DiagnosticWarningPanel
+                severity="critical"
+                title="DO NOT DELETE YOUR eSIM PROFILE"
+                message={`Keep your ${providerDisplayName} eSIM profile installed in device settings. Deleting an eSIM often permanently invalidates single-use QR codes and can interrupt activation or carrier troubleshooting.`}
+                detail={`Only remove or reinstall an eSIM if ${providerDisplayName} support explicitly instructs you to and you have verified their reinstallation/reissue policy.`}
+                compact
+              />
+            )}
+
+            {sortedContextualWarnings.map((warning) => (
+              <DiagnosticWarningPanel
+                key={warning.id}
+                severity={warning.severity}
+                title={
+                  warning.stepNumber
+                    ? `${warning.title} (See Step ${warning.stepNumber})`
+                    : warning.title
+                }
+                message={warning.message}
+                detail={warning.detail}
+                compact
+              />
+            ))}
+
+            {sortedContextualWarnings.length === 0 &&
+              !shouldShowDoNotDeleteWarning &&
+              evaluation.severity === 'critical' && (
+                <DiagnosticWarningPanel
+                  severity={evaluation.severity}
+                  title={evaluation.title}
+                  message={evaluation.summaryReason}
+                  compact
+                />
+              )}
+          </div>
+        )}
+
+        {/* Section: Most Likely Cause & Diagnosis Evidence */}
+        <div className="mb-8 pb-6 border-b border-slate-200 space-y-4">
+          <div className="print-avoid-break">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="px-2.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold uppercase tracking-wider">
+                {evaluation.category}
+              </span>
+              <span className="text-xs text-slate-500 font-semibold">• Most Likely Cause</span>
+            </div>
+
+            <h2 className="text-xl font-bold text-slate-950 mb-2">
+              {evaluation.title}
+            </h2>
+
+            <p className="text-sm text-slate-700 leading-relaxed mb-4">
+              {evaluation.summaryReason}
+            </p>
+
+            <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-2">
+                Why Identified:
+              </span>
+              <ul className="space-y-1.5">
+                {evaluation.whyIdentified.map((why, idx) => (
+                  <li
+                    key={idx}
+                    className="text-xs text-slate-600 flex items-start gap-2"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0 mt-1.5" />
+                    <span>{why}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
 
-          <h2 className="text-xl font-bold text-slate-950 mb-2">
-            {evaluation.title}
-          </h2>
+          {/* Separate Confirmed Facts & Possible Causes (Needs Verification) */}
+          {(confirmedFacts.length > 0 || possibleCauses.length > 0) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {confirmedFacts.length > 0 && (
+                <div className="print-avoid-break bg-emerald-50/50 rounded-xl p-4 border border-emerald-200">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <h3 className="text-xs font-bold text-emerald-950 uppercase tracking-wider">
+                      Confirmed Facts
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-emerald-900 mb-2">
+                    Reported directly by you. Unchecked items are never treated as confirmed.
+                  </p>
+                  <ul className="space-y-1.5">
+                    {confirmedFacts.map((fact, idx) => (
+                      <li
+                        key={idx}
+                        className="text-xs text-slate-800 flex items-start gap-2"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0 mt-1.5" />
+                        <span>{fact}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-          <p className="text-sm text-slate-700 leading-relaxed mb-4">
-            {evaluation.summaryReason}
-          </p>
+              {possibleCauses.length > 0 && (
+                <div className="print-avoid-break bg-amber-50/50 rounded-xl p-4 border border-amber-200">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <HelpCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                    <h3 className="text-xs font-bold text-amber-950 uppercase tracking-wider">
+                      Possible Causes (Needs Verification)
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-amber-900 mb-2">
+                    Unconfirmed explanations requiring verification steps below — not confirmed diagnoses.
+                  </p>
+                  <ul className="space-y-1.5">
+                    {possibleCauses.map((cause, idx) => (
+                      <li
+                        key={idx}
+                        className="text-xs text-slate-800 flex items-start gap-2"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0 mt-1.5" />
+                        <span>{cause}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
-          <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
-            <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-2">
-              Why Identified:
-            </span>
-            <ul className="space-y-1.5">
-              {evaluation.whyIdentified.map((why, idx) => (
-                <li
-                  key={idx}
-                  className="text-xs text-slate-600 flex items-start gap-2"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0 mt-1.5" />
-                  <span>{why}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {/* Section: Tailored Visual Diagnostic Flow Diagram (Single Relevant Flow) */}
+        <div className="mb-8 pb-6 border-b border-slate-200 print-avoid-break">
+          <DiagnosticFlowDiagram
+            key={evaluation.diagramType || evaluation.id}
+            session={session}
+            evaluation={evaluation}
+            printMode
+          />
         </div>
 
         {/* Section: Diagnostic Question Audit Trail */}
@@ -414,16 +646,16 @@ export const ReportView: React.FC<ReportViewProps> = ({
           </div>
         </div>
 
-        {/* Section: Troubleshooting Action Plan */}
+        {/* Section: Recommended Troubleshooting Steps */}
         <div className="mb-8 pb-6 border-b border-slate-200">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-4">
-            Troubleshooting Action Plan
+            Recommended Troubleshooting Steps
           </h2>
           <div className="space-y-3.5">
             {planSteps.map((step) => (
               <div
                 key={step.stepNumber}
-                className="p-4 rounded-xl border border-slate-200 text-xs space-y-2"
+                className="print-avoid-break p-4 rounded-xl border border-slate-200 text-xs space-y-2"
               >
                 <div className="flex items-center gap-2 font-bold text-slate-900">
                   <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">
@@ -467,11 +699,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
           </div>
         </div>
 
-        {/* Section: When to Escalate & Provider Message */}
+        {/* Section: Provider Escalation Guidance */}
         {(evaluation.whenToEscalate || evaluation.escalationMessage) && (
-          <div className="mb-8 pb-6 border-b border-slate-200">
+          <div className="print-avoid-break mb-8 pb-6 border-b border-slate-200">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-3">
-              Escalation & Support Details
+              Provider Escalation Guidance
             </h2>
 
             {evaluation.whenToEscalate && (
@@ -516,7 +748,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           <span>
             Generated by eSIM Diagnostic Assistant • Local Rule Evaluation System
           </span>
-          <span className="font-mono">{reportRefId}</span>
+          <span className="font-mono">Generated: {generatedTimestamp}</span>
         </div>
       </div>
     </div>

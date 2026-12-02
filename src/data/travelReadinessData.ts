@@ -264,7 +264,8 @@ export function evaluateReadiness(
   const checkAWarnings: ReadinessWarning[] = [];
   let checkAStatus: ReadinessStatus = 'not_checked';
 
-  const variantLower = state.regionalVariant.toLowerCase();
+  const variantTrimmed = state.regionalVariant.trim();
+  const variantLower = variantTrimmed.toLowerCase();
   const isKnownNoEsimVariant =
     variantLower.includes('a3104') ||
     variantLower.includes('a2892') ||
@@ -273,9 +274,13 @@ export function evaluateReadiness(
     variantLower.includes('a2645') ||
     variantLower.includes('dual physical sim');
 
+  const selectedRegionMeta = PURCHASE_REGION_OPTIONS.find(
+    (r) => r.id === state.purchaseRegion
+  );
+  const isCarrierRoamingOnly = trip.connectionMethod === 'carrier_roaming';
   const hardwareConfirmedMissing =
     state.eidCheck === 'not_visible' || state.addEsimCheck === 'missing';
-  const carrierLocked = state.carrierLockCheck === 'locked';
+  const carrierLocked = !isCarrierRoamingOnly && state.carrierLockCheck === 'locked';
 
   if (carrierLocked) {
     checkAStatus = 'incompatible';
@@ -283,29 +288,36 @@ export function evaluateReadiness(
       id: 'warn-carrier-locked',
       severity: 'critical',
       title: 'Device is carrier-locked',
-      message: `A carrier-locked ${modelName} cannot activate a separate travel eSIM from ${providerRef}.`,
+      message: `A carrier-locked ${modelName}${variantTrimmed ? ` (${variantTrimmed})` : ''} cannot activate a separate travel eSIM from ${providerRef}.`,
       detail: `Contact your carrier in ${homeCountry} to request an official unlock before purchasing or attempting to install a travel eSIM, or review your existing carrier’s international roaming option instead.`,
     });
   } else if (
     hardwareConfirmedMissing ||
-    (isIos && state.purchaseRegion === 'CN' && isKnownNoEsimVariant)
+    (isKnownNoEsimVariant &&
+      (state.purchaseRegion === 'CN' ||
+        state.purchaseRegion === 'HK_MO' ||
+        variantLower.includes('a3104') ||
+        variantLower.includes('a2892') ||
+        variantLower.includes('a2896') ||
+        variantLower.includes('a2635') ||
+        variantLower.includes('a2645')))
   ) {
     checkAStatus = 'incompatible';
+    const regionLabel = selectedRegionMeta?.label || 'the selected purchase region';
     checkAWarnings.push({
       id: 'warn-no-esim-hardware',
       severity: 'critical',
-      title: 'Confirmed eSIM hardware incompatibility on this variant',
-      message:
-        isIos && state.purchaseRegion === 'CN'
-          ? `Your selected ${modelName} Mainland China variant / device check indicates dual physical SIM hardware without eSIM support (no EID or Add eSIM option). A travel eSIM cannot be installed on this handset.`
-          : `Based on your manual check (${state.eidCheck === 'not_visible' ? 'no EID displayed on *#06#' : 'no Add eSIM option available'}), this specific ${modelName} variant does not support travel eSIM installation.`,
+      title: `Confirmed eSIM hardware incompatibility${variantTrimmed ? `: ${variantTrimmed}` : ''}`,
+      message: isKnownNoEsimVariant
+        ? `Confirmed model-specific incompatibility for ${modelName} (${variantTrimmed}${selectedRegionMeta ? `, ${regionLabel}` : ''}): this specific regional hardware variant uses dual physical nano-SIM trays without eSIM hardware (no EID or Add eSIM option).`
+        : `Based on your manual device check (${state.eidCheck === 'not_visible' ? 'no EID displayed on *#06#' : 'no Add eSIM option available'}), this specific ${modelName}${variantTrimmed ? ` (${variantTrimmed})` : ''} variant does not support travel eSIM installation.`,
       detail:
-        'Consider a local physical SIM at your destination, a portable Wi-Fi hotspot, or checking your home carrier’s international roaming plan.',
+        'This finding applies to this specific hardware variant—not all phones of this brand or region. Consider a local physical SIM at your destination, a portable Wi-Fi hotspot, or checking your home carrier’s international roaming plan.',
     });
   } else {
     const anyASelected =
       Boolean(state.purchaseRegion) ||
-      Boolean(state.regionalVariant.trim()) ||
+      Boolean(variantTrimmed) ||
       state.eidCheck !== 'not_checked' ||
       state.addEsimCheck !== 'not_checked' ||
       state.carrierLockCheck !== 'not_checked';
@@ -314,7 +326,7 @@ export function evaluateReadiness(
       Boolean(state.purchaseRegion) &&
       state.eidCheck === 'visible' &&
       state.addEsimCheck === 'available' &&
-      state.carrierLockCheck === 'unlocked';
+      (isCarrierRoamingOnly || state.carrierLockCheck === 'unlocked');
 
     if (allAVerified) {
       checkAStatus = 'verified';
@@ -324,40 +336,52 @@ export function evaluateReadiness(
       checkAStatus = 'not_checked';
     }
 
-    if (state.purchaseRegion === 'CN' || state.purchaseRegion === 'HK_MO') {
+    if (checkAStatus !== 'verified') {
+      const regionHardwareNote = selectedRegionMeta
+        ? isIos
+          ? selectedRegionMeta.iosHardwareNote
+          : selectedRegionMeta.androidHardwareNote
+        : undefined;
+
       checkAWarnings.push({
-        id: 'warn-region-cn-hk',
+        id: 'warn-regional-unconfirmed',
         severity: 'caution',
-        title: `Regional hardware check required (${state.purchaseRegion === 'CN' ? 'Mainland China' : 'Hong Kong / Macau'})`,
-        message: isIos
-          ? `Many iPhones sold in ${state.purchaseRegion === 'CN' ? 'Mainland China' : 'Hong Kong and Macau'} use dual physical nano-SIM trays without eSIM hardware, though exact support depends on the specific model number (A-number).`
-          : `Several Android sub-models sold in ${state.purchaseRegion === 'CN' ? 'Mainland China' : 'Hong Kong and Macau'} omit eSIM hardware or disable it in regional firmware.`,
-        detail: `Do not rely on the brand or country alone—verify your exact model identifier at ${paths.modelCheck}, dial *#06# to check for a 32-digit EID, and confirm "Add eSIM" appears in ${paths.esimMenu}.`,
+        title: selectedRegionMeta
+          ? `Verify exact ${modelName} model for ${selectedRegionMeta.label}${variantTrimmed ? ` (${variantTrimmed})` : ''}`
+          : 'Exact regional compatibility not yet confirmed — verify with manufacturer or carrier',
+        message: selectedRegionMeta
+          ? `Compatibility for ${modelName}${variantTrimmed ? ` (${variantTrimmed})` : ''} purchased in ${selectedRegionMeta.label} depends on the exact model number and firmware. Verify the exact model with your manufacturer or carrier, dial *#06# for a 32-digit EID, and confirm "Add eSIM" appears in Settings.`
+          : `Compatibility depends on your device’s country/region of purchase and exact model number. Select your purchase region above and verify your exact ${modelName} model variant with the manufacturer or carrier before buying a travel eSIM.`,
+        detail: regionHardwareNote
+          ? `${regionHardwareNote} Check exact Model Number at ${paths.modelCheck} and verify EID (*#06#) + ${paths.esimMenu}.`
+          : `Check exact Model Number at ${paths.modelCheck}, dial *#06# to confirm a 32-digit EID, and verify "Add eSIM" in ${paths.esimMenu}.`,
       });
     }
 
-    if (state.carrierLockCheck === 'unsure') {
+    if (!isCarrierRoamingOnly && state.carrierLockCheck === 'unsure') {
       checkAWarnings.push({
         id: 'warn-carrier-lock-unsure',
         severity: 'caution',
         title: 'Carrier-lock status still needs confirmation',
-        message: `Confirm whether your ${modelName} is unlocked before buying a travel eSIM.`,
+        message: `Confirm whether your ${modelName} is unlocked before buying a separate travel eSIM.`,
         detail: isIos
           ? `Open ${paths.carrierLockCheck} and verify it says "No SIM restrictions".`
           : `Confirm unlock status via ${paths.carrierLockCheck} or directly with the carrier/retailer in ${homeCountry}.`,
       });
     }
-
-    if (checkAWarnings.length === 0) {
-      checkAWarnings.push({
-        id: 'info-device-manual-check',
-        severity: 'info',
-        title: 'Manual verification required on your handset',
-        message:
-          'A web browser cannot inspect your phone’s internal hardware, EID, or carrier lock. Confirm your exact model variant, EID (*#06#), Add eSIM menu, and unlock status directly on your device.',
-      });
-    }
   }
+
+  // Always include concise BLUE general regional information explaining hardware variation
+  checkAWarnings.push({
+    id: 'info-regional-hardware-variation',
+    severity: 'info',
+    title: 'Why regional hardware variants differ under the same marketing name',
+    message: isIos
+      ? `Phones sharing the same marketing name (such as ${modelName}) are manufactured in different regional model numbers (A-numbers)—for example, US iPhone 14+ models are eSIM-only, many international models include physical SIM + eSIM, and certain Mainland China, Hong Kong, or Macau models use dual physical SIM trays without eSIM.`
+      : `Android phones with the same marketing name (such as ${modelName}) can differ by country of purchase, sub-model suffix, carrier firmware, and Android version. Neither brand nor country guarantees eSIM support across every variant.`,
+    detail:
+      'A web browser cannot inspect internal hardware, EID, or carrier lock. Always verify the exact model identifier on your handset alongside the manufacturer and provider reference links below.',
+  });
 
   // =========================================================================
   // CHECK B: INTERNET READINESS
@@ -450,9 +474,9 @@ export function evaluateReadiness(
     checkCWarnings.push({
       id: 'warn-install-caution',
       severity: 'caution',
-      title: 'Do not delete an installed eSIM or assume QR codes are reusable',
+      title: 'IMPORTANT: DO NOT DELETE YOUR INSTALLED eSIM',
       message:
-        'Most travel eSIM QR codes are single-use. Deleting an installed eSIM profile to "start over" can permanently invalidate it unless your provider issues a replacement.',
+        'QR-code reuse and reinstallation policies vary by provider; some activation codes are single-use. Deleting an installed eSIM profile to "start over" can permanently invalidate it unless your provider issues a replacement.',
     });
   }
 
@@ -554,6 +578,12 @@ export const READINESS_TEST_SCENARIOS: TravelReadinessScenario[] = [
     },
     focusCheck: 'A',
     focusDiagram: 'compatibility',
+    regionalWarning: {
+      severity: 'critical',
+      label: 'Confirmed Incompatible Variant: A3104 (Mainland China)',
+      detail:
+        'Verified dual physical nano-SIM hardware without eSIM support (no EID / Add eSIM). Does not generalize to all Apple models or every phone in the region.',
+    },
     takeaway:
       'Flags Confirmed incompatible based on verified model variant (A3104) and missing EID/Add eSIM—without making a blanket claim about all Apple phones.',
   },
@@ -581,6 +611,12 @@ export const READINESS_TEST_SCENARIOS: TravelReadinessScenario[] = [
     },
     focusCheck: 'A',
     focusDiagram: 'compatibility',
+    regionalWarning: {
+      severity: 'caution',
+      label: 'Regional Model Verification: A3102 (Australia / Global)',
+      detail:
+        'Same marketing name ("iPhone 15 Pro") maps to A2848 (US eSIM-only), A3102 (AU/UK/EU SIM + eSIM), A3101 (JP/CA), or A3104 (CN dual SIM). Confirm exact model & Carrier Lock on-device.',
+    },
     takeaway:
       'Even with EID and Add eSIM visible on an Australian A3102 unit, status remains Needs verification until Carrier Lock ("No SIM restrictions") is verified manually.',
   },
@@ -608,6 +644,12 @@ export const READINESS_TEST_SCENARIOS: TravelReadinessScenario[] = [
     },
     focusCheck: 'A',
     focusDiagram: 'compatibility',
+    regionalWarning: {
+      severity: 'caution',
+      label: 'Verify Sub-Model Variant: Galaxy S23 Ultra (Hong Kong / Macau)',
+      detail:
+        'Android eSIM hardware and menu paths vary by regional sub-model suffix, carrier firmware, and Android version. Confirm *#06# EID and SIM manager > Add eSIM with Samsung/carrier.',
+    },
     takeaway:
       'Highlights Android regional firmware/hardware variation and keeps status at Needs verification until EID (*#06#) and SIM manager > Add eSIM are checked on the actual device.',
   },

@@ -11,14 +11,20 @@ import {
   Info,
   MapPin,
   MessageSquare,
+  AlertTriangle,
+  AlertOctagon,
+  HelpCircle,
 } from 'lucide-react';
 import {
   DiagnosticEvaluation,
   DiagnosticSession,
+  WarningSeverity,
 } from '../types';
 import { DEVICE_BRANDS } from '../data/deviceData';
 import { getProviderById } from '../data/providerData';
 import { ESIM_ISSUES } from '../data/issuesData';
+import { DiagnosticFlowDiagram } from './DiagnosticFlowDiagram';
+import { DiagnosticWarningPanel } from './DiagnosticWarningPanel';
 
 interface ResultScreenProps {
   session: DiagnosticSession;
@@ -88,6 +94,58 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         return 'bg-amber-50 text-amber-800 border-amber-200/80';
     }
   };
+
+  const getSeverityBadge = (severity?: WarningSeverity) => {
+    switch (severity) {
+      case 'critical':
+        return {
+          classes: 'bg-rose-50 text-rose-800 border-rose-200',
+          label: 'Critical Priority',
+          Icon: AlertOctagon,
+        };
+      case 'caution':
+        return {
+          classes: 'bg-amber-50 text-amber-800 border-amber-200',
+          label: 'Caution Required',
+          Icon: AlertTriangle,
+        };
+      case 'info':
+      default:
+        return {
+          classes: 'bg-blue-50 text-blue-800 border-blue-200',
+          label: 'Informational',
+          Icon: Info,
+        };
+    }
+  };
+
+  const severityMeta = evaluation.severity ? getSeverityBadge(evaluation.severity) : null;
+
+  const shouldShowDoNotDeleteWarning =
+    session.answers?.esim_installed === 'yes' ||
+    evaluation.id === 'qr_profile_already_installed_check_activation' ||
+    evaluation.id === 'qr_profile_listed_identity_unconfirmed' ||
+    evaluation.id === 'carrier_activation_pending' ||
+    evaluation.id === 'qr_activation_pending' ||
+    (session.answers?.esim_installed !== 'no' &&
+      (session.problem === 'wont_activate' ||
+        session.problem === 'installed_no_signal' ||
+        session.problem === 'signal_no_internet' ||
+        session.problem === 'slow_internet' ||
+        session.problem === 'qr_code_error'));
+
+  const sortedContextualWarnings = React.useMemo(() => {
+    const items = evaluation.contextualWarnings || [];
+    const order: Record<WarningSeverity, number> = {
+      critical: 0,
+      caution: 1,
+      info: 2,
+    };
+    return [...items].sort((a, b) => order[a.severity] - order[b.severity]);
+  }, [evaluation.contextualWarnings]);
+
+  const confirmedFacts = evaluation.confirmedFacts || [];
+  const possibleCauses = evaluation.possibleCauses || [];
 
   const getLocationLabel = () => {
     if (session.location === 'home_country' || session.answers.is_traveling_abroad === 'home_country' || session.answers.is_traveling_abroad === 'domestic') {
@@ -159,6 +217,14 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{evaluation.evidenceStrength || 'High'} Evidence Diagnosis</span>
               </span>
+              {severityMeta && (
+                <span
+                  className={`text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 ${severityMeta.classes}`}
+                >
+                  <severityMeta.Icon className="w-3.5 h-3.5" />
+                  <span>{severityMeta.label}</span>
+                </span>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight">
@@ -188,6 +254,61 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             ))}
           </ul>
         </div>
+
+        {/* Confirmed Facts vs. Possible Causes (Unverified Factors Kept Separate) */}
+        {(confirmedFacts.length > 0 || possibleCauses.length > 0) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            {confirmedFacts.length > 0 && (
+              <div className="bg-emerald-50/50 rounded-2xl p-4 sm:p-5 border border-emerald-200/80">
+                <div className="flex items-center gap-2 mb-1">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <h3 className="text-xs font-bold text-emerald-900 uppercase tracking-wider">
+                    Confirmed Facts
+                  </h3>
+                </div>
+                <p className="text-[11px] text-emerald-800/90 mb-2.5">
+                  Directly reported in your answers. Unchecked items are never treated as confirmed.
+                </p>
+                <ul className="space-y-1.5">
+                  {confirmedFacts.map((fact, idx) => (
+                    <li
+                      key={idx}
+                      className="text-xs text-slate-800 flex items-start gap-2"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0 mt-1.5" />
+                      <span className="leading-relaxed">{fact}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {possibleCauses.length > 0 && (
+              <div className="bg-amber-50/50 rounded-2xl p-4 sm:p-5 border border-amber-200/80">
+                <div className="flex items-center gap-2 mb-1">
+                  <HelpCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                  <h3 className="text-xs font-bold text-amber-950 uppercase tracking-wider">
+                    Possible Causes (Needs Verification)
+                  </h3>
+                </div>
+                <p className="text-[11px] text-amber-900/90 mb-2.5">
+                  Potential explanations to verify below — not confirmed diagnoses until checked.
+                </p>
+                <ul className="space-y-1.5">
+                  {possibleCauses.map((cause, idx) => (
+                    <li
+                      key={idx}
+                      className="text-xs text-slate-800 flex items-start gap-2"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0 mt-1.5" />
+                      <span className="leading-relaxed">{cause}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Device & Profile Technical Specs Quick Reference */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -241,6 +362,55 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Contextual Diagnostic Warnings & Critical Safety Alerts */}
+      {(shouldShowDoNotDeleteWarning ||
+        sortedContextualWarnings.length > 0 ||
+        evaluation.severity === 'critical') && (
+        <div className="mb-6 space-y-2.5">
+          {shouldShowDoNotDeleteWarning && (
+            <DiagnosticWarningPanel
+              severity="critical"
+              title="DO NOT DELETE YOUR eSIM PROFILE"
+              message={`Keep your ${providerDisplayName} eSIM profile installed in device settings. Deleting an eSIM often permanently invalidates single-use QR codes and can interrupt activation or carrier troubleshooting.`}
+              detail={`Only remove or reinstall an eSIM if ${providerDisplayName} support explicitly instructs you to and you have verified their reinstallation/reissue policy.`}
+            />
+          )}
+
+          {sortedContextualWarnings.map((warning) => (
+            <DiagnosticWarningPanel
+              key={warning.id}
+              severity={warning.severity}
+              title={
+                warning.stepNumber
+                  ? `${warning.title} (See Step ${warning.stepNumber})`
+                  : warning.title
+              }
+              message={warning.message}
+              detail={warning.detail}
+            />
+          ))}
+
+          {sortedContextualWarnings.length === 0 &&
+            !shouldShowDoNotDeleteWarning &&
+            evaluation.severity === 'critical' && (
+              <DiagnosticWarningPanel
+                severity={evaluation.severity}
+                title={evaluation.title}
+                message={evaluation.summaryReason}
+              />
+            )}
+        </div>
+      )}
+
+      {/* Tailored Visual Troubleshooting Flow Diagram (Single Relevant Flow Only) */}
+      <div className="mb-6 w-full min-w-0">
+        <DiagnosticFlowDiagram
+          key={evaluation.diagramType || evaluation.id}
+          session={session}
+          evaluation={evaluation}
+        />
       </div>
 
       {/* Customer Safety Rules Card */}

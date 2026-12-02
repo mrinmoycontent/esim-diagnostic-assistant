@@ -40,6 +40,16 @@ const INITIAL_EMPTY_SESSION: DiagnosticSession = {
   answers: {},
 };
 
+function formatReportTimestamp(date: Date): string {
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function App() {
   const [currentStep, setCurrentStep] = useState<AppStep>('home');
   const [session, setSession] = useState<DiagnosticSession>(INITIAL_EMPTY_SESSION);
@@ -49,7 +59,6 @@ export default function App() {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isClarificationOpen, setIsClarificationOpen] = useState<boolean>(false);
 
-  const [reportRefId, setReportRefId] = useState<string>('ESIM-1001');
   const [reportTimestamp, setReportTimestamp] = useState<string>('');
 
   // Dynamically determine questions applicable to chosen problem/issue
@@ -265,19 +274,8 @@ export default function App() {
     setEvaluatedSnapshot(snapshot);
     setSession(snapshot);
 
-    // Generate unique audit reference and timestamp
-    const randomRef = 'ESIM-' + Math.floor(100000 + Math.random() * 900000);
-    const now = new Date();
-    const formattedDate = now.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    setReportRefId(randomRef);
-    setReportTimestamp(formattedDate);
+    // Record actual report generation date and time
+    setReportTimestamp(formatReportTimestamp(new Date()));
     setIsClarificationOpen(false);
     setCurrentStep('result');
   };
@@ -420,8 +418,7 @@ export default function App() {
     const evalResult = evaluateDiagnosis(test1Session);
     setEvaluation(evalResult);
     setEvaluatedSnapshot(JSON.parse(JSON.stringify(test1Session)));
-    setReportRefId('ESIM-TEST-S23-BOOST');
-    setReportTimestamp('Aug 28, 2026, 07:00 PM');
+    setReportTimestamp(formatReportTimestamp(new Date()));
     setIsClarificationOpen(false);
     setCurrentStep('result');
   };
@@ -457,8 +454,7 @@ export default function App() {
     const evalResult = evaluateDiagnosis(test2Session);
     setEvaluation(evalResult);
     setEvaluatedSnapshot(JSON.parse(JSON.stringify(test2Session)));
-    setReportRefId('ESIM-TEST-IP15-AIRALO');
-    setReportTimestamp('Aug 28, 2026, 07:00 PM');
+    setReportTimestamp(formatReportTimestamp(new Date()));
     setIsClarificationOpen(false);
     setCurrentStep('result');
   };
@@ -585,7 +581,10 @@ export default function App() {
             evaluation={evaluation}
             onTryAgain={handleTryAgain}
             onEditAnswers={handleEditAnswers}
-            onOpenReport={() => setCurrentStep('report')}
+            onOpenReport={() => {
+              setReportTimestamp(formatReportTimestamp(new Date()));
+              setCurrentStep('report');
+            }}
           />
         )}
 
@@ -597,7 +596,6 @@ export default function App() {
             questions={activeQuestions}
             onBackToResult={() => setCurrentStep('result')}
             onRestartDiagnosis={handleReset}
-            reportRefId={reportRefId}
             reportTimestamp={reportTimestamp}
           />
         )}

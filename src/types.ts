@@ -319,6 +319,11 @@ export interface TravelReadinessScenario {
   focusDiagram: 'compatibility' | 'installation' | 'connection';
   takeaway: string;
   recommendedTroubleshootingId?: TravelTroubleshootingId;
+  regionalWarning?: {
+    severity: WarningSeverity;
+    label: string;
+    detail: string;
+  };
 }
 
 export interface TravelGuideStep {
