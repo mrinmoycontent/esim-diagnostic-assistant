@@ -11,6 +11,7 @@
 
 @media print {
   @page {
+    size: A4 portrait;
     margin: 12mm;
   }
   * {
@@ -20,6 +21,7 @@
   html,
   body,
   #root,
+  .app-shell,
   main {
     display: block !important;
     width: 100% !important;
@@ -28,6 +30,7 @@
     min-height: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
+    overflow: visible !important;
     background-color: #ffffff !important;
     color: #0f172a !important;
   }
@@ -56,7 +59,8 @@
     width: 100% !important;
     max-width: 100% !important;
   }
-  .print-container svg {
+  .print-container svg.diagram-rail-svg {
+    width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
     height: auto !important;

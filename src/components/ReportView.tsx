@@ -25,6 +25,7 @@ import { getProviderById } from '../data/providerData';
 import { ESIM_ISSUES } from '../data/issuesData';
 import { DiagnosticFlowDiagram } from './DiagnosticFlowDiagram';
 import { DiagnosticWarningPanel } from './DiagnosticWarningPanel';
+import { ProviderSupportDirectory } from './ProviderSupportDirectory';
 
 interface ReportViewProps {
   session: DiagnosticSession;
@@ -101,6 +102,13 @@ export const ReportView: React.FC<ReportViewProps> = ({
     session.provider.providerId === 'other' && session.provider.customName
       ? session.provider.customName
       : providerMeta.providerName || providerMeta.name;
+  const providerCountryLabel =
+    session.provider.countryName ||
+    providerMeta.countryOrRegion ||
+    providerMeta.countryRegion ||
+    'Global / Travel';
+  const hasVerifiedApn =
+    providerMeta.apnStatus === 'verified' && Boolean(providerMeta.defaultApn);
   const issueMeta =
     ESIM_ISSUES.find((i) => i.id === session.problem) || ESIM_ISSUES[0];
 
@@ -110,7 +118,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
       : `${brandMeta.name} ${model}`
     : brandMeta.name;
 
-  const providerFullDisplayName = `${providerDisplayName} (${providerMeta.countryOrRegion || providerMeta.countryRegion || 'Global / Travel'})`;
+  const providerFullDisplayName = `${providerDisplayName} (${providerCountryLabel})`;
 
   const planSteps =
     evaluation.troubleshootingPlan && evaluation.troubleshootingPlan.length > 0
@@ -221,7 +229,13 @@ export const ReportView: React.FC<ReportViewProps> = ({
     text += `• eSIM Provider: ${providerFullDisplayName}\n`;
     text += `• Host / Core Network: ${providerMeta.hostNetwork || 'Standard Carrier'}\n`;
     text += `• Provider Type: ${providerMeta.providerType}\n`;
-    text += `• Default APN: ${providerMeta.defaultApn || 'Automatic'}\n`;
+    text += `• APN Status: ${
+      hasVerifiedApn
+        ? `${providerMeta.defaultApn} (Verified)`
+        : providerMeta.apnStatus === 'automatic'
+        ? 'Automatic / Unverified (Verify with provider)'
+        : 'Unverified — Check provider welcome email'
+    }\n`;
     text += `• Location Context: ${getLocationLabel()}\n`;
     text += `• Reported Symptom: ${issueMeta.title}\n\n`;
 
@@ -305,8 +319,30 @@ export const ReportView: React.FC<ReportViewProps> = ({
       text += `[PROVIDER SPECIFIC NOTE]\n${evaluation.providerSpecificNote}\n\n`;
     }
 
-    if (providerMeta.supportWebsite) {
+    if (providerMeta.supportDirectory) {
+      const dir = providerMeta.supportDirectory;
+      text += `[CONTACT YOUR NETWORK PROVIDER]\n`;
+      text += `• Provider: ${dir.providerName} (${dir.countryOrRegion})\n`;
+      if (dir.customerCarePhone?.length) {
+        text += `• Customer Care (Domestic): ${dir.customerCarePhone
+          .map((c) => `${c.number}${c.isTollFree ? ' [Toll-Free]' : ''}${c.label ? ` (${c.label})` : ''}`)
+          .join('; ')}\n`;
+      }
+      if (dir.internationalRoamingSupport?.length) {
+        text += `• International Roaming Support: ${dir.internationalRoamingSupport
+          .map((c) => `${c.number}${c.isTollFree ? ' [Toll-Free]' : ''}${c.label ? ` (${c.label})` : ''}`)
+          .join('; ')}\n`;
+      }
+      text += `• Official Website: ${dir.officialSupportWebsite || 'Not available in our verified directory'}\n`;
+      text += `• Support Email: ${dir.officialSupportEmail || 'Not available in our verified directory'}\n`;
+      text += `• WhatsApp Support: ${dir.officialWhatsApp || 'Not available in our verified directory'}\n`;
+      text += `• Official App: ${dir.officialMobileApp || 'Not available in our verified directory'}\n`;
+      text += `• Network Status Page: ${dir.networkStatusPage || 'Not available in our verified directory'}\n`;
+      text += `• Source: ${dir.sourceUrl} (Last verified: ${dir.lastVerifiedDate})\n\n`;
+    } else if (providerMeta.supportWebsite) {
       text += `[OFFICIAL SUPPORT PORTAL]\n${providerMeta.supportWebsite}\n\n`;
+    } else {
+      text += `[CONTACT YOUR NETWORK PROVIDER]\nNot available in our verified directory. Check your purchase confirmation email or search your carrier's official website.\n\n`;
     }
 
     text += `--- End of Diagnostic Report ---`;
@@ -613,7 +649,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
 
         {/* Section: Tailored Visual Diagnostic Flow Diagram (Single Relevant Flow) */}
-        <div className="mb-8 pb-6 border-b border-slate-200 print-avoid-break">
+        <div className="mb-8 pb-6 border-b border-slate-200">
           <DiagnosticFlowDiagram
             key={evaluation.diagramType || evaluation.id}
             session={session}
@@ -753,6 +789,16 @@ export const ReportView: React.FC<ReportViewProps> = ({
             )}
           </div>
         )}
+
+        {/* Section: Contact Your Network Provider */}
+        <div className="mb-8 pb-6 border-b border-slate-200">
+          <ProviderSupportDirectory
+            provider={providerMeta}
+            customProviderName={session.provider.customName}
+            selectedCountryName={session.provider.countryName}
+            printMode
+          />
+        </div>
 
         {/* Report Footer Notice */}
         <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">

@@ -4,269 +4,531 @@ import {
   Check,
   Search,
   HelpCircle,
-  Radio,
-  MapPin,
   Plane,
   Building2,
-  ShieldAlert,
-  Info,
+  ArrowRight,
+  ChevronDown,
+  MapPin,
 } from 'lucide-react';
-import { EsimProviderId, ProviderRegionCategory } from '../types';
-import { ESIM_PROVIDERS, PROVIDER_REGIONS } from '../data/providerData';
+import {
+  EsimProviderId,
+  EsimProviderOption,
+  ProviderCountryCode,
+} from '../types';
+import {
+  ESIM_PROVIDERS,
+  PROVIDER_COUNTRIES,
+  getCountryNameByCode,
+  getProviderById,
+  getProvidersByCountryCode,
+} from '../data/providerData';
 
 interface ProviderScreenProps {
   selectedProvider?: EsimProviderId | null;
   customProviderName?: string;
-  onSelectProvider: (provider: EsimProviderId, customName?: string) => void;
+  selectedCountryCode?: ProviderCountryCode;
+  onSelectProvider: (
+    provider: EsimProviderId,
+    customName?: string,
+    countryCode?: ProviderCountryCode,
+    countryName?: string
+  ) => void;
 }
 
 export const ProviderScreen: React.FC<ProviderScreenProps> = ({
   selectedProvider = null,
   customProviderName = '',
+  selectedCountryCode,
   onSelectProvider,
 }) => {
+  const initialCountry: ProviderCountryCode | null = useMemo(() => {
+    if (selectedCountryCode) return selectedCountryCode;
+    if (selectedProvider && selectedProvider !== 'other' && selectedProvider !== 'unknown') {
+      const p = getProviderById(selectedProvider);
+      return p.countryCode || 'GLOBAL';
+    }
+    if (selectedProvider === 'other' || selectedProvider === 'unknown') {
+      return 'OTHER';
+    }
+    return null;
+  }, [selectedCountryCode, selectedProvider]);
+
+  const [countryCode, setCountryCode] = useState<ProviderCountryCode | null>(initialCountry);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<ProviderRegionCategory | 'all'>('all');
   const [customName, setCustomName] = useState(customProviderName);
   const [showCustomInput, setShowCustomInput] = useState(selectedProvider === 'other');
 
-  const filteredProviders = useMemo(() => {
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+
+  const searchMatches = useMemo(() => {
+    if (!trimmedQuery) return [];
     return ESIM_PROVIDERS.filter((p) => {
-      // Category filter
-      if (activeCategory !== 'all' && p.regionCategory !== activeCategory) {
-        return false;
-      }
-
-      // Search query filter
-      if (!searchQuery.trim()) return true;
-      const query = searchQuery.toLowerCase();
-      const nameMatch = (p.providerName || p.name).toLowerCase().includes(query);
-      const taglineMatch = p.tagline.toLowerCase().includes(query);
-      const networkMatch = (p.hostNetwork || '').toLowerCase().includes(query);
-      const apnMatch = (p.defaultApn || '').toLowerCase().includes(query);
-      const countryMatch = (p.countryOrRegion || p.countryRegion || '').toLowerCase().includes(query);
-
-      return nameMatch || taglineMatch || networkMatch || apnMatch || countryMatch;
+      if (p.id === 'other' || p.id === 'unknown') return false;
+      const nameMatch = (p.providerName || p.name || '').toLowerCase().includes(trimmedQuery);
+      const taglineMatch = p.tagline.toLowerCase().includes(trimmedQuery);
+      const networkMatch = (p.hostNetwork || '').toLowerCase().includes(trimmedQuery);
+      const countryMatch = (p.countryOrRegion || p.countryRegion || '').toLowerCase().includes(trimmedQuery);
+      return nameMatch || taglineMatch || networkMatch || countryMatch;
     });
-  }, [activeCategory, searchQuery]);
+  }, [trimmedQuery]);
 
-  const handleProviderClick = (providerId: EsimProviderId) => {
-    if (providerId === 'other') {
+  const matchingCountrySuggestions = useMemo(() => {
+    if (!trimmedQuery) return PROVIDER_COUNTRIES;
+    return PROVIDER_COUNTRIES.filter(
+      (c) =>
+        c.name.toLowerCase().includes(trimmedQuery) ||
+        c.code.toLowerCase() === trimmedQuery ||
+        c.regionLabel.toLowerCase().includes(trimmedQuery)
+    );
+  }, [trimmedQuery]);
+
+  const activeGroups = useMemo(() => {
+    if (!countryCode) {
+      return { domestic: [], travel: [], other: [] };
+    }
+    return getProvidersByCountryCode(countryCode);
+  }, [countryCode]);
+
+  const activeCountryName = countryCode ? getCountryNameByCode(countryCode) : '';
+
+  const handleSelectCountry = (code: ProviderCountryCode) => {
+    setCountryCode(code);
+    setSearchQuery('');
+    if (code === 'OTHER') {
       setShowCustomInput(true);
-      onSelectProvider('other', customName);
     } else {
       setShowCustomInput(false);
-      onSelectProvider(providerId);
     }
   };
 
-  const handleCustomChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setCustomName(val);
-    onSelectProvider('other', val);
+  const handleProviderClick = (provider: EsimProviderOption) => {
+    if (provider.id === 'other') {
+      setShowCustomInput(true);
+      return;
+    }
+    setShowCustomInput(false);
+    const resolvedCountryCode =
+      provider.countryCode || countryCode || 'OTHER';
+    const resolvedCountryName =
+      provider.providerType === 'travel_esim'
+        ? activeCountryName && countryCode && countryCode !== 'GLOBAL' && countryCode !== 'OTHER'
+          ? `Global Travel eSIM (Selected country: ${activeCountryName})`
+          : 'Global / Travel eSIM'
+        : provider.id === 'unknown'
+        ? activeCountryName || 'Unknown'
+        : provider.countryOrRegion || getCountryNameByCode(resolvedCountryCode);
+
+    onSelectProvider(
+      provider.id,
+      undefined,
+      resolvedCountryCode,
+      resolvedCountryName
+    );
   };
 
-  const getRegionIcon = (region: ProviderRegionCategory) => {
-    switch (region) {
-      case 'australia':
-        return <Building2 className="w-3.5 h-3.5 text-amber-600" />;
-      case 'travel':
-        return <Plane className="w-3.5 h-3.5 text-blue-600" />;
-      default:
-        return <Globe2 className="w-3.5 h-3.5 text-slate-600" />;
-    }
+  const handleContinueCustom = () => {
+    onSelectProvider(
+      'other',
+      customName.trim(),
+      countryCode || 'OTHER',
+      activeCountryName || 'Other / Custom Country'
+    );
+  };
+
+  const renderProviderCard = (p: EsimProviderOption) => {
+    const isSelected = selectedProvider === p.id;
+    const isTravel = p.providerType === 'travel_esim';
+    const isOtherOrUnknown = p.id === 'other' || p.id === 'unknown';
+
+    return (
+      <button
+        key={p.id}
+        id={`provider-select-${p.id}`}
+        type="button"
+        onClick={() => handleProviderClick(p)}
+        className={`p-4 rounded-2xl border text-left transition-all duration-150 flex flex-col justify-between group cursor-pointer relative ${
+          isSelected || (p.id === 'other' && showCustomInput)
+            ? 'border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/30'
+            : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs'
+        }`}
+      >
+        <div>
+          <div className="flex items-start justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                  isSelected || (p.id === 'other' && showCustomInput)
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : isTravel
+                    ? 'bg-sky-50 text-sky-700 group-hover:bg-sky-100'
+                    : isOtherOrUnknown
+                    ? 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
+                }`}
+              >
+                {isTravel ? (
+                  <Plane className="w-4 h-4" />
+                ) : isOtherOrUnknown ? (
+                  <HelpCircle className="w-4 h-4" />
+                ) : (
+                  <Building2 className="w-4 h-4" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
+                  {p.providerName || p.name}
+                </h3>
+                <span className="text-[11px] text-slate-500 font-medium block truncate">
+                  {p.countryOrRegion || p.countryRegion}
+                </span>
+              </div>
+            </div>
+
+            <div
+              className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-1 ${
+                isSelected || (p.id === 'other' && showCustomInput)
+                  ? 'border-blue-600 bg-blue-600 text-white'
+                  : 'border-slate-300 bg-white'
+              }`}
+            >
+              {(isSelected || (p.id === 'other' && showCustomInput)) && (
+                <Check className="w-3 h-3 stroke-[3]" />
+              )}
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed mb-3">
+            {p.tagline}
+          </p>
+        </div>
+
+        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+          {p.apnStatus === 'verified' && p.defaultApn ? (
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+              APN: {p.defaultApn}
+            </span>
+          ) : p.apnStatus === 'automatic' ? (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
+              APN: Automatic / Verify with carrier
+            </span>
+          ) : (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-medium">
+              Settings unverified
+            </span>
+          )}
+          {p.providerType === 'domestic_mno' && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">
+              Domestic Carrier
+            </span>
+          )}
+          {p.providerType === 'domestic_mvno' && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 font-medium">
+              Domestic MVNO
+            </span>
+          )}
+          {isTravel && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-medium">
+              Travel eSIM
+            </span>
+          )}
+        </div>
+      </button>
+    );
   };
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-8 sm:py-10">
-      <div className="text-center mb-8">
+      <div className="text-center mb-7">
         <span className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1.5 block">
-          eSIM Service Provider & Carrier
+          Country &amp; Network Provider
         </span>
         <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Select your eSIM carrier or provider
+          Choose your country, then select your provider
         </h2>
         <p className="text-sm text-slate-500 mt-2 max-w-xl mx-auto">
-          Different carriers require specific APN gateway settings, roaming modes, and network authorizations.
+          Country selection tailors the carrier list, roaming rules, and verified support directory to your region.
         </p>
       </div>
 
-      {/* Search & Region Filter Bar */}
-      <div className="space-y-4 mb-7">
-        <div className="relative max-w-md mx-auto">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            id="provider-search-input"
-            type="text"
-            placeholder="Search by provider name, country, or APN..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md px-1.5 py-0.5"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-
-        {/* Region Tabs */}
-        <div className="flex items-center justify-center flex-wrap gap-2">
-          {PROVIDER_REGIONS.map((tab) => {
-            const isActive = activeCategory === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`region-tab-${tab.id}`}
-                onClick={() => setActiveCategory(tab.id as ProviderRegionCategory | 'all')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  isActive
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {tab.id !== 'all' && getRegionIcon(tab.id as ProviderRegionCategory)}
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Quick Global Search Bar */}
+      <div className="relative max-w-md mx-auto mb-7">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <input
+          id="provider-search-input"
+          type="text"
+          autoComplete="off"
+          placeholder="Search country or provider (e.g., India, Jio, AT&T, Airalo)..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full pl-10 pr-16 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md px-2 py-0.5 cursor-pointer"
+          >
+            Clear
+          </button>
+        )}
       </div>
 
-      {/* Providers Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mb-6">
-        {filteredProviders.map((p) => {
-          const isSelected = selectedProvider === p.id;
-          return (
-            <button
-              key={p.id}
-              id={`provider-select-${p.id}`}
-              onClick={() => handleProviderClick(p.id)}
-              className={`p-4 rounded-2xl border text-left transition-all duration-150 flex flex-col justify-between group cursor-pointer relative ${
-                isSelected
-                  ? 'border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/30'
-                  : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs'
-              }`}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                        isSelected
-                          ? 'bg-blue-600 text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
-                      }`}
-                    >
-                      {p.regionCategory === 'travel' ? (
-                        <Plane className="w-4 h-4" />
-                      ) : p.regionCategory === 'australia' ? (
-                        <Building2 className="w-4 h-4" />
-                      ) : (
-                        <Globe2 className="w-4 h-4" />
-                      )}
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight">
-                        {p.providerName || p.name}
-                      </h3>
-                      <span className="text-[11px] text-slate-400 font-medium block">
-                        {p.countryOrRegion || p.countryRegion}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div
-                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-1 ${
-                      isSelected
-                        ? 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-slate-300 bg-white'
-                    }`}
+      {/* Direct Search Results Mode */}
+      {trimmedQuery ? (
+        <div className="space-y-6 mb-8">
+          {matchingCountrySuggestions.length > 0 && (
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                Matching Countries
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {matchingCountrySuggestions.map((c) => (
+                  <button
+                    key={c.code}
+                    id={`country-btn-${c.code}`}
+                    type="button"
+                    onClick={() => handleSelectCountry(c.code)}
+                    className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 text-xs font-bold text-slate-800 cursor-pointer flex items-center gap-1.5"
                   >
-                    {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                  </div>
-                </div>
+                    <MapPin className="w-3.5 h-3.5 text-blue-600" />
+                    <span>{c.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-                <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-3">
-                  {p.tagline}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+              Matching Providers ({searchMatches.length})
+            </h3>
+            {searchMatches.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {searchMatches.map(renderProviderCard)}
+              </div>
+            ) : (
+              <div className="text-center py-8 bg-slate-50 rounded-2xl border border-slate-200">
+                <p className="text-sm text-slate-700 font-medium mb-3">
+                  No directory provider matched &ldquo;{searchQuery}&rdquo;.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomName(searchQuery.trim());
+                    setSearchQuery('');
+                    setCountryCode('OTHER');
+                    setShowCustomInput(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                >
+                  <span>Enter &ldquo;{searchQuery.trim()}&rdquo; manually</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Step 1: Country Selection Grid / Selector */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-6 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  1. Select Your Country or eSIM Type
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Pick the home country of your SIM/eSIM carrier, or choose International Travel eSIM.
                 </p>
               </div>
+              {countryCode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCountryCode(null);
+                    setShowCustomInput(false);
+                  }}
+                  className="self-start text-xs font-semibold text-blue-700 hover:text-blue-900 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                  <span>Show all countries</span>
+                </button>
+              )}
+            </div>
 
-              {/* Badges / Tech Summary */}
-              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-                {p.defaultApn && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
-                    APN: {p.defaultApn.split(' ')[0]}
-                  </span>
-                )}
-                {p.hostNetwork && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">
-                    {p.hostNetwork.split('(')[0].trim()}
-                  </span>
-                )}
-                {p.volteRequired && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">
-                    VoLTE Req.
-                  </span>
-                )}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+              {PROVIDER_COUNTRIES.map((c) => {
+                const isActive = countryCode === c.code;
+                return (
+                  <button
+                    key={c.code}
+                    id={`country-select-${c.code}`}
+                    type="button"
+                    onClick={() => handleSelectCountry(c.code)}
+                    className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                      isActive
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                        : 'bg-slate-50/70 hover:bg-slate-100 border-slate-200 text-slate-800'
+                    }`}
+                  >
+                    <span className="text-xs font-bold truncate">{c.name}</span>
+                    {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
 
-      {filteredProviders.length === 0 && (
-        <div className="text-center py-10 bg-slate-50 rounded-2xl border border-slate-200 mb-6">
-          <p className="text-sm text-slate-600 font-medium">
-            No providers found matching "{searchQuery}".
-          </p>
-          <button
-            onClick={() => {
-              setSearchQuery('');
-              setActiveCategory('all');
-            }}
-            className="mt-2 text-xs font-bold text-blue-600 hover:text-blue-700"
-          >
-            Reset Filters
-          </button>
-        </div>
+              <button
+                id="country-select-GLOBAL"
+                type="button"
+                onClick={() => handleSelectCountry('GLOBAL')}
+                className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                  countryCode === 'GLOBAL'
+                    ? 'bg-sky-700 text-white border-sky-700 shadow-xs'
+                    : 'bg-sky-50/70 hover:bg-sky-100 border-sky-200 text-sky-900'
+                }`}
+              >
+                <span className="text-xs font-bold flex items-center gap-1.5 truncate">
+                  <Plane className="w-3.5 h-3.5 shrink-0" />
+                  <span>Travel eSIM</span>
+                </span>
+                {countryCode === 'GLOBAL' && <Check className="w-3.5 h-3.5 shrink-0" />}
+              </button>
+
+              <button
+                id="country-select-OTHER"
+                type="button"
+                onClick={() => handleSelectCountry('OTHER')}
+                className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                  countryCode === 'OTHER'
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <span className="text-xs font-bold flex items-center gap-1.5 truncate">
+                  <Globe2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Other Country</span>
+                </span>
+                {countryCode === 'OTHER' && <Check className="w-3.5 h-3.5 shrink-0" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Step 2: Filtered Provider Sections Based on Country Selection */}
+          {countryCode && (
+            <div className="space-y-6">
+              {/* Domestic Operators Section (only when a supported country is chosen) */}
+              {activeGroups.domestic.length > 0 && (
+                <section aria-label={`Domestic Mobile Operators in ${activeCountryName}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <Building2 className="w-4 h-4 text-emerald-700" />
+                        <span>2. Domestic Mobile Operators in {activeCountryName}</span>
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Local mobile networks regulated in {activeCountryName}.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    {activeGroups.domestic.map(renderProviderCard)}
+                  </div>
+                </section>
+              )}
+
+              {/* Separate International Travel eSIM Section */}
+              <section
+                aria-label="International Travel eSIM Providers"
+                className="pt-4 border-t border-slate-200"
+              >
+                <div className="mb-3">
+                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <Plane className="w-4 h-4 text-sky-700" />
+                    <span>
+                      {countryCode === 'GLOBAL'
+                        ? '2. International Travel eSIM Providers'
+                        : `Using an International Travel eSIM instead of a local ${activeCountryName} carrier?`}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Global data-pack eSIM providers kept separate from domestic mobile operators.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {activeGroups.travel.map(renderProviderCard)}
+                </div>
+              </section>
+
+              {/* Other / Unknown Section */}
+              <section
+                aria-label="Other or Unknown Provider"
+                className="pt-4 border-t border-slate-200"
+              >
+                <div className="mb-3">
+                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <HelpCircle className="w-4 h-4 text-slate-600" />
+                    <span>Other or Unknown Provider</span>
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+                  {activeGroups.other.map(renderProviderCard)}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {!countryCode && (
+            <div className="text-center py-6 px-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-600">
+              Select a country above (for example <strong>India</strong>,{' '}
+              <strong>Australia</strong>, <strong>United States</strong>, or{' '}
+              <strong>Travel eSIM</strong>) to view matching carriers and verified support details.
+            </div>
+          )}
+        </>
       )}
 
-      {/* Custom Provider Input if "Other Provider" selected */}
+      {/* Custom Provider Manual Entry Panel */}
       {showCustomInput && (
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 mb-6">
+        <div className="bg-slate-50 border border-blue-200 rounded-2xl p-5 mt-5">
           <label
             htmlFor="custom-provider-input"
-            className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2"
+            className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-2"
           >
-            Enter Provider Name (Optional):
+            Enter Provider / Carrier Name (Optional):
           </label>
-          <input
-            id="custom-provider-input"
-            type="text"
-            placeholder="e.g., Maya Mobile, AloSIM, Dent, SimOptions, Local Carrier"
-            value={customName}
-            onChange={handleCustomChange}
-            className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
-          />
-          <p className="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
-            <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
-            <span>Universal GSMA roaming standards and APN calibration will be applied.</span>
-          </p>
-        </div>
-      )}
-
-      {/* "I don't know my provider" Helper Notice */}
-      {selectedProvider === 'unknown_provider' && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 mb-6">
-          <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-900 leading-relaxed">
-            <span className="font-bold block mb-0.5">Need help identifying your provider?</span>
-            Check your email receipt, confirmation voucher, or physical QR card. The diagnostic engine will guide you through generic network verification and carrier discovery steps.
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="custom-provider-input"
+              type="text"
+              autoComplete="off"
+              placeholder="e.g., BSNL, Mint Mobile, giffgaff, Maya Mobile, AloSIM"
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleContinueCustom();
+              }}
+              className="flex-1 px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+            />
+            <button
+              id="continue-custom-provider-btn"
+              type="button"
+              onClick={handleContinueCustom}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-xs cursor-pointer shrink-0"
+            >
+              <span>
+                {customName.trim()
+                  ? `Continue with ${customName.trim()}`
+                  : 'Continue with Other Provider'}
+              </span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
+          <p className="text-xs text-slate-600 mt-2.5 flex items-center gap-1.5">
+            <HelpCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <span>
+              Because this provider is outside our verified directory, we will use standard GSMA checks without inventing unverified APNs or phone numbers.
+            </span>
+          </p>
         </div>
       )}
     </div>

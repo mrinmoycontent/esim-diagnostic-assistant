@@ -196,8 +196,15 @@ export function generateTroubleshootingPlan(
     session.provider.providerId === 'other' && session.provider.customName
       ? session.provider.customName
       : providerInfo.providerName || providerInfo.name || 'eSIM Provider';
-  const defaultApn = providerInfo.defaultApn || 'globaldata';
-  const isDomestic = session.location === 'home_country' || providerInfo.regionCategory === 'australia';
+  const hasVerifiedApn =
+    providerInfo.apnStatus === 'verified' && Boolean(providerInfo.defaultApn);
+  const defaultApn = hasVerifiedApn ? providerInfo.defaultApn : '';
+  const isDomestic =
+    session.location === 'home_country' ||
+    providerInfo.regionCategory === 'australia' ||
+    providerInfo.regionCategory === 'domestic' ||
+    providerInfo.providerType === 'domestic_mno' ||
+    providerInfo.providerType === 'domestic_mvno';
   const isAbroad = session.location === 'international' || session.answers.is_traveling_abroad === 'international';
   const issue: IssueType = session.problem || 'signal_no_internet';
   const answers = session.answers || {};
@@ -632,17 +639,29 @@ export function generateTroubleshootingPlan(
     }
 
     if (answers.apn_configured !== 'yes') {
-      steps.push({
-        title: `Verify APN (Access Point Name) Matches "${defaultApn}"`,
-        whatToCheck: `Check the Access Point Name (APN) configuration for this eSIM line. Verify that the APN field is entered exactly as "${defaultApn}" with no trailing spaces, uppercase errors, or typos.`,
-        devicePath: getDeviceSpecificPath(brand, 'apn'),
-        expectedResult: `APN field displays "${defaultApn}".`,
-        copyableValue: defaultApn,
-        copyableLabel: 'APN Name',
-        ifItWorks: 'Data gateway connected and IP routing established. Internet is active.',
-        ifItDoesNotWork: 'If APN is confirmed correct and internet is still unreachable, continue to Step 5.',
-        note: 'Safety Rule: Only edit APN values if specified by your carrier instructions and permitted by your device.',
-      });
+      if (hasVerifiedApn) {
+        steps.push({
+          title: `Verify APN (Access Point Name) Matches "${defaultApn}"`,
+          whatToCheck: `Check the Access Point Name (APN) configuration for this eSIM line. Verify that the APN field is entered exactly as "${defaultApn}" with no trailing spaces, uppercase errors, or typos.`,
+          devicePath: getDeviceSpecificPath(brand, 'apn'),
+          expectedResult: `APN field displays "${defaultApn}".`,
+          copyableValue: defaultApn,
+          copyableLabel: 'APN Name',
+          ifItWorks: 'Data gateway connected and IP routing established. Internet is active.',
+          ifItDoesNotWork: 'If APN is confirmed correct and internet is still unreachable, continue to the next step.',
+          note: 'Safety Rule: Only edit APN values if specified by your carrier instructions and permitted by your device.',
+        });
+      } else {
+        steps.push({
+          title: `Check APN Settings via Official ${providerName} Guidance`,
+          whatToCheck: `Inspect Access Point Name (APN) settings if editable on your device. Because ${providerName}'s manual APN is not verified in our directory (or uses automatic carrier defaults), verify any required APN value in your welcome email or official support portal.`,
+          devicePath: getDeviceSpecificPath(brand, 'apn'),
+          expectedResult: 'APN matches official carrier documentation or automatic carrier bundle.',
+          ifItWorks: 'Data gateway connected and internet is active.',
+          ifItDoesNotWork: 'Keep automatic settings if locked/unverified and continue to the next step.',
+          note: 'Safety Rule: Do not enter unverified APN strings; check official provider instructions.',
+        });
+      }
     }
 
     if (answers.restarted_device !== 'yes') {
@@ -696,7 +715,9 @@ export function generateTroubleshootingPlan(
     return {
       troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
       whenToEscalate: `Escalate to ${providerName} support if Mobile Data, Active Data Line, Data Roaming, and APN settings are verified correct, signal bars are strong, but data packets fail to route.`,
-      escalationMessage: `My eSIM is active with strong signal bars, Mobile Data and Roaming are turned ON, and the APN is configured to "${defaultApn}", but no data/internet traffic is passing through. Please check the data balance and packet gateway routing on my line.`,
+      escalationMessage: hasVerifiedApn
+        ? `My eSIM is active with strong signal bars, Mobile Data and Roaming are configured properly, and the APN is set to "${defaultApn}", but no data/internet traffic is passing through. Please check the data balance and packet gateway routing on my line.`
+        : `My eSIM is active with strong signal bars and Mobile Data and Roaming settings are verified, but no data/internet traffic is passing through. Please verify the required APN settings, data balance, and packet gateway routing for my line.`,
     };
   }
 
@@ -1071,16 +1092,27 @@ export function generateTroubleshootingPlan(
   }
 
   if (answers.apn_configured !== 'yes') {
-    steps.push({
-      title: `Verify APN is set to "${defaultApn}"`,
-      whatToCheck: 'Check APN under Cellular Data Network.',
-      devicePath: getDeviceSpecificPath(brand, 'apn'),
-      expectedResult: `APN matches "${defaultApn}".`,
-      copyableValue: defaultApn,
-      copyableLabel: 'APN',
-      ifItWorks: 'APN configured properly.',
-      ifItDoesNotWork: 'Update APN and continue to Step 4.',
-    });
+    if (hasVerifiedApn) {
+      steps.push({
+        title: `Verify APN is set to "${defaultApn}"`,
+        whatToCheck: 'Check APN under Cellular Data Network / Access Point Names.',
+        devicePath: getDeviceSpecificPath(brand, 'apn'),
+        expectedResult: `APN matches "${defaultApn}".`,
+        copyableValue: defaultApn,
+        copyableLabel: 'APN',
+        ifItWorks: 'APN configured properly.',
+        ifItDoesNotWork: 'Update APN and continue to the next step.',
+      });
+    } else {
+      steps.push({
+        title: `Verify Official APN Settings with ${providerName}`,
+        whatToCheck: `Check your ${providerName} welcome email or official support site for APN requirements before editing APN settings.`,
+        devicePath: getDeviceSpecificPath(brand, 'apn'),
+        expectedResult: 'APN matches official carrier instructions or automatic carrier defaults.',
+        ifItWorks: 'APN verified and data active.',
+        ifItDoesNotWork: 'Continue to the next step.',
+      });
+    }
   }
 
   if (answers.restarted_device !== 'yes') {

@@ -22,6 +22,7 @@ import {
   EsimProviderId,
   IssueType,
   LocationStatus,
+  ProviderCountryCode,
 } from './types';
 import { DIAGNOSTIC_QUESTIONS } from './data/questionsData';
 import { evaluateDiagnosis } from './data/diagnosticRules';
@@ -35,6 +36,8 @@ export function createEmptyDiagnosticSession(): DiagnosticSession {
     provider: {
       providerId: null,
       customName: '',
+      countryCode: undefined,
+      countryName: '',
     },
     problem: null,
     location: 'unknown',
@@ -49,9 +52,22 @@ const LEGACY_DIAGNOSTIC_KEY_PATTERNS = [
   'diagnostic_session',
   'diagnostic_answers',
   'diagnostic_report',
+  'diagnostic_',
   'esim_session',
   'esim_answers',
   'esim_report',
+  'esim_provider',
+  'esim_device',
+];
+const DIAGNOSTIC_URL_PARAMS = [
+  'diagnostic',
+  'session',
+  'answers',
+  'provider',
+  'brand',
+  'model',
+  'problem',
+  'report',
 ];
 
 export function clearLegacyDiagnosticStorage(): void {
@@ -84,6 +100,49 @@ export function clearLegacyDiagnosticStorage(): void {
     } catch {
       // Ignore storage access errors
     }
+  }
+
+  // Strip any stale diagnostic parameters from URL if present without touching unrelated params
+  try {
+    const url = new URL(window.location.href);
+    let urlModified = false;
+    DIAGNOSTIC_URL_PARAMS.forEach((param) => {
+      if (url.searchParams.has(param)) {
+        url.searchParams.delete(param);
+        urlModified = true;
+      }
+    });
+    if (urlModified) {
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+  } catch {
+    // Ignore URL/history errors
+  }
+
+  // Remove any legacy diagnostic IndexedDB databases while leaving unrelated DBs untouched
+  try {
+    const idb = window.indexedDB as IDBFactory & {
+      databases?: () => Promise<Array<{ name?: string }>>;
+    };
+    if (idb && typeof idb.databases === 'function') {
+      void idb
+        .databases()
+        .then((dbs) => {
+          dbs.forEach((db) => {
+            if (!db.name) return;
+            const lower = db.name.toLowerCase();
+            if (lower.includes('travel')) return;
+            if (lower.includes('diagnostic') || lower.includes('esim_session')) {
+              idb.deleteDatabase(db.name);
+            }
+          });
+        })
+        .catch(() => {
+          // Ignore unsupported browser errors
+        });
+    }
+  } catch {
+    // Ignore IndexedDB errors
   }
 }
 
@@ -125,7 +184,7 @@ export default function App() {
   );
 
   // Remove any legacy saved diagnostic-answer keys on startup while preserving Travel Mode storage.
-  // Also clear in-memory diagnostic answers/report state on page unload or bfcache restore.
+  // Also clear in-memory diagnostic answers/report state on pagehide, beforeunload, or bfcache restore.
   useEffect(() => {
     clearLegacyDiagnosticStorage();
 
@@ -136,16 +195,24 @@ export default function App() {
       setReportTimestamp('');
     };
 
+    const handlePageHide = () => {
+      clearDiagnosticSessionState('home');
+      clearLegacyDiagnosticStorage();
+    };
+
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
         clearDiagnosticSessionState('home');
+        clearLegacyDiagnosticStorage();
       }
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handlePageHide);
     window.addEventListener('pageshow', handlePageShow);
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('pageshow', handlePageShow);
     };
   }, [clearDiagnosticSessionState]);
@@ -190,6 +257,8 @@ export default function App() {
       provider: {
         providerId: null,
         customName: '',
+        countryCode: undefined,
+        countryName: '',
       },
       problem: null,
       location: 'unknown',
@@ -225,13 +294,17 @@ export default function App() {
   // Handle provider selection
   const handleSelectProvider = (
     selectedProvider: EsimProviderId,
-    customName?: string
+    customName?: string,
+    countryCode?: ProviderCountryCode,
+    countryName?: string
   ) => {
     setSession((prev) => ({
       ...prev,
       provider: {
         providerId: selectedProvider,
         customName: customName || '',
+        countryCode,
+        countryName: countryName || '',
       },
       problem: null,
       location: 'unknown',
@@ -565,7 +638,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
+    <div className="app-shell min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
       {/* Top Navbar */}
       <Navbar
         currentStep={currentStep}
@@ -619,6 +692,7 @@ export default function App() {
           <ProviderScreen
             selectedProvider={session.provider.providerId}
             customProviderName={session.provider.customName}
+            selectedCountryCode={session.provider.countryCode}
             onSelectProvider={handleSelectProvider}
           />
         )}

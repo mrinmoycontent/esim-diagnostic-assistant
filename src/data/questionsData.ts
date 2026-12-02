@@ -317,8 +317,8 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       { id: 'not_sure', label: 'Not Sure / Have not checked account', sublabel: 'Need to verify account status with provider', indicator: 'neutral' },
     ],
     brandTips: {
-      apple: 'Open your mobile provider app (e.g. My Telstra, My Optus, My Boost, Airalo) to check line status.',
-      samsung: 'Check provider app or web portal dashboard for active plan indicator.',
+      apple: 'Open your mobile provider app or online customer portal to check line activation status.',
+      samsung: 'Check your provider app or web portal dashboard for an active plan indicator.',
       google: 'Log into your carrier account or app to ensure the SIM is not in a pending state.',
       other: 'Verify in your carrier customer account that the eSIM order was finalized.',
     },
@@ -326,7 +326,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   {
     id: 'volte_status',
     text: 'Is VoLTE / 4G Voice Calling turned ON?',
-    subtitle: 'With 3G networks permanently shut down across Australia and globally, VoLTE is required for calls and SMS.',
+    subtitle: 'Modern 4G/5G networks and regions with retired 3G networks require VoLTE for voice calls and SMS.',
     applicableIssues: [
       'calls_dont_work',
       'sms_doesnt_work',
@@ -335,7 +335,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     ],
     options: [
       { id: 'yes', label: 'Yes, VoLTE / 4G Calling is ON', sublabel: 'Voice over LTE is enabled', indicator: 'positive' },
-      { id: 'no', label: 'No / VoLTE is toggled OFF', sublabel: 'Set to 3G or VoLTE disabled', indicator: 'negative' },
+      { id: 'no', label: 'No / VoLTE is toggled OFF', sublabel: 'Set to legacy 2G/3G or VoLTE disabled', indicator: 'negative' },
       { id: 'not_sure', label: 'Not Sure / Option not visible', sublabel: 'Need instructions on how to check', indicator: 'neutral' },
     ],
     brandTips: {
@@ -361,7 +361,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       'other_issue',
     ],
     options: [
-      { id: 'home_country', label: 'In my home country (Domestic)', sublabel: 'Using a domestic carrier in its home country (e.g. Telstra / Boost in Australia)', indicator: 'neutral' },
+      { id: 'home_country', label: 'In my home country (Domestic)', sublabel: 'Using your domestic mobile operator in its home country', indicator: 'neutral' },
       { id: 'international', label: 'Traveling internationally abroad', sublabel: 'Using an international travel eSIM or roaming abroad', indicator: 'neutral' },
       { id: 'unknown', label: 'Not Sure / Border area / Unknown', sublabel: 'Near an international border or not sure', indicator: 'neutral' },
     ],

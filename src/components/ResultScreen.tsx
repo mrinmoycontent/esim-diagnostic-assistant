@@ -25,6 +25,7 @@ import { getProviderById } from '../data/providerData';
 import { ESIM_ISSUES } from '../data/issuesData';
 import { DiagnosticFlowDiagram } from './DiagnosticFlowDiagram';
 import { DiagnosticWarningPanel } from './DiagnosticWarningPanel';
+import { ProviderSupportDirectory } from './ProviderSupportDirectory';
 
 interface ResultScreenProps {
   session: DiagnosticSession;
@@ -52,6 +53,13 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     session.provider.providerId === 'other' && session.provider.customName
       ? session.provider.customName
       : providerMeta.providerName || providerMeta.name;
+  const providerCountryLabel =
+    session.provider.countryName ||
+    providerMeta.countryOrRegion ||
+    providerMeta.countryRegion ||
+    'Global';
+  const hasVerifiedApn =
+    providerMeta.apnStatus === 'verified' && Boolean(providerMeta.defaultApn);
   const issueMeta =
     ESIM_ISSUES.find((i) => i.id === session.problem) || ESIM_ISSUES[0];
 
@@ -195,7 +203,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           Device: <strong className="text-slate-900">{model || brandMeta.name}</strong>
         </span>
         <span className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-full text-slate-700 shadow-2xs">
-          Carrier: <strong className="text-slate-900">{providerDisplayName}</strong> ({providerMeta.countryOrRegion || providerMeta.countryRegion || 'Global'})
+          Carrier: <strong className="text-slate-900">{providerDisplayName}</strong> ({providerCountryLabel})
         </span>
         <span className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-full text-slate-700 shadow-2xs">
           Symptom: <strong className="text-slate-900">{issueMeta.title}</strong>
@@ -330,10 +338,14 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
             <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
-              Configured APN
+              APN ({hasVerifiedApn ? 'Verified' : 'Unverified'})
             </span>
             <strong className="text-slate-900 block font-semibold truncate font-mono">
-              {providerMeta.defaultApn || 'Automatic'}
+              {hasVerifiedApn
+                ? providerMeta.defaultApn
+                : providerMeta.apnStatus === 'automatic'
+                ? 'Automatic (Verify)'
+                : 'Unverified — Check email'}
             </strong>
           </div>
 
@@ -626,6 +638,15 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           </div>
         </div>
       )}
+
+      {/* Contact Your Network Provider (Verified Support Directory / Manual Lookup) */}
+      <div className="mb-8">
+        <ProviderSupportDirectory
+          provider={providerMeta}
+          customProviderName={session.provider.customName}
+          selectedCountryName={session.provider.countryName}
+        />
+      </div>
 
       {/* Prevention Advice / Tip */}
       {evaluation.preventionAdvice && (
