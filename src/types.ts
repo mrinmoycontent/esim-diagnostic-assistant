@@ -15,7 +15,23 @@ export interface DeviceModelOption {
   popular?: boolean;
 }
 
-export type ProviderRegionCategory = 'australia' | 'travel' | 'other';
+export type ProviderCountryCode =
+  | 'IN'
+  | 'AU'
+  | 'US'
+  | 'GB'
+  | 'CA'
+  | 'SG'
+  | 'NZ'
+  | 'AE'
+  | 'DE'
+  | 'FR'
+  | 'JP'
+  | 'KR'
+  | 'GLOBAL'
+  | 'OTHER';
+
+export type ProviderRegionCategory = 'domestic' | 'australia' | 'travel' | 'other';
 
 export type ProviderType =
   | 'domestic_mno'
@@ -23,6 +39,32 @@ export type ProviderType =
   | 'travel_esim'
   | 'unknown'
   | 'other';
+
+export interface ProviderPhoneContact {
+  number: string;
+  label?: string;
+  /** True ONLY when officially confirmed as toll-free on the provider's official support page */
+  isTollFree?: boolean;
+  tollFreeNote?: string;
+}
+
+export interface ProviderSupportDirectoryRecord {
+  providerId: string;
+  providerName: string;
+  countryOrRegion: string;
+  countryCode: ProviderCountryCode;
+  customerCarePhone?: ProviderPhoneContact[];
+  internationalRoamingSupport?: ProviderPhoneContact[];
+  complaintsEscalation?: string;
+  officialSupportWebsite?: string;
+  officialSupportEmail?: string;
+  officialWhatsApp?: string;
+  officialMobileApp?: string;
+  networkStatusPage?: string;
+  sourceUrl: string;
+  lastVerifiedDate: string;
+  verificationNote?: string;
+}
 
 export type EsimProviderId =
   | 'telstra'
@@ -35,6 +77,41 @@ export type EsimProviderId =
   | 'felix'
   | 'tpg'
   | 'iinet'
+  | 'jio_in'
+  | 'airtel_in'
+  | 'vi_in'
+  | 'att_us'
+  | 'tmobile_us'
+  | 'verizon_us'
+  | 'ee_uk'
+  | 'o2_uk'
+  | 'vodafone_uk'
+  | 'three_uk'
+  | 'rogers_ca'
+  | 'bell_ca'
+  | 'telus_ca'
+  | 'singtel_sg'
+  | 'starhub_sg'
+  | 'm1_sg'
+  | 'spark_nz'
+  | 'one_nz'
+  | 'twodegrees_nz'
+  | 'eand_ae'
+  | 'du_ae'
+  | 'telekom_de'
+  | 'vodafone_de'
+  | 'o2_de'
+  | 'orange_fr'
+  | 'sfr_fr'
+  | 'bouygues_fr'
+  | 'free_fr'
+  | 'docomo_jp'
+  | 'au_jp'
+  | 'softbank_jp'
+  | 'rakuten_jp'
+  | 'skt_kr'
+  | 'kt_kr'
+  | 'lguplus_kr'
   | 'airalo'
   | 'holafly'
   | 'saily'
@@ -50,6 +127,7 @@ export interface EsimProviderOption {
   name?: string; // backwards compatibility alias for providerName
   countryOrRegion: string;
   countryRegion?: string; // alias
+  countryCode?: ProviderCountryCode;
   regionCategory: ProviderRegionCategory;
   providerType: ProviderType;
   hostNetwork?: string;
@@ -61,10 +139,14 @@ export interface EsimProviderOption {
   supportWebsite: string;
   supportContact?: string;
   defaultApn: string;
+  apnStatus?: 'verified' | 'automatic' | 'unverified';
+  apnNote?: string;
+  esimSupportStatus?: 'verified' | 'partial' | 'unverified';
   requiresDataRoaming: boolean;
   volteRequired?: boolean;
   tagline: string;
   notes?: string;
+  supportDirectory?: ProviderSupportDirectoryRecord;
 }
 
 export type IssueType =
@@ -155,6 +237,8 @@ export interface DiagnosticSession {
   provider: {
     providerId: EsimProviderId | null;
     customName?: string;
+    countryCode?: ProviderCountryCode;
+    countryName?: string;
   };
   problem: IssueType | null;
   location: LocationStatus;

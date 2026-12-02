@@ -675,9 +675,14 @@ export function buildContextualWarnings(
     warnings.push({
       id: 'caution_roaming_charges',
       severity: 'caution',
-      title: 'Unexpected Roaming Charges Possible on Primary SIM',
-      message: `Only enable Data Roaming on your ${providerName} travel eSIM — keep Data Roaming OFF on your home primary SIM.`,
-      detail: 'Disabling primary SIM data roaming alone does not guarantee zero charges; voice calls, outgoing SMS, voicemail, or carrier daily roaming passes may still trigger home carrier fees.',
+      title: isTravelEsim
+        ? 'Unexpected Roaming Charges Possible on Primary SIM'
+        : 'International Roaming Charges & Pass Check',
+      message: isTravelEsim
+        ? `Only enable Data Roaming on your ${providerName} travel eSIM — keep Data Roaming OFF on your home primary SIM.`
+        : `Enabling Data Roaming on your domestic ${providerName} SIM/eSIM abroad may incur international roaming fees unless an active roaming pass is included on your plan.`,
+      detail:
+        'Disabling primary SIM data roaming alone does not guarantee zero charges; voice calls, outgoing SMS, voicemail, or carrier daily roaming passes may still trigger home carrier fees.',
       stepNumber: findMatchingStepNumber(steps, ['roaming', 'primary sim', 'data line']),
     });
   }
@@ -717,11 +722,15 @@ export function buildContextualWarnings(
     evaluation.category === 'Mobile data configuration problem' ||
     session.problem === 'signal_no_internet'
   ) {
+    const hasVerifiedApn =
+      providerInfo.apnStatus === 'verified' && Boolean(providerInfo.defaultApn);
     warnings.push({
       id: 'info_optional_apn',
       severity: 'info',
       title: 'Optional APN Configuration & Device-Specific Settings',
-      message: `Manual APN editing is optional and only available when permitted by your device and carrier bundle. ${providerName}'s standard APN is "${providerInfo.defaultApn || 'automatic'}".`,
+      message: hasVerifiedApn
+        ? `Manual APN editing is optional and only available when permitted by your device and carrier bundle. ${providerName}'s verified APN is "${providerInfo.defaultApn}".`
+        : `Manual APN editing is optional and only available when permitted by your device and carrier bundle. ${providerName}'s manual APN is not verified in our directory — check your official confirmation email or support site before changing APN settings.`,
       detail: 'If the APN menu is hidden or locked by your carrier profile, do not force a full network reset before checking line selection and provider account balance.',
       stepNumber: findMatchingStepNumber(steps, ['apn', 'access point']),
     });
@@ -782,6 +791,10 @@ export function buildDiagnosticDiagram(
   const deviceLabel = getDeviceLabel(session);
   const symptomTitle = getSymptomTitle(session);
   const providerInfo = getProviderById(session.provider.providerId || 'other');
+  const verifiedApnLabel =
+    providerInfo.apnStatus === 'verified' && providerInfo.defaultApn
+      ? providerInfo.defaultApn
+      : '';
 
   // =========================================================================
   // FLOW 1: QR CODE SCANNING FAILURE (6 exact stages, installed vs new split)
@@ -1209,7 +1222,9 @@ export function buildDiagnosticDiagram(
           title: noSignal ? 'Airplane Mode & Manual Partner Search' : 'Verify Data Session & APN',
           detail: noSignal
             ? 'Toggle Airplane Mode 15s, then check Manual Network Selection if supported to attach to an authorized local partner.'
-            : `Verify APN ("${providerInfo.defaultApn || 'automatic'}") and confirm 4G/5G indicator appears.`,
+            : verifiedApnLabel
+            ? `Verify APN ("${verifiedApnLabel}") and confirm 4G/5G indicator appears.`
+            : 'Verify automatic APN / official provider APN instructions and confirm 4G/5G indicator appears.',
           status: 'action',
         },
         {
@@ -1329,14 +1344,18 @@ export function buildDiagnosticDiagram(
       : wrongSim
       ? 'Wrong SIM Assigned to Mobile Data'
       : apnNeedsCheck
-      ? `APN Verification Needed (${providerInfo.defaultApn || 'Provider APN'})`
+      ? verifiedApnLabel
+        ? `APN Verification Needed (${verifiedApnLabel})`
+        : 'APN Verification Needed (Check Official Provider Guidance)'
       : 'Data Session & Gateway Verification',
     branchTone: dataOff || wrongSim ? 'caution' : 'info',
     branchExplanation: dataOff
       ? 'Signal is available, but the master Cellular/Mobile Data toggle is switched OFF.'
       : wrongSim
       ? 'Signal is available, but another SIM line is currently assigned as the active Mobile Data SIM.'
-      : `Signal is present on ${deviceLabel}, so the flow isolates data line assignment, APN configuration ("${providerInfo.defaultApn || 'automatic'}"), and provider data balance.`,
+      : verifiedApnLabel
+      ? `Signal is present on ${deviceLabel}, so the flow isolates data line assignment, APN configuration ("${verifiedApnLabel}"), and provider data balance.`
+      : `Signal is present on ${deviceLabel}, so the flow isolates data line assignment, official APN configuration, and provider data balance.`,
     nodes: [
       {
         id: 'data-1',
@@ -1364,10 +1383,14 @@ export function buildDiagnosticDiagram(
         id: 'data-3',
         stageLabel: '3. APN & Network Mode Check',
         title: apnNeedsCheck
-          ? `Verify APN: "${providerInfo.defaultApn || 'Provider APN'}"`
+          ? verifiedApnLabel
+            ? `Verify APN: "${verifiedApnLabel}"`
+            : 'Verify Official APN Guidance'
           : 'APN & 4G/5G Mode Check',
         detail: apnNeedsCheck
-          ? `Check Cellular Data Network / Access Point Names (if editable on your device) and verify "${providerInfo.defaultApn || 'provider APN'}".`
+          ? verifiedApnLabel
+            ? `Check Cellular Data Network / Access Point Names (if editable on your device) and verify "${verifiedApnLabel}".`
+            : `Check your ${providerName} welcome email or official support site to confirm whether an APN edit is needed.`
           : 'Confirm APN matches provider specification and Network Mode is set to 5G Auto / LTE.',
         status: apnNeedsCheck ? 'attention' : 'confirmed',
         badge: apnNeedsCheck ? 'Verify APN' : 'Checked',

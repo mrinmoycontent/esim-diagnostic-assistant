@@ -61,6 +61,8 @@ function evaluateDiagnosisInternal(
   let brand: DeviceBrand = 'apple';
   let model = '';
   let providerId: EsimProviderId = 'other';
+  let customProviderName = '';
+  let customCountryName = '';
   let issue: IssueType = 'signal_no_internet';
   let location: LocationStatus = 'unknown';
   let answers: DiagnosticAnswers = {};
@@ -69,6 +71,8 @@ function evaluateDiagnosisInternal(
     brand = input.device.brand || 'apple';
     model = input.device.model || '';
     providerId = input.provider.providerId || 'other';
+    customProviderName = input.provider.customName || '';
+    customCountryName = input.provider.countryName || '';
     issue = input.problem || 'signal_no_internet';
     location = input.location || 'unknown';
     answers = input.answers || {};
@@ -77,6 +81,7 @@ function evaluateDiagnosisInternal(
     brand = ctx.brand;
     model = ctx.model;
     providerId = ctx.provider;
+    customProviderName = ctx.customProviderName || '';
     issue = ctx.issue;
     answers = ctx.answers || {};
     location = ctx.location || 'unknown';
@@ -105,10 +110,22 @@ function evaluateDiagnosisInternal(
   }
 
   const providerInfo = getProviderById(providerId);
-  const defaultApn = providerInfo.defaultApn || 'globaldata';
+  const hasVerifiedApn =
+    providerInfo.apnStatus === 'verified' && Boolean(providerInfo.defaultApn);
+  const defaultApn = hasVerifiedApn ? providerInfo.defaultApn : '';
   const providerName =
-    providerInfo.providerName || providerInfo.name || 'eSIM Provider';
-  const isDomesticAu = providerInfo.regionCategory === 'australia';
+    providerId === 'other' && customProviderName.trim()
+      ? customProviderName.trim()
+      : providerInfo.providerName || providerInfo.name || 'eSIM Provider';
+  const providerCountryLabel =
+    customCountryName && providerId === 'other'
+      ? customCountryName
+      : providerInfo.countryOrRegion || 'your home country';
+  const isDomesticCarrier =
+    providerInfo.regionCategory === 'australia' ||
+    providerInfo.regionCategory === 'domestic' ||
+    providerInfo.providerType === 'domestic_mno' ||
+    providerInfo.providerType === 'domestic_mvno';
   const isTravelEsim =
     providerInfo.regionCategory === 'travel' ||
     providerInfo.providerType === 'travel_esim';
@@ -435,17 +452,22 @@ function evaluateDiagnosisInternal(
 
     // 2B. VoLTE Disabled
     if (answers.volte_status === 'no') {
+      const isAuCarrier = providerInfo.countryCode === 'AU';
       return {
         id: 'volte_disabled_calls_failed',
-        title: 'VoLTE (Voice over LTE) is Disabled (3G Network Shutdown)',
+        title: isAuCarrier
+          ? 'VoLTE (Voice over LTE) is Disabled (3G Network Shutdown)'
+          : 'VoLTE (Voice over LTE) is Disabled',
         evidenceStrength: 'High',
         confidence: 'High',
         category: 'Device compatibility problem',
-        summaryReason: `Traditional 3G cellular networks have been decommissioned across Australia and globally. Because VoLTE is turned OFF on your ${model || 'phone'}, voice calls and SMS cannot transmit over modern 4G/5G networks.`,
+        summaryReason: isAuCarrier
+          ? `3G cellular networks have been shut down across Australia. Because VoLTE is turned OFF on your ${model || 'phone'}, voice calls and SMS cannot transmit over ${providerName}'s 4G/5G network.`
+          : `Modern 4G/5G mobile networks (including ${providerName} in ${providerCountryLabel}) rely on VoLTE for voice calling, and many countries have retired 3G networks. Because VoLTE is turned OFF on your ${model || 'phone'}, calls or SMS may fail.`,
         whyIdentified: [
           'You reported outgoing/incoming voice calls or SMS are failing.',
           'VoLTE (Voice over LTE) is disabled in your phone settings or not supported on this SIM profile.',
-          `Telco networks (including ${providerInfo.hostNetwork || 'all major carriers'}) require VoLTE for voice call routing post-3G closure.`,
+          `Carrier networks (${providerInfo.hostNetwork || providerName}) require VoLTE for voice routing over 4G/5G.`,
         ],
         solutionSteps: [
           {
@@ -1321,24 +1343,24 @@ function evaluateDiagnosisInternal(
         answers.data_roaming_on === 'no' ||
         answers.roaming_enabled === 'not_sure')
     ) {
-      if (isDomesticAu && location === 'international') {
+      if (isDomesticCarrier && location === 'international') {
         return {
           id: 'domestic_esim_roaming_abroad',
           title: `Domestic ${providerName} eSIM Abroad: International Roaming Add-On Required`,
           evidenceStrength: 'High',
           confidence: 'High',
           category: 'Roaming problem',
-          summaryReason: `Your ${model || 'phone'} is connected to foreign cell towers abroad with your domestic ${providerName} (Australia) eSIM. Domestic Australian mobile carriers do not automatically connect to overseas data networks without an active International Roaming Pack or bolt-on.`,
+          summaryReason: `Your ${model || 'phone'} is connected to foreign cell towers abroad with your domestic ${providerName} (${providerCountryLabel}) eSIM. Domestic mobile carriers generally require an active International Roaming Pack or roaming pass to pass data outside ${providerCountryLabel}.`,
           whyIdentified: [
-            `You are traveling abroad outside Australia with your ${providerName} domestic eSIM.`,
-            'The phone is connected to a local tower but mobile data routing is restricted by roaming policy.',
-            `${providerName}'s domestic host network (${providerInfo.hostNetwork || 'Telstra/Optus/Vodafone'}) requires an active roaming partner pack for data outside Australia.`,
+            `You are traveling abroad outside ${providerCountryLabel} with your ${providerName} domestic eSIM.`,
+            'The phone is connected to a local tower but mobile data routing is restricted by roaming policy or device Data Roaming toggle.',
+            `${providerName} (${providerInfo.hostNetwork || providerCountryLabel}) requires an active roaming pass or international roaming activation for data outside ${providerCountryLabel}.`,
           ],
           solutionSteps: [
             {
               stepNumber: 1,
               title: `Activate an International Roaming Pack in ${providerName} App`,
-              instruction: `Open the ${providerName} mobile app or log into your account portal and purchase/activate an International Roaming Pack for your current destination country.`,
+              instruction: `Open the ${providerName} mobile app or log into your account portal to confirm an International Roaming Pack is active and check roaming rates for your destination country.`,
             },
             {
               stepNumber: 2,
@@ -1352,7 +1374,7 @@ function evaluateDiagnosisInternal(
               pathBadge: getRoamingPath(),
             },
           ],
-          providerSpecificNote: `${providerName} is an Australian domestic provider. International roaming requires an active roaming bolt-on in your account.`,
+          providerSpecificNote: `${providerName} is a ${providerCountryLabel} domestic provider. International roaming requires an active roaming add-on or international roaming allowance in your account.`,
           preventionAdvice:
             'Purchase your domestic carrier roaming pack or a dedicated travel eSIM before boarding your flight.',
         };
@@ -1404,51 +1426,67 @@ function evaluateDiagnosisInternal(
       const isUnsure = answers.apn_configured === 'not_sure';
       return {
         id: isUnsure ? 'apn_verification_required' : 'apn_configuration_needed',
-        title: isUnsure
-          ? `APN (Access Point Name) Verification Required: "${defaultApn}"`
-          : `APN (Access Point Name) Missing or Incorrect: "${defaultApn}"`,
-        evidenceStrength: 'High',
-        confidence: 'High',
+        title: hasVerifiedApn
+          ? isUnsure
+            ? `APN (Access Point Name) Verification Required: "${defaultApn}"`
+            : `APN (Access Point Name) Missing or Incorrect: "${defaultApn}"`
+          : isUnsure
+          ? 'APN (Access Point Name) Verification Required'
+          : 'APN (Access Point Name) Needs Provider Verification',
+        evidenceStrength: hasVerifiedApn ? 'High' : 'Medium',
+        confidence: hasVerifiedApn ? 'High' : 'Medium',
         category: 'APN/configuration problem',
-        summaryReason: isUnsure
-          ? `Your device has active signal, but the APN (Access Point Name) configuration for ${providerName} is unverified ("Not Sure"). Mobile internet packets cannot be transmitted without verifying the APN setting is set to "${defaultApn}".`
-          : `Your ${model || 'phone'} is connected to the radio cell tower, but the data gateway APN for ${providerName} is missing or improperly configured. Internet packets cannot route without the exact APN string "${defaultApn}".`,
+        summaryReason: hasVerifiedApn
+          ? isUnsure
+            ? `Your device has active signal, but the APN (Access Point Name) configuration for ${providerName} is unverified ("Not Sure"). Mobile internet packets cannot be transmitted without verifying the APN setting is set to "${defaultApn}".`
+            : `Your ${model || 'phone'} is connected to the radio cell tower, but the data gateway APN for ${providerName} is missing or improperly configured. Internet packets cannot route without the exact APN string "${defaultApn}".`
+          : `Your device has active signal, and APN configuration for ${providerName} has not been confirmed. Because ${providerName}'s manual APN is not verified in our directory (or uses automatic carrier settings), verify the official APN in your welcome email or support portal before editing.`,
         whyIdentified: [
           'You reported that signal bars are present, but internet connectivity is failing.',
           isUnsure
             ? 'The APN (Access Point Name) configuration is unverified ("Not Sure").'
-            : 'The APN is confirmed not configured or left as default/blank.',
-          `${providerName} requires the specific APN: "${defaultApn}".`,
+            : 'The APN is reported not configured or left as blank/default.',
+          hasVerifiedApn
+            ? `${providerName} uses the verified APN: "${defaultApn}".`
+            : `Exact manual APN for ${providerName} is unverified in our directory; check your official confirmation email or provider support portal.`,
         ],
         solutionSteps: [
           {
             stepNumber: 1,
-            title: 'Open APN Settings on Your Phone',
+            title: 'Open APN Settings on Your Phone (If Editable)',
             instruction:
               brand === 'apple'
-                ? 'Go to Settings > Cellular > Tap your eSIM > Tap "Cellular Data Network".'
+                ? 'Go to Settings > Cellular > Tap your eSIM > Check if "Cellular Data Network" is visible (some carriers lock this automatically).'
                 : brand === 'samsung'
-                ? 'Go to Settings > Connections > Mobile networks > Access Point Names > Select eSIM at the bottom > Tap "Add" or edit existing APN.'
-                : 'Go to Settings > Network & internet > SIMs > Tap eSIM > Access Point Names > Tap "+" to add a new APN.',
+                ? 'Go to Settings > Connections > Mobile networks > Access Point Names > Select eSIM.'
+                : 'Go to Settings > Network & internet > SIMs > Tap eSIM > Access Point Names.',
             pathBadge: getApnPath(),
           },
-          {
-            stepNumber: 2,
-            title: `Set / Verify APN field is exactly: "${defaultApn}"`,
-            instruction: `In the "APN" field (and LTE Setup APN if present), type exactly: ${defaultApn}. Leave Username and Password blank unless specifically instructed by ${providerName}.`,
-            copyableValue: defaultApn,
-            copyableLabel: `${providerName} APN`,
-          },
+          hasVerifiedApn
+            ? {
+                stepNumber: 2,
+                title: `Set / Verify APN field is exactly: "${defaultApn}"`,
+                instruction: `In the "APN" field (and LTE Setup APN if present), enter: ${defaultApn}. Leave Username and Password blank unless specifically instructed by ${providerName}.`,
+                copyableValue: defaultApn,
+                copyableLabel: `${providerName} APN`,
+              }
+            : {
+                stepNumber: 2,
+                title: `Verify Official APN Instructions from ${providerName}`,
+                instruction: `Check your ${providerName} welcome email, app, or official website for any required APN string. If your device manages APN automatically, keep the carrier default.`,
+              },
           {
             stepNumber: 3,
-            title: 'Save APN & Toggle Airplane Mode',
+            title: 'Save (If Updated) & Toggle Airplane Mode',
             instruction:
-              'Tap Save, select the new APN, and toggle Airplane Mode ON for 10 seconds and OFF to force data reconnection with the new gateway.',
+              'If you updated an APN field, tap Save, select it, and toggle Airplane Mode ON for 10 seconds and OFF to refresh your data session.',
           },
         ],
-        providerSpecificNote: `${providerName} official APN recommendation: "${defaultApn}". ${providerInfo.notes || ''}`,
+        providerSpecificNote: hasVerifiedApn
+          ? `${providerName} verified APN: "${defaultApn}". ${providerInfo.apnNote || providerInfo.notes || ''}`.trim()
+          : `${providerName}: Exact manual APN is unverified / carrier-managed. Check official ${providerName} documentation before making manual APN changes.`,
         preventionAdvice:
-          'Double check for accidental spaces or typos when entering APN names.',
+          'Avoid typing unverified APN values; always match your provider confirmation email or automatic carrier profile.',
       };
     }
 
@@ -1686,13 +1724,19 @@ function evaluateDiagnosisInternal(
           : []),
         ...(answers.apn_configured !== 'yes'
           ? [
-              {
-                title: `Verify APN is Set to: "${defaultApn}"`,
-                instruction: `Check Cellular Data Network / Access Point Names and ensure APN is typed as "${defaultApn}".`,
-                copyableValue: defaultApn,
-                copyableLabel: 'APN Setting',
-                pathBadge: getApnPath(),
-              },
+              hasVerifiedApn
+                ? {
+                    title: `Verify APN is Set to: "${defaultApn}"`,
+                    instruction: `Check Cellular Data Network / Access Point Names and ensure APN is typed as "${defaultApn}".`,
+                    copyableValue: defaultApn,
+                    copyableLabel: 'APN Setting',
+                    pathBadge: getApnPath(),
+                  }
+                : {
+                    title: `Check Official APN Instructions for ${providerName}`,
+                    instruction: `Check your ${providerName} welcome email or official support portal to verify whether a custom APN is needed or automatic carrier settings apply.`,
+                    pathBadge: getApnPath(),
+                  },
             ]
           : []),
         ...(answers.restarted_device !== 'yes'
@@ -1709,7 +1753,9 @@ function evaluateDiagnosisInternal(
           instruction: `Confirm remaining high-speed data balance in your ${providerName} app/portal and contact support if data packets still fail to route.`,
         },
       ]),
-      providerSpecificNote: `${providerName} APN is "${defaultApn}".`,
+      providerSpecificNote: hasVerifiedApn
+        ? `${providerName} verified APN is "${defaultApn}".`
+        : `${providerName}: exact manual APN is unverified / carrier-managed.`,
       preventionAdvice:
         'Always check SIM data line assignment when using dual SIMs.',
     };
