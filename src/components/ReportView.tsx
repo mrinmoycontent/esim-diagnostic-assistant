@@ -139,17 +139,18 @@ export const ReportView: React.FC<ReportViewProps> = ({
   }, [reportTimestamp]);
 
   const shouldShowDoNotDeleteWarning =
-    session.answers?.esim_installed === 'yes' ||
-    evaluation.id === 'qr_profile_already_installed_check_activation' ||
-    evaluation.id === 'qr_profile_listed_identity_unconfirmed' ||
-    evaluation.id === 'carrier_activation_pending' ||
-    evaluation.id === 'qr_activation_pending' ||
-    (session.answers?.esim_installed !== 'no' &&
-      (session.problem === 'wont_activate' ||
-        session.problem === 'installed_no_signal' ||
-        session.problem === 'signal_no_internet' ||
-        session.problem === 'slow_internet' ||
-        session.problem === 'qr_code_error'));
+    evaluation.id !== 'device_incompatible_esim' &&
+    (session.answers?.esim_installed === 'yes' ||
+      evaluation.id === 'qr_profile_already_installed_check_activation' ||
+      evaluation.id === 'qr_profile_listed_identity_unconfirmed' ||
+      evaluation.id === 'carrier_activation_pending' ||
+      evaluation.id === 'qr_activation_pending' ||
+      (session.answers?.esim_installed !== 'no' &&
+        (session.problem === 'wont_activate' ||
+          session.problem === 'installed_no_signal' ||
+          session.problem === 'signal_no_internet' ||
+          session.problem === 'slow_internet' ||
+          session.problem === 'qr_code_error')));
 
   const sortedContextualWarnings = useMemo(() => {
     const items = evaluation.contextualWarnings || [];
@@ -332,46 +333,55 @@ export const ReportView: React.FC<ReportViewProps> = ({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-6 sm:py-10">
+    <div className="w-full max-w-4xl mx-auto px-4 py-6 sm:py-10 print-report-wrapper">
       {/* Top Action Bar (hidden on print) */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 no-print">
-        <button
-          id="back-to-results-btn"
-          onClick={onBackToResult}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Solution View</span>
-        </button>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+      <div className="flex flex-col gap-2 mb-6 no-print">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <button
-            id="copy-full-report-btn"
-            onClick={handleCopyReport}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+            id="back-to-results-btn"
+            type="button"
+            onClick={onBackToResult}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
           >
-            {copied ? (
-              <>
-                <Check className="w-4 h-4 text-emerald-600" />
-                <span className="text-emerald-700">Copied to Clipboard!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4 text-slate-500" />
-                <span>Copy for Support Chat</span>
-              </>
-            )}
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Solution View</span>
           </button>
 
-          <button
-            id="print-report-btn"
-            onClick={handlePrint}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-bold rounded-xl transition-colors shadow-sm shadow-blue-600/20 cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Print / Save as PDF</span>
-          </button>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              id="copy-full-report-btn"
+              type="button"
+              onClick={handleCopyReport}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span className="text-emerald-700">Copied to Clipboard!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4 text-slate-500" />
+                  <span>Copy for Support Chat</span>
+                </>
+              )}
+            </button>
+
+            <button
+              id="print-report-btn"
+              type="button"
+              onClick={handlePrint}
+              title="Opens your browser's print dialog (choose Save as PDF to export)"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-bold rounded-xl transition-colors shadow-sm shadow-blue-600/20 cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Print / Save as PDF</span>
+            </button>
+          </div>
         </div>
+        <p className="text-[11px] text-slate-500 sm:text-right">
+          Opens your browser&apos;s print dialog — select <strong>Save as PDF</strong> to save a PDF copy.
+        </p>
       </div>
 
       {/* Printable Sheet Card */}
@@ -624,7 +634,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
               return (
                 <div
                   key={q.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs gap-1.5"
+                  className="print-avoid-break flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 print:border-slate-300 text-xs gap-1.5"
                 >
                   <span className="text-slate-700 font-medium">
                     {idx + 1}. {q.text}
@@ -714,11 +724,12 @@ export const ReportView: React.FC<ReportViewProps> = ({
             )}
 
             {evaluation.escalationMessage && (
-              <div className="p-4 bg-slate-900 text-slate-100 rounded-2xl border border-slate-800 text-xs font-mono">
-                <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800 text-slate-300 font-sans font-semibold">
+              <div className="p-4 bg-slate-900 text-slate-100 print:bg-slate-50 print:text-slate-950 rounded-2xl border border-slate-800 print:border-slate-400 text-xs font-mono">
+                <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800 print:border-slate-300 text-slate-300 print:text-slate-900 font-sans font-semibold">
                   <span>Customer/Provider Message</span>
                   <button
                     id="copy-support-msg-report-btn"
+                    type="button"
                     onClick={handleCopyMsg}
                     className="no-print inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
@@ -735,7 +746,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                     )}
                   </button>
                 </div>
-                <p className="text-slate-200 whitespace-pre-wrap">
+                <p className="text-slate-200 print:text-slate-950 whitespace-pre-wrap">
                   "{evaluation.escalationMessage}"
                 </p>
               </div>

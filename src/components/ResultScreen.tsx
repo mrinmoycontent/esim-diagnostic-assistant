@@ -122,26 +122,33 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   const severityMeta = evaluation.severity ? getSeverityBadge(evaluation.severity) : null;
 
   const shouldShowDoNotDeleteWarning =
-    session.answers?.esim_installed === 'yes' ||
-    evaluation.id === 'qr_profile_already_installed_check_activation' ||
-    evaluation.id === 'qr_profile_listed_identity_unconfirmed' ||
-    evaluation.id === 'carrier_activation_pending' ||
-    evaluation.id === 'qr_activation_pending' ||
-    (session.answers?.esim_installed !== 'no' &&
-      (session.problem === 'wont_activate' ||
-        session.problem === 'installed_no_signal' ||
-        session.problem === 'signal_no_internet' ||
-        session.problem === 'slow_internet' ||
-        session.problem === 'qr_code_error'));
+    evaluation.id !== 'device_incompatible_esim' &&
+    (session.answers?.esim_installed === 'yes' ||
+      evaluation.id === 'qr_profile_already_installed_check_activation' ||
+      evaluation.id === 'qr_profile_listed_identity_unconfirmed' ||
+      evaluation.id === 'carrier_activation_pending' ||
+      evaluation.id === 'qr_activation_pending' ||
+      (session.answers?.esim_installed !== 'no' &&
+        (session.problem === 'wont_activate' ||
+          session.problem === 'installed_no_signal' ||
+          session.problem === 'signal_no_internet' ||
+          session.problem === 'slow_internet' ||
+          session.problem === 'qr_code_error')));
 
   const sortedContextualWarnings = React.useMemo(() => {
     const items = evaluation.contextualWarnings || [];
+    const seen = new Set<string>();
+    const deduped = items.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
     const order: Record<WarningSeverity, number> = {
       critical: 0,
       caution: 1,
       info: 2,
     };
-    return [...items].sort((a, b) => order[a.severity] - order[b.severity]);
+    return [...deduped].sort((a, b) => order[a.severity] - order[b.severity]);
   }, [evaluation.contextualWarnings]);
 
   const confirmedFacts = evaluation.confirmedFacts || [];
@@ -421,7 +428,9 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             Customer Safety Guidelines:
           </strong>
           <ul className="text-emerald-800 list-disc list-inside space-y-0.5 leading-relaxed text-[11px]">
-            <li><strong>Do not delete your eSIM profile</strong> from settings unless your provider specifically instructs you or re-issues a replacement QR code.</li>
+            {!shouldShowDoNotDeleteWarning && (
+              <li><strong>Do not delete your eSIM profile</strong> from settings unless your provider specifically instructs you or re-issues a replacement QR code.</li>
+            )}
             <li>No premature network resets are recommended as a first step — follow the structured troubleshooting checks below.</li>
           </ul>
         </div>

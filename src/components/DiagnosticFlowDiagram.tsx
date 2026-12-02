@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -201,12 +201,15 @@ export const DiagnosticFlowDiagram: React.FC<DiagnosticFlowDiagramProps> = ({
   evaluation,
   printMode = false,
 }) => {
-  const diagram = buildDiagnosticDiagram(session, evaluation);
+  const diagram = useMemo(
+    () => buildDiagnosticDiagram(session, evaluation),
+    [session, evaluation]
+  );
 
   return (
     <section
       aria-label={diagram.flowTitle}
-      className={`rounded-2xl border border-slate-200 bg-white print-avoid-break ${
+      className={`rounded-2xl border border-slate-200 print:border-slate-400 bg-white print-avoid-break ${
         printMode ? 'p-4 sm:p-5' : 'p-5 sm:p-6 shadow-xs'
       }`}
     >

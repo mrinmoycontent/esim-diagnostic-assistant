@@ -49,7 +49,7 @@ export const DebugSessionPanel: React.FC<DebugSessionPanelProps> = ({
   const answeredCount = activeQuestions.filter((q) => session.answers[q.id] !== undefined).length;
 
   return (
-    <aside aria-label="Diagnostic Engine Debug Panel" className="fixed bottom-3 right-3 z-50 max-w-lg w-[calc(100vw-24px)] font-mono text-xs">
+    <aside aria-label="Diagnostic Engine Debug Panel" className="fixed bottom-3 right-3 z-50 max-w-lg w-[calc(100vw-24px)] font-mono text-xs no-print">
       {/* Floating Toggle Pill */}
       <div className="flex items-center justify-end">
         <button
