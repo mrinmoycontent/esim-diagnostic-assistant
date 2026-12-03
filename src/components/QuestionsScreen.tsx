@@ -30,7 +30,6 @@ interface QuestionsScreenProps {
   onAnswer: (questionId: string, optionId: string) => void;
   onPrevQuestion: () => void;
   onNextQuestion: () => void;
-  onJumpToQuestion: (index: number) => void;
   onSubmitDiagnosis: () => void;
   validationError?: string | null;
 }
@@ -42,7 +41,6 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
   onAnswer,
   onPrevQuestion,
   onNextQuestion,
-  onJumpToQuestion,
   onSubmitDiagnosis,
   validationError,
 }) => {
@@ -114,23 +112,30 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
         </div>
       </div>
 
-      {/* Question Stepper / Jump Bar */}
-      <div className="flex items-center gap-1.5 mb-6 overflow-x-auto pb-1">
+      {/* Non-interactive Visual Question Progress Indicator */}
+      <div
+        id="question-progress-indicator"
+        role="progressbar"
+        aria-label="Diagnostic question progress"
+        aria-valuenow={currentIndex + 1}
+        aria-valuemin={1}
+        aria-valuemax={questions.length}
+        className="flex items-center gap-1.5 mb-6 overflow-x-auto pb-1 select-none"
+      >
         {questions.map((q, idx) => {
           const isAnswered = session.answers[q.id] !== undefined;
           const isCurrent = idx === currentIndex;
           return (
-            <button
+            <div
               key={q.id}
-              id={`jump-q-${idx + 1}`}
-              onClick={() => onJumpToQuestion(idx)}
-              title={`Question ${idx + 1}: ${q.text}`}
-              className={`flex-1 min-w-[32px] h-2.5 rounded-full transition-all duration-200 cursor-pointer ${
+              data-question-step={idx + 1}
+              aria-current={isCurrent ? 'step' : undefined}
+              className={`flex-1 min-w-[32px] h-2.5 rounded-full transition-all duration-200 pointer-events-none ${
                 isCurrent
                   ? 'bg-blue-600 ring-2 ring-blue-600/30'
                   : isAnswered
-                  ? 'bg-emerald-500 hover:bg-emerald-600'
-                  : 'bg-slate-200 hover:bg-slate-300'
+                  ? 'bg-emerald-500'
+                  : 'bg-slate-200'
               }`}
             />
           );
@@ -245,6 +250,7 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
       <div className="flex items-center justify-between gap-4">
         <button
           id="prev-question-btn"
+          type="button"
           onClick={onPrevQuestion}
           disabled={currentIndex === 0}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 disabled:opacity-40 disabled:hover:bg-transparent rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
@@ -256,11 +262,13 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
         {isLastQuestion ? (
           <button
             id="calculate-diagnosis-btn"
+            type="button"
             onClick={onSubmitDiagnosis}
-            className={`inline-flex items-center gap-2 px-6 py-3 text-white text-sm font-bold rounded-xl shadow-md transition-all cursor-pointer ${
+            disabled={!allAnswered}
+            className={`inline-flex items-center gap-2 px-6 py-3 text-white text-sm font-bold rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:shadow-none ${
               allAnswered
                 ? 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 shadow-blue-600/20'
-                : 'bg-slate-800 hover:bg-slate-900'
+                : 'bg-slate-500'
             }`}
           >
             <span>Analyze Diagnosis</span>
@@ -269,8 +277,10 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
         ) : (
           <button
             id="next-question-btn"
+            type="button"
             onClick={onNextQuestion}
-            className="inline-flex items-center gap-1.5 px-6 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-md shadow-blue-600/20 transition-all cursor-pointer"
+            disabled={!selectedAnswer}
+            className="inline-flex items-center gap-1.5 px-6 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:bg-slate-400 disabled:opacity-50 disabled:shadow-none text-white text-sm font-bold rounded-xl shadow-md shadow-blue-600/20 transition-all cursor-pointer disabled:cursor-not-allowed"
           >
             <span>Next Question</span>
             <ChevronRight className="w-4 h-4" />
