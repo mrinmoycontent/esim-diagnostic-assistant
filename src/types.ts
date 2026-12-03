@@ -394,6 +394,7 @@ export type TravelEsimStatus = 'yes' | 'no' | 'unsure';
 
 export type TravelSectionTab =
   | 'details'
+  | 'before_travel'
   | 'readiness'
   | 'setup'
   | 'arrival'
@@ -412,16 +413,16 @@ export interface CountryOption {
 export interface TravelTripDetails {
   homeCountryCode: string;
   destinationCountryCode: string;
-  deviceBrand: DeviceBrand;
+  deviceBrand: DeviceBrand | '';
   deviceModel: string;
   customModel?: string;
-  os: TravelOS;
-  duration: TravelDurationOption;
+  os: TravelOS | '';
+  duration: TravelDurationOption | '';
   customDurationDays?: string;
-  hasTravelEsim: TravelEsimStatus;
+  hasTravelEsim: TravelEsimStatus | '';
   travelProviderId?: string;
   customProviderName?: string;
-  connectionMethod?: TravelConnectionMethod;
+  connectionMethod?: TravelConnectionMethod | '';
 }
 
 export type ReadinessStatus =

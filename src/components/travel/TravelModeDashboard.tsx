@@ -1,14 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Plane,
-  SlidersHorizontal,
-  BookOpen,
-  ClipboardCheck,
-  Home,
   Wrench,
   ArrowLeft,
   Info,
-  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import {
   TravelReadinessScenario,
@@ -19,6 +16,7 @@ import {
 } from '../../types';
 import { getCountryName } from '../../data/countriesData';
 import {
+  EMPTY_TRAVEL_TRIP_DETAILS,
   getArrivalChecklistItems,
   getDisplayModelName,
   getDurationLabel,
@@ -29,8 +27,7 @@ import {
   evaluateReadiness,
 } from '../../data/travelReadinessData';
 import { TravelDetailsForm } from './TravelDetailsForm';
-import { TravelReadinessCheck } from './TravelReadinessCheck';
-import { TravelSetupGuide } from './TravelSetupGuide';
+import { BeforeYouTravelStage } from './BeforeYouTravelStage';
 import { ArrivalChecklist } from './ArrivalChecklist';
 import { ReturningHomeGuide } from './ReturningHomeGuide';
 import { TravelTroubleshooting } from './TravelTroubleshooting';
@@ -42,20 +39,24 @@ const STORAGE_KEY_SETUP = 'esim_travel_mode_setup_reviewed_v1';
 const STORAGE_KEY_PHASE_A = 'esim_travel_mode_phase_a_v1';
 const STORAGE_KEY_RETURN = 'esim_travel_mode_return_steps_v1';
 
-const DEFAULT_TRIP_DETAILS: TravelTripDetails = {
-  homeCountryCode: 'AU',
-  destinationCountryCode: 'JP',
-  deviceBrand: 'apple',
-  deviceModel: 'iPhone 15 Pro / 15 Pro Max',
-  customModel: '',
-  os: 'ios',
-  duration: '1-2_weeks',
-  customDurationDays: '',
-  hasTravelEsim: 'yes',
-  travelProviderId: 'not_decided',
-  customProviderName: '',
-  connectionMethod: 'travel_esim',
-};
+type JourneyStageId = 'details' | 'before_travel' | 'arrival' | 'return_home';
+
+const JOURNEY_STAGES: {
+  id: JourneyStageId;
+  stepNumber: number;
+  title: string;
+  shortTitle: string;
+}[] = [
+  { id: 'details', stepNumber: 1, title: 'Your Trip', shortTitle: 'Your Trip' },
+  {
+    id: 'before_travel',
+    stepNumber: 2,
+    title: 'Before You Travel',
+    shortTitle: 'Before Travel',
+  },
+  { id: 'arrival', stepNumber: 3, title: 'After Landing', shortTitle: 'After Landing' },
+  { id: 'return_home', stepNumber: 4, title: 'Returning Home', shortTitle: 'Return Home' },
+];
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -65,6 +66,18 @@ function readStorage<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+export function isTravelTripReady(trip: TravelTripDetails): boolean {
+  return Boolean(
+    trip.homeCountryCode &&
+      trip.destinationCountryCode &&
+      trip.homeCountryCode !== trip.destinationCountryCode &&
+      trip.os &&
+      trip.deviceBrand &&
+      trip.deviceModel &&
+      trip.connectionMethod
+  );
 }
 
 interface TravelModeDashboardProps {
@@ -77,8 +90,12 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   onStartDiagnostics,
 }) => {
   const [activeTab, setActiveTab] = useState<TravelSectionTab>('details');
+  const [lastStageBeforeTroubleshoot, setLastStageBeforeTroubleshoot] =
+    useState<JourneyStageId>('details');
+  const [stageGateNotice, setStageGateNotice] = useState<string | null>(null);
+
   const [trip, setTrip] = useState<TravelTripDetails>(() => ({
-    ...DEFAULT_TRIP_DETAILS,
+    ...EMPTY_TRAVEL_TRIP_DETAILS,
     ...readStorage<Partial<TravelTripDetails>>(STORAGE_KEY_TRIP, {}),
   }));
   const [readiness, setReadiness] = useState<TravelReadinessState>(() => ({
@@ -105,6 +122,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   const [selectedTroubleshootId, setSelectedTroubleshootId] =
     useState<TravelTroubleshootingId>('no_network_after_arrival');
 
+  // Preserve Travel Mode progress across all existing esim_travel_mode_* keys
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY_TRIP, JSON.stringify(trip));
@@ -115,10 +133,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        STORAGE_KEY_READINESS,
-        JSON.stringify(readiness)
-      );
+      window.localStorage.setItem(STORAGE_KEY_READINESS, JSON.stringify(readiness));
     } catch {
       // Ignore storage quota errors safely
     }
@@ -126,10 +141,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        STORAGE_KEY_ARRIVAL,
-        JSON.stringify(arrivalChecked)
-      );
+      window.localStorage.setItem(STORAGE_KEY_ARRIVAL, JSON.stringify(arrivalChecked));
     } catch {
       // Ignore storage quota errors safely
     }
@@ -137,10 +149,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        STORAGE_KEY_SETUP,
-        JSON.stringify(setupReviewed)
-      );
+      window.localStorage.setItem(STORAGE_KEY_SETUP, JSON.stringify(setupReviewed));
     } catch {
       // Ignore storage quota errors safely
     }
@@ -159,10 +168,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        STORAGE_KEY_RETURN,
-        JSON.stringify(returnChecked)
-      );
+      window.localStorage.setItem(STORAGE_KEY_RETURN, JSON.stringify(returnChecked));
     } catch {
       // Ignore storage quota errors safely
     }
@@ -173,17 +179,35 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
     [trip]
   );
   const arrivalDoneCount = checklistItems.filter((i) => arrivalChecked[i.id]).length;
-  const arrivalPercent = Math.round((arrivalDoneCount / checklistItems.length) * 100);
 
-  const homeName = getCountryName(trip.homeCountryCode) || 'Not set';
-  const destName = getCountryName(trip.destinationCountryCode) || 'Not set';
+  const homeName = getCountryName(trip.homeCountryCode) || '';
+  const destName = getCountryName(trip.destinationCountryCode) || '';
   const modelName = getDisplayModelName(trip);
   const durationLabel = getDurationLabel(trip.duration, trip.customDurationDays);
   const providerInfo = getTravelProviderInfo(trip);
+  const tripReady = isTravelTripReady(trip);
 
   const readinessEval = useMemo(
     () => evaluateReadiness(trip, readiness),
     [trip, readiness]
+  );
+
+  // Normalize legacy 'readiness' / 'setup' tab states onto Stage 2 ('before_travel')
+  const normalizedStage: JourneyStageId =
+    activeTab === 'before_travel' || activeTab === 'readiness' || activeTab === 'setup'
+      ? 'before_travel'
+      : activeTab === 'arrival'
+      ? 'arrival'
+      : activeTab === 'return_home'
+      ? 'return_home'
+      : activeTab === 'troubleshooting'
+      ? lastStageBeforeTroubleshoot
+      : 'details';
+
+  const currentStageMeta =
+    JOURNEY_STAGES.find((s) => s.id === normalizedStage) || JOURNEY_STAGES[0];
+  const progressPercent = Math.round(
+    (currentStageMeta.stepNumber / JOURNEY_STAGES.length) * 100
   );
 
   const handleToggleArrivalItem = (itemId: string) => {
@@ -219,10 +243,11 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   };
 
   const handleResetTrip = () => {
-    setTrip(DEFAULT_TRIP_DETAILS);
+    setTrip(EMPTY_TRAVEL_TRIP_DETAILS);
     setSetupReviewed({});
     setActiveScenarioId(null);
     setBackupBeforeScenario(null);
+    setStageGateNotice(null);
   };
 
   const handleApplyScenario = (scenario: TravelReadinessScenario) => {
@@ -249,67 +274,33 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
     setBackupBeforeScenario(null);
   };
 
-  const handleOpenTroubleshootingIssue = (issueId: TravelTroubleshootingId) => {
-    setSelectedTroubleshootId(issueId);
+  const handleOpenTroubleshootingIssue = (issueId?: TravelTroubleshootingId) => {
+    setLastStageBeforeTroubleshoot(normalizedStage);
+    if (issueId) {
+      setSelectedTroubleshootId(issueId);
+    }
+    setStageGateNotice(null);
     setActiveTab('troubleshooting');
   };
 
-  const navItems: {
-    id: TravelSectionTab;
-    label: string;
-    shortLabel: string;
-    icon: React.ReactNode;
-    meta?: string;
-  }[] = [
-    {
-      id: 'details',
-      label: 'Travel Details',
-      shortLabel: 'Details',
-      icon: <SlidersHorizontal className="w-4 h-4 shrink-0" />,
-    },
-    {
-      id: 'readiness',
-      label: 'Readiness Check',
-      shortLabel: 'Readiness',
-      icon: <ShieldCheck className="w-4 h-4 shrink-0" />,
-      meta:
-        readinessEval.overallStatus === 'incompatible'
-          ? 'Issue'
-          : `${readinessEval.verifiedCount}/4`,
-    },
-    {
-      id: 'setup',
-      label: 'Setup Guide',
-      shortLabel: 'Setup Guide',
-      icon: <BookOpen className="w-4 h-4 shrink-0" />,
-      meta: '8 steps',
-    },
-    {
-      id: 'arrival',
-      label: 'Arrival Checklist',
-      shortLabel: 'Checklist',
-      icon: <ClipboardCheck className="w-4 h-4 shrink-0" />,
-      meta: `${arrivalDoneCount}/${checklistItems.length}`,
-    },
-    {
-      id: 'return_home',
-      label: 'Returning Home',
-      shortLabel: 'Return Home',
-      icon: <Home className="w-4 h-4 shrink-0" />,
-    },
-    {
-      id: 'troubleshooting',
-      label: 'Travel Troubleshooting',
-      shortLabel: 'Troubleshoot',
-      icon: <Wrench className="w-4 h-4 shrink-0" />,
-      meta: '6 guides',
-    },
-  ];
+  const handleSelectStage = (stageId: JourneyStageId) => {
+    if (stageId !== 'details' && !tripReady) {
+      setStageGateNotice(
+        'Please complete Step 1 (home country, destination, phone, and connection method) before moving to the next stage.'
+      );
+      setActiveTab('details');
+      return;
+    }
+    setStageGateNotice(null);
+    setActiveTab(stageId);
+  };
+
+  const isTroubleshootingView = activeTab === 'troubleshooting';
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
-      {/* Top Dashboard Breadcrumb / Context Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-6 border-b border-slate-200">
+    <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
+      {/* Compact Context Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-1.5">
             <button
@@ -330,272 +321,239 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
               <Plane className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight leading-tight">
-                Travel eSIM Mode
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight leading-tight">
+                Travel Mode Guide
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="font-semibold text-slate-800">
-                  {homeName} &rarr; {destName}
-                </span>
-                <span aria-hidden="true" className="text-slate-300">·</span>
-                <span>{modelName} ({trip.os === 'ios' ? 'iOS' : 'Android'})</span>
-                <span aria-hidden="true" className="text-slate-300">·</span>
-                <span>{durationLabel}</span>
-                {providerInfo.isNamed && (
+              <p id="travel-trip-summary-line" className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                {homeName && destName ? (
                   <>
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span>{providerInfo.displayName}</span>
+                    <span className="font-semibold text-slate-800">
+                      {homeName} &rarr; {destName}
+                    </span>
+                    {trip.os && (
+                      <>
+                        <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
+                        <span>
+                          {modelName} ({trip.os === 'ios' ? 'iOS' : 'Android'})
+                        </span>
+                      </>
+                    )}
+                    {trip.connectionMethod && (
+                      <>
+                        <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
+                        <span>
+                          {trip.connectionMethod === 'carrier_roaming'
+                            ? 'Home-Carrier Roaming'
+                            : 'Separate Travel eSIM'}
+                        </span>
+                      </>
+                    )}
+                    {trip.duration && (
+                      <>
+                        <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
+                        <span>{durationLabel}</span>
+                      </>
+                    )}
+                    {providerInfo.isNamed && (
+                      <>
+                        <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
+                        <span>{providerInfo.displayName}</span>
+                      </>
+                    )}
                   </>
+                ) : (
+                  <span>
+                    Select your route, phone, and connection method below to build your trip guide.
+                  </span>
                 )}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Arrival Progress Quick Readout */}
-        <div className="flex items-center gap-4 bg-white border border-slate-200 rounded-xl px-4 py-2.5 self-start md:self-auto">
-          <div>
-            <span className="text-xs text-slate-500 block">Arrival Checklist</span>
-            <span className="text-sm font-bold text-slate-950 font-mono tabular-nums">
-              {arrivalDoneCount}/{checklistItems.length} ({arrivalPercent}%)
-            </span>
-          </div>
-          <div className="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                arrivalPercent === 100 ? 'bg-emerald-600' : 'bg-blue-600'
-              }`}
-              style={{ width: `${arrivalPercent}%` }}
-            />
-          </div>
-        </div>
+        {/* Clear Secondary Troubleshooting Entry Point */}
+        {!isTroubleshootingView && (
+          <button
+            id="travel-open-troubleshoot-btn"
+            type="button"
+            onClick={() => handleOpenTroubleshootingIssue()}
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-300 hover:border-blue-300 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Wrench className="w-3.5 h-3.5" />
+            <span>Having a problem? Troubleshoot</span>
+          </button>
+        )}
       </div>
 
-      {/* Mobile / Tablet Section Tab Bar */}
-      <nav
-        aria-label="Travel eSIM Mode sections"
-        className="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-3 mb-5 -mx-1 px-1"
-      >
-        {navItems.map((item) => {
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              id={`travel-mobile-tab-${item.id}`}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
-                isActive
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {item.icon}
-              <span>{item.shortLabel}</span>
-              {item.meta && (
-                <span
-                  className={`font-mono text-[11px] tabular-nums ${
-                    isActive ? 'text-slate-300' : 'text-slate-400'
-                  }`}
-                >
-                  {item.meta}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      {/* Visible 4-Stage Guided Progress Indicator (No horizontal scrolling on mobile!) */}
+      {!isTroubleshootingView && (
+        <div
+          id="travel-journey-stepper"
+          className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 mb-5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span id="travel-progress-label" className="font-bold text-blue-700">
+              Stage {currentStageMeta.stepNumber} of {JOURNEY_STAGES.length}:{' '}
+              {currentStageMeta.title}
+            </span>
+            <span className="font-mono font-semibold text-slate-500 tabular-nums">
+              {progressPercent}%
+            </span>
+          </div>
 
-      {/* Main Responsive Workspace Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        {/* Desktop Sidebar Navigation */}
-        <aside className="hidden lg:block lg:col-span-3 sticky top-20 space-y-5">
+          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-blue-600 rounded-full transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+
           <nav
-            aria-label="Travel eSIM Mode sidebar navigation"
-            className="bg-white border border-slate-200 rounded-2xl p-2 space-y-1"
+            aria-label="Travel journey stages"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2"
           >
-            {navItems.map((item) => {
-              const isActive = activeTab === item.id;
+            {JOURNEY_STAGES.map((stage) => {
+              const isCurrent = normalizedStage === stage.id;
+              const isCompleted =
+                stage.stepNumber < currentStageMeta.stepNumber && tripReady;
               return (
                 <button
-                  key={item.id}
-                  id={`travel-nav-${item.id}`}
+                  key={stage.id}
+                  id={`travel-stage-tab-${stage.id}`}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[42px] rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+                  onClick={() => handleSelectStage(stage.id)}
+                  className={`flex items-center gap-2 px-3 py-2 min-h-[42px] rounded-xl text-left text-xs font-semibold border transition-colors cursor-pointer ${
+                    isCurrent
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : isCompleted
+                      ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100/70'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 truncate">
-                    {item.icon}
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  {item.meta && (
+                  {isCompleted ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  ) : (
                     <span
-                      className={`text-xs font-mono tabular-nums shrink-0 ${
-                        isActive ? 'text-blue-100' : 'text-slate-400'
+                      className={`w-5 h-5 rounded-full text-[11px] font-mono flex items-center justify-center shrink-0 ${
+                        isCurrent
+                          ? 'bg-white/20 text-white'
+                          : 'bg-white text-slate-600 border border-slate-300'
                       }`}
                     >
-                      {item.meta}
+                      {stage.stepNumber}
                     </span>
                   )}
+                  <span className="truncate">{stage.shortTitle}</span>
                 </button>
               );
             })}
           </nav>
+        </div>
+      )}
 
-          {/* Compact Trip Context Summary */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
-            <div className="font-bold text-slate-900">Active Trip Summary</div>
-            <dl className="space-y-2 text-slate-600">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">From</dt>
-                <dd className="font-semibold text-slate-800 truncate">{homeName}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">To</dt>
-                <dd className="font-semibold text-slate-800 truncate">{destName}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">Device</dt>
-                <dd className="font-semibold text-slate-800 truncate">{modelName}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">OS</dt>
-                <dd className="font-semibold text-slate-800">
-                  {trip.os === 'ios' ? 'iOS' : 'Android'}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">Duration</dt>
-                <dd className="font-semibold text-slate-800">{durationLabel}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">Travel eSIM</dt>
-                <dd className="font-semibold text-slate-800">
-                  {trip.hasTravelEsim === 'yes'
-                    ? 'Already have one'
-                    : trip.hasTravelEsim === 'no'
-                    ? 'Not yet purchased'
-                    : 'Not sure'}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">Method</dt>
-                <dd className="font-semibold text-slate-800 truncate">
-                  {trip.connectionMethod === 'carrier_roaming'
-                    ? 'Carrier Roaming'
-                    : 'Travel eSIM'}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">Provider</dt>
-                <dd className="font-semibold text-slate-800 truncate">
-                  {providerInfo.displayName}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {/* Transparent Non-Automated Guidance Disclaimer */}
-          <div className="px-4 py-3.5 rounded-2xl bg-slate-100/80 border border-slate-200 text-xs text-slate-600 space-y-1.5">
-            <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-              <Info className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span>Important Notice</span>
-            </div>
-            <p className="leading-relaxed">
-              Travel eSIM Mode provides offline, rule-based guidance. It does not automatically install, activate, or configure an eSIM. Supported settings and roaming availability depend on your device and travel eSIM provider.
-            </p>
-          </div>
-        </aside>
-
-        {/* Active Panel Content */}
-        <section
-          aria-label="Travel eSIM Mode workspace"
-          className="lg:col-span-9 bg-white border border-slate-200 rounded-2xl p-5 sm:p-8"
+      {stageGateNotice && (
+        <div
+          role="alert"
+          className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex items-start gap-2"
         >
-          {activeTab === 'details' && (
-            <TravelDetailsForm
-              trip={trip}
-              onUpdateTrip={setTrip}
-              onContinueToGuide={() => setActiveTab('readiness')}
-              onResetTrip={handleResetTrip}
-            />
-          )}
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <span>{stageGateNotice}</span>
+        </div>
+      )}
 
-          {activeTab === 'readiness' && (
-            <TravelReadinessCheck
-              trip={trip}
-              readiness={readiness}
-              onUpdateReadiness={setReadiness}
-              onResetReadiness={() => {
-                setReadiness(DEFAULT_READINESS_STATE);
-                setActiveScenarioId(null);
-              }}
-              onApplyScenario={handleApplyScenario}
-              activeScenarioId={activeScenarioId}
-              onRestoreBeforeScenario={handleRestoreBeforeScenario}
-              onEditTripDetails={() => setActiveTab('details')}
-              onContinueToSetupGuide={() => setActiveTab('setup')}
-              onOpenTroubleshooting={handleOpenTroubleshootingIssue}
-            />
-          )}
+      {/* Main Stage Card */}
+      <section
+        aria-label="Travel eSIM Mode workspace"
+        className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 shadow-2xs"
+      >
+        {activeTab === 'details' && (
+          <TravelDetailsForm
+            trip={trip}
+            onUpdateTrip={(updated) => {
+              setTrip(updated);
+              setStageGateNotice(null);
+            }}
+            onContinueToGuide={() => {
+              setStageGateNotice(null);
+              setActiveTab('before_travel');
+            }}
+            onResetTrip={handleResetTrip}
+          />
+        )}
 
-          {activeTab === 'setup' && (
-            <TravelSetupGuide
-              trip={trip}
-              reviewedSteps={setupReviewed}
-              onToggleReviewed={handleToggleSetupStep}
-              preDepartureChecked={preDepartureChecked}
-              onTogglePreDepartureItem={handleTogglePreDepartureItem}
-              onResetPreDepartureChecklist={handleResetPreDepartureChecklist}
-              arrivalDoneCount={arrivalDoneCount}
-              arrivalTotalCount={checklistItems.length}
-              onGoToArrivalChecklist={() => setActiveTab('arrival')}
-              onGoToTroubleshooting={() => setActiveTab('troubleshooting')}
-              onEditDetails={() => setActiveTab('details')}
-              onOpenReadinessCheck={() => setActiveTab('readiness')}
-            />
-          )}
+        {(activeTab === 'before_travel' ||
+          activeTab === 'readiness' ||
+          activeTab === 'setup') && (
+          <BeforeYouTravelStage
+            trip={trip}
+            readiness={readiness}
+            readinessEval={readinessEval}
+            onUpdateReadiness={setReadiness}
+            onResetReadiness={() => {
+              setReadiness(DEFAULT_READINESS_STATE);
+              setActiveScenarioId(null);
+            }}
+            onApplyScenario={handleApplyScenario}
+            activeScenarioId={activeScenarioId}
+            onRestoreBeforeScenario={handleRestoreBeforeScenario}
+            reviewedSteps={setupReviewed}
+            onToggleReviewed={handleToggleSetupStep}
+            preDepartureChecked={preDepartureChecked}
+            onTogglePreDepartureItem={handleTogglePreDepartureItem}
+            onResetPreDepartureChecklist={handleResetPreDepartureChecklist}
+            arrivalDoneCount={arrivalDoneCount}
+            arrivalTotalCount={checklistItems.length}
+            onBackToTrip={() => setActiveTab('details')}
+            onContinueToArrival={() => setActiveTab('arrival')}
+            onOpenTroubleshooting={(issueId) => handleOpenTroubleshootingIssue(issueId)}
+          />
+        )}
 
-          {activeTab === 'arrival' && (
-            <ArrivalChecklist
-              trip={trip}
-              checkedItems={arrivalChecked}
-              onToggleItem={handleToggleArrivalItem}
-              onResetChecklist={() => setArrivalChecked({})}
-              onOpenTroubleshootingIssue={handleOpenTroubleshootingIssue}
-              onGoToReturnHome={() => setActiveTab('return_home')}
-            />
-          )}
+        {activeTab === 'arrival' && (
+          <ArrivalChecklist
+            trip={trip}
+            checkedItems={arrivalChecked}
+            onToggleItem={handleToggleArrivalItem}
+            onResetChecklist={() => setArrivalChecked({})}
+            onOpenTroubleshootingIssue={handleOpenTroubleshootingIssue}
+            onGoToReturnHome={() => setActiveTab('return_home')}
+            onBack={() => setActiveTab('before_travel')}
+            onEditDetails={() => setActiveTab('details')}
+          />
+        )}
 
-          {activeTab === 'return_home' && (
-            <ReturningHomeGuide
-              trip={trip}
-              completedSteps={returnChecked}
-              onToggleStep={handleToggleReturnStep}
-              onResetSteps={() => setReturnChecked({})}
-            />
-          )}
+        {activeTab === 'return_home' && (
+          <ReturningHomeGuide
+            trip={trip}
+            completedSteps={returnChecked}
+            onToggleStep={handleToggleReturnStep}
+            onResetSteps={() => setReturnChecked({})}
+            onBack={() => setActiveTab('arrival')}
+            onEditDetails={() => setActiveTab('details')}
+            onOpenTroubleshooting={() => handleOpenTroubleshootingIssue()}
+          />
+        )}
 
-          {activeTab === 'troubleshooting' && (
-            <TravelTroubleshooting
-              trip={trip}
-              selectedIssueId={selectedTroubleshootId}
-              onSelectIssue={setSelectedTroubleshootId}
-              onLaunchFullDiagnostics={onStartDiagnostics}
-            />
-          )}
-        </section>
-      </div>
+        {activeTab === 'troubleshooting' && (
+          <TravelTroubleshooting
+            trip={trip}
+            selectedIssueId={selectedTroubleshootId}
+            onSelectIssue={setSelectedTroubleshootId}
+            onLaunchFullDiagnostics={onStartDiagnostics}
+            onBackToJourney={() => setActiveTab(lastStageBeforeTroubleshoot)}
+            backLabel={`Back to ${
+              JOURNEY_STAGES.find((s) => s.id === lastStageBeforeTroubleshoot)?.title ||
+              'Travel Guide'
+            }`}
+          />
+        )}
+      </section>
 
-      {/* Mobile Disclaimer Footer */}
-      <div className="lg:hidden mt-6 px-4 py-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600 flex items-start gap-2.5">
+      {/* Transparent Non-Automated Notice */}
+      <div className="mt-5 px-4 py-3 rounded-xl bg-slate-100/80 border border-slate-200 text-xs text-slate-600 flex items-start gap-2">
         <Info className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
         <p className="leading-relaxed">
-          Travel eSIM Mode provides local, rule-based guidance only and does not automatically install, activate, or configure eSIMs. Supported settings and roaming availability depend on your smartphone and travel eSIM provider.
+          Travel Mode provides offline, rule-based guidance and saves checklist progress only on this device. Supported settings and roaming availability depend on your phone and provider.
         </p>
       </div>
     </div>

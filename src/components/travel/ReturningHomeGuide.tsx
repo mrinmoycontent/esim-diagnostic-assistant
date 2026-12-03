@@ -5,6 +5,9 @@ import {
   AlertTriangle,
   RotateCcw,
   CheckCheck,
+  ArrowLeft,
+  Edit3,
+  Wrench,
 } from 'lucide-react';
 import { TravelTripDetails } from '../../types';
 import {
@@ -18,6 +21,9 @@ interface ReturningHomeGuideProps {
   completedSteps: Record<string, boolean>;
   onToggleStep: (stepId: string) => void;
   onResetSteps: () => void;
+  onBack?: () => void;
+  onEditDetails?: () => void;
+  onOpenTroubleshooting?: () => void;
 }
 
 export const ReturningHomeGuide: React.FC<ReturningHomeGuideProps> = ({
@@ -25,11 +31,14 @@ export const ReturningHomeGuide: React.FC<ReturningHomeGuideProps> = ({
   completedSteps,
   onToggleStep,
   onResetSteps,
+  onBack,
+  onEditDetails,
+  onOpenTroubleshooting,
 }) => {
   const steps = useMemo(() => generateReturningHomeGuide(trip), [trip]);
   const homeName = getCountryName(trip.homeCountryCode) || 'your home country';
   const modelName = getDisplayModelName(trip);
-  const osLabel = trip.os === 'ios' ? 'iOS' : 'Android';
+  const osLabel = trip.os === 'ios' ? 'iOS' : trip.os === 'android' ? 'Android' : 'Phone';
   const completedCount = steps.filter((s) => completedSteps[s.id]).length;
   const allDone = completedCount === steps.length;
 
@@ -155,6 +164,46 @@ export const ReturningHomeGuide: React.FC<ReturningHomeGuideProps> = ({
           );
         })}
       </ol>
+
+      {/* Stage 4 Footer Navigation */}
+      <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {onBack && (
+            <button
+              id="travel-stage-back-btn"
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back: After Landing</span>
+            </button>
+          )}
+
+          {onEditDetails && (
+            <button
+              id="travel-return-edit-trip-btn"
+              type="button"
+              onClick={onEditDetails}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Edit Trip Details</span>
+            </button>
+          )}
+        </div>
+
+        {onOpenTroubleshooting && (
+          <button
+            type="button"
+            onClick={onOpenTroubleshooting}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold text-slate-700 hover:text-blue-700 hover:bg-blue-50 bg-white border border-slate-300 rounded-xl transition-colors cursor-pointer"
+          >
+            <Wrench className="w-4 h-4" />
+            <span>Having a problem? Troubleshoot</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 };

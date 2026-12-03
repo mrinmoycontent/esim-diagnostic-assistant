@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowRight, RotateCcw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowRight,
+  RotateCcw,
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+} from 'lucide-react';
 import {
   DeviceBrand,
   TravelConnectionMethod,
@@ -25,7 +31,10 @@ interface TravelDetailsFormProps {
 interface ValidationErrors {
   homeCountryCode?: string;
   destinationCountryCode?: string;
+  os?: string;
+  deviceBrand?: string;
   deviceModel?: string;
+  connectionMethod?: string;
   customDurationDays?: string;
 }
 
@@ -37,23 +46,36 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
 }) => {
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [savedNotice, setSavedNotice] = useState(false);
+  const [showOptionalDetails, setShowOptionalDetails] = useState(
+    Boolean(
+      trip.travelProviderId ||
+        trip.customProviderName ||
+        trip.duration ||
+        trip.hasTravelEsim
+    )
+  );
 
-  const modelsForBrand = DEVICE_MODELS[trip.deviceBrand] || [];
+  const modelsForBrand = trip.deviceBrand ? DEVICE_MODELS[trip.deviceBrand] || [] : [];
   const isCustomModelSelected =
     trip.deviceModel.toLowerCase().includes('other') ||
     trip.deviceModel.toLowerCase().includes('custom');
 
-  const handleBrandChange = (newBrand: DeviceBrand) => {
-    const defaultModel = DEVICE_MODELS[newBrand]?.[0]?.name || '';
-    const inferredOs: TravelOS = newBrand === 'apple' ? 'ios' : 'android';
+  const handleBrandChange = (newBrand: DeviceBrand | '') => {
+    const inferredOs: TravelOS | '' =
+      newBrand === '' ? trip.os : newBrand === 'apple' ? 'ios' : 'android';
     onUpdateTrip({
       ...trip,
       deviceBrand: newBrand,
-      deviceModel: defaultModel,
+      deviceModel: '',
       customModel: '',
       os: inferredOs,
     });
-    setErrors((prev) => ({ ...prev, deviceModel: undefined }));
+    setErrors((prev) => ({
+      ...prev,
+      deviceBrand: undefined,
+      deviceModel: undefined,
+      os: undefined,
+    }));
     setSavedNotice(false);
   };
 
@@ -62,10 +84,10 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
     let nextModel = trip.deviceModel;
     if (newOs === 'ios' && trip.deviceBrand !== 'apple') {
       nextBrand = 'apple';
-      nextModel = DEVICE_MODELS.apple[0].name;
-    } else if (newOs === 'android' && trip.deviceBrand === 'apple') {
-      nextBrand = 'samsung';
-      nextModel = DEVICE_MODELS.samsung[0].name;
+      nextModel = '';
+    } else if (newOs === 'android' && (trip.deviceBrand === 'apple' || !trip.deviceBrand)) {
+      nextBrand = trip.deviceBrand === 'apple' ? '' : trip.deviceBrand;
+      nextModel = '';
     }
     onUpdateTrip({
       ...trip,
@@ -74,6 +96,12 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
       deviceModel: nextModel,
       customModel: '',
     });
+    setErrors((prev) => ({
+      ...prev,
+      os: undefined,
+      deviceBrand: undefined,
+      deviceModel: undefined,
+    }));
     setSavedNotice(false);
   };
 
@@ -82,20 +110,31 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
     const nextErrors: ValidationErrors = {};
 
     if (!trip.homeCountryCode) {
-      nextErrors.homeCountryCode = 'Select your home country.';
+      nextErrors.homeCountryCode = 'Please select your home country.';
     }
     if (!trip.destinationCountryCode) {
-      nextErrors.destinationCountryCode = 'Select your destination country.';
+      nextErrors.destinationCountryCode = 'Please select your destination country.';
     } else if (
       trip.homeCountryCode &&
       trip.destinationCountryCode === trip.homeCountryCode
     ) {
       nextErrors.destinationCountryCode =
-        'Destination must be different from your home country for international travel guidance.';
+        'Destination must differ from your home country for international travel guidance.';
     }
 
+    if (!trip.os) {
+      nextErrors.os = 'Please choose iOS (iPhone) or Android.';
+    }
+    if (!trip.deviceBrand) {
+      nextErrors.deviceBrand = 'Please choose your phone brand.';
+    }
     if (!trip.deviceModel) {
-      nextErrors.deviceModel = 'Select your smartphone model.';
+      nextErrors.deviceModel = 'Please choose your phone model.';
+    }
+
+    if (!trip.connectionMethod) {
+      nextErrors.connectionMethod =
+        'Please choose either a separate travel eSIM or your home carrier’s roaming plan.';
     }
 
     if (trip.duration === 'custom') {
@@ -114,15 +153,17 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
   };
 
   return (
-    <form onSubmit={validateAndSubmit} noValidate className="space-y-8">
+    <form onSubmit={validateAndSubmit} noValidate className="space-y-7">
       {/* Header */}
-      <div className="border-b border-slate-200 pb-5">
+      <div className="border-b border-slate-200 pb-4">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 block mb-1">
+          Step 1 of 4 · Your Trip
+        </span>
         <h2 className="text-xl sm:text-2xl font-bold text-slate-950 tracking-tight">
-          Trip &amp; Device Details
+          Tell Us About Your Trip &amp; Phone
         </h2>
         <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-          Enter your travel route and smartphone details to tailor your setup instructions,
-          device menu paths, arrival checklist, and return-home steps.
+          Choose your route, phone, and how you plan to connect abroad so every step matches your actual setup.
         </p>
       </div>
 
@@ -145,9 +186,9 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
               }));
               setSavedNotice(false);
             }}
-            placeholder="Search home country (e.g. Australia, US)..."
+            placeholder="Select home country..."
             error={errors.homeCountryCode}
-            helperText="Country where your primary SIM/carrier is registered."
+            helperText="Country where your regular primary SIM/carrier is registered."
           />
 
           <CountrySearchSelect
@@ -162,9 +203,9 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
               }));
               setSavedNotice(false);
             }}
-            placeholder="Search destination (e.g. Japan, UK, France)..."
+            placeholder="Select destination country..."
             error={errors.destinationCountryCode}
-            helperText="Primary country where you will use your travel eSIM."
+            helperText="Primary country you are visiting."
           />
         </div>
       </div>
@@ -172,9 +213,9 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
       <hr className="border-slate-200/80" />
 
       {/* Section 2: Smartphone & Operating System */}
-      <div className="space-y-5">
+      <div className="space-y-4">
         <h3 className="text-sm font-bold text-slate-900">
-          2. Smartphone &amp; Operating System
+          2. Phone Brand, Model &amp; Operating System
         </h3>
 
         {/* OS Segmented Control */}
@@ -213,6 +254,11 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
               );
             })}
           </div>
+          {errors.os && (
+            <p className="mt-1.5 text-xs font-medium text-red-600" role="alert">
+              {errors.os}
+            </p>
+          )}
         </div>
 
         {/* Brand & Model */}
@@ -227,15 +273,29 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
             <select
               id="travel-device-brand"
               value={trip.deviceBrand}
-              onChange={(e) => handleBrandChange(e.target.value as DeviceBrand)}
-              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              onChange={(e) => handleBrandChange(e.target.value as DeviceBrand | '')}
+              className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 ${
+                errors.deviceBrand ? 'border-red-400' : 'border-slate-300'
+              }`}
             >
-              {DEVICE_BRANDS.map((brand) => (
+              <option value="">Select phone brand...</option>
+              {DEVICE_BRANDS.filter((b) =>
+                trip.os === 'ios'
+                  ? b.id === 'apple'
+                  : trip.os === 'android'
+                  ? b.id !== 'apple'
+                  : true
+              ).map((brand) => (
                 <option key={brand.id} value={brand.id}>
                   {brand.name} ({brand.subname})
                 </option>
               ))}
             </select>
+            {errors.deviceBrand && (
+              <p className="mt-1.5 text-xs font-medium text-red-600" role="alert">
+                {errors.deviceBrand}
+              </p>
+            )}
           </div>
 
           <div>
@@ -248,6 +308,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
             <select
               id="travel-device-model"
               value={trip.deviceModel}
+              disabled={!trip.deviceBrand}
               onChange={(e) => {
                 onUpdateTrip({
                   ...trip,
@@ -256,11 +317,13 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                 setErrors((prev) => ({ ...prev, deviceModel: undefined }));
                 setSavedNotice(false);
               }}
-              className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 ${
+              className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border rounded-xl text-slate-900 disabled:bg-slate-50 disabled:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 ${
                 errors.deviceModel ? 'border-red-400' : 'border-slate-300'
               }`}
             >
-              <option value="">Select model...</option>
+              <option value="">
+                {trip.deviceBrand ? 'Select phone model...' : 'Choose a brand first...'}
+              </option>
               {modelsForBrand.map((m) => (
                 <option key={m.id} value={m.name}>
                   {m.name}
@@ -292,7 +355,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                 onUpdateTrip({ ...trip, customModel: e.target.value });
                 setSavedNotice(false);
               }}
-              placeholder="e.g. iPhone 16 Pro, Galaxy A55, Xiaomi 14T"
+              placeholder="e.g. iPhone 16 Pro, Galaxy A55, Pixel 9"
               className="w-full max-w-md min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
             />
           </div>
@@ -301,246 +364,277 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
 
       <hr className="border-slate-200/80" />
 
-      {/* Section 3: Duration & eSIM Ownership */}
-      <div className="space-y-5">
+      {/* Section 3: How Will You Connect Abroad? */}
+      <div className="space-y-4">
         <h3 className="text-sm font-bold text-slate-900">
-          3. Travel Duration &amp; eSIM Readiness
+          3. How Will You Connect Abroad?
         </h3>
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+          role="radiogroup"
+          aria-label="International connection method"
+        >
+          {(
+            [
+              {
+                id: 'travel_esim',
+                label: 'Separate Travel eSIM',
+                desc: 'Use a dedicated travel eSIM for mobile data abroad while keeping your home SIM protected from roaming fees.',
+              },
+              {
+                id: 'carrier_roaming',
+                label: 'Existing Home-Carrier Roaming',
+                desc: 'Use your existing home carrier’s international roaming plan or daily travel pass on your current SIM.',
+              },
+            ] as { id: TravelConnectionMethod; label: string; desc: string }[]
+          ).map((method) => {
+            const selected = trip.connectionMethod === method.id;
+            return (
+              <button
+                key={method.id}
+                id={`travel-connection-method-${method.id}`}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => {
+                  onUpdateTrip({ ...trip, connectionMethod: method.id });
+                  setErrors((prev) => ({ ...prev, connectionMethod: undefined }));
+                  setSavedNotice(false);
+                }}
+                className={`p-4 text-left rounded-xl border transition-colors cursor-pointer ${
+                  selected
+                    ? 'bg-blue-50 border-blue-600 text-blue-950 shadow-2xs'
+                    : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                <div className="text-sm font-bold">{method.label}</div>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  {method.desc}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+        {errors.connectionMethod && (
+          <p className="text-xs font-medium text-red-600" role="alert">
+            {errors.connectionMethod}
+          </p>
+        )}
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Travel Duration */}
+      {/* Expandable Optional Details: Provider, eSIM Ownership & Trip Duration */}
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/70">
+        <button
+          id="travel-optional-details-toggle"
+          type="button"
+          aria-expanded={showOptionalDetails}
+          onClick={() => setShowOptionalDetails((prev) => !prev)}
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+        >
           <div>
-            <label
-              htmlFor="travel-duration"
-              className="block text-sm font-semibold text-slate-800 mb-1.5"
-            >
-              Travel duration
-            </label>
-            <select
-              id="travel-duration"
-              value={trip.duration}
-              onChange={(e) => {
-                onUpdateTrip({
-                  ...trip,
-                  duration: e.target.value as TravelDurationOption,
-                });
-                setErrors((prev) => ({ ...prev, customDurationDays: undefined }));
-                setSavedNotice(false);
-              }}
-              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-            >
-              {TRAVEL_DURATION_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label} — {opt.hint}
-                </option>
-              ))}
-            </select>
+            <span className="text-sm font-semibold text-slate-800 block">
+              Optional: Provider, eSIM Readiness &amp; Trip Duration
+            </span>
+            <span className="text-xs text-slate-500">
+              Skip or expand to tailor guidance for a specific provider or trip length.
+            </span>
+          </div>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
+              showOptionalDetails ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
 
-            {trip.duration === 'custom' && (
-              <div className="mt-3">
+        {showOptionalDetails && (
+          <div className="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-5 bg-white rounded-b-2xl">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Optional Travel eSIM Provider */}
+              <div>
                 <label
-                  htmlFor="travel-custom-days"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
+                  htmlFor="travel-esim-provider"
+                  className="block text-sm font-semibold text-slate-800 mb-1.5"
                 >
-                  Number of days
+                  Provider (optional)
+                </label>
+                <select
+                  id="travel-esim-provider"
+                  value={trip.travelProviderId || ''}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    onUpdateTrip({
+                      ...trip,
+                      travelProviderId: nextId,
+                      customProviderName:
+                        nextId === 'other' ? trip.customProviderName || '' : '',
+                    });
+                    setSavedNotice(false);
+                  }}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                >
+                  <option value="">Optional / Not decided yet</option>
+                  {TRAVEL_PROVIDER_OPTIONS.filter((p) => p.id !== 'not_decided').map(
+                    (provider) => (
+                      <option key={provider.id} value={provider.id}>
+                        {provider.label}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              {/* Optional Trip Duration */}
+              <div>
+                <label
+                  htmlFor="travel-duration"
+                  className="block text-sm font-semibold text-slate-800 mb-1.5"
+                >
+                  Trip duration (optional)
+                </label>
+                <select
+                  id="travel-duration"
+                  value={trip.duration}
+                  onChange={(e) => {
+                    onUpdateTrip({
+                      ...trip,
+                      duration: e.target.value as TravelDurationOption | '',
+                    });
+                    setErrors((prev) => ({ ...prev, customDurationDays: undefined }));
+                    setSavedNotice(false);
+                  }}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                >
+                  <option value="">Optional / Not specified</option>
+                  {TRAVEL_DURATION_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label} — {opt.hint}
+                    </option>
+                  ))}
+                </select>
+
+                {trip.duration === 'custom' && (
+                  <div className="mt-3">
+                    <label
+                      htmlFor="travel-custom-days"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      Number of days
+                    </label>
+                    <input
+                      id="travel-custom-days"
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={trip.customDurationDays || ''}
+                      onChange={(e) => {
+                        onUpdateTrip({ ...trip, customDurationDays: e.target.value });
+                        setErrors((prev) => ({ ...prev, customDurationDays: undefined }));
+                      }}
+                      placeholder="e.g. 10"
+                      className={`w-40 min-h-[42px] px-3 py-2 text-sm font-mono tabular-nums bg-white border rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 ${
+                        errors.customDurationDays ? 'border-red-400' : 'border-slate-300'
+                      }`}
+                    />
+                    {errors.customDurationDays && (
+                      <p className="mt-1 text-xs font-medium text-red-600" role="alert">
+                        {errors.customDurationDays}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {trip.travelProviderId === 'other' && (
+              <div>
+                <label
+                  htmlFor="travel-custom-provider"
+                  className="block text-sm font-semibold text-slate-800 mb-1.5"
+                >
+                  Custom provider name (optional)
                 </label>
                 <input
-                  id="travel-custom-days"
-                  type="number"
-                  min={1}
-                  max={365}
-                  value={trip.customDurationDays || ''}
+                  id="travel-custom-provider"
+                  type="text"
+                  value={trip.customProviderName || ''}
                   onChange={(e) => {
-                    onUpdateTrip({ ...trip, customDurationDays: e.target.value });
-                    setErrors((prev) => ({ ...prev, customDurationDays: undefined }));
+                    onUpdateTrip({ ...trip, customProviderName: e.target.value });
+                    setSavedNotice(false);
                   }}
-                  placeholder="e.g. 10"
-                  className={`w-40 min-h-[42px] px-3 py-2 text-sm font-mono tabular-nums bg-white border rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 ${
-                    errors.customDurationDays ? 'border-red-400' : 'border-slate-300'
-                  }`}
+                  placeholder="e.g. Local carrier or regional travel eSIM"
+                  className="w-full max-w-md min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
                 />
-                {errors.customDurationDays && (
-                  <p className="mt-1 text-xs font-medium text-red-600" role="alert">
-                    {errors.customDurationDays}
-                  </p>
-                )}
+              </div>
+            )}
+
+            {trip.connectionMethod !== 'carrier_roaming' && (
+              <div>
+                <span className="block text-sm font-semibold text-slate-800 mb-2">
+                  Do you already have a travel eSIM? (optional)
+                </span>
+                <div
+                  className="grid grid-cols-3 gap-2 max-w-md"
+                  role="radiogroup"
+                  aria-label="Travel eSIM ownership"
+                >
+                  {(
+                    [
+                      { id: 'yes', label: 'Yes' },
+                      { id: 'no', label: 'Not yet' },
+                      { id: 'unsure', label: 'Not sure' },
+                    ] as { id: TravelEsimStatus; label: string }[]
+                  ).map((option) => {
+                    const selected = trip.hasTravelEsim === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        id={`travel-has-esim-${option.id}`}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          onUpdateTrip({ ...trip, hasTravelEsim: option.id });
+                          setSavedNotice(false);
+                        }}
+                        className={`min-h-[42px] px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
+                          selected
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-50'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
-
-          {/* Already have travel eSIM */}
-          <div>
-            <span className="block text-sm font-semibold text-slate-800 mb-2">
-              Do you already have a travel eSIM?
-            </span>
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Travel eSIM ownership">
-              {(
-                [
-                  { id: 'yes', label: 'Yes' },
-                  { id: 'no', label: 'Not yet' },
-                  { id: 'unsure', label: 'Not sure' },
-                ] as { id: TravelEsimStatus; label: string }[]
-              ).map((option) => {
-                const selected = trip.hasTravelEsim === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    id={`travel-has-esim-${option.id}`}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => {
-                      onUpdateTrip({ ...trip, hasTravelEsim: option.id });
-                      setSavedNotice(false);
-                    }}
-                    className={`min-h-[44px] px-3 py-2 text-sm font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
-                      selected
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-50'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-1.5 text-xs text-slate-500">
-              Adjusts pre-departure installation steps based on whether you have your QR or activation code ready.
-            </p>
-          </div>
-        </div>
-
-        {/* Connection Method Selector */}
-        <div className="pt-1">
-          <span className="block text-sm font-semibold text-slate-800 mb-2">
-            Planned international connection method
-          </span>
-          <div
-            className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-            role="radiogroup"
-            aria-label="International connection method"
-          >
-            {(
-              [
-                {
-                  id: 'travel_esim',
-                  label: 'Separate Travel eSIM',
-                  desc: 'Install a dedicated travel eSIM for mobile data abroad while managing your primary SIM separately.',
-                },
-                {
-                  id: 'carrier_roaming',
-                  label: 'Existing Carrier Roaming',
-                  desc: 'Use your home carrier’s international roaming plan or daily travel pass on your existing SIM.',
-                },
-              ] as { id: TravelConnectionMethod; label: string; desc: string }[]
-            ).map((method) => {
-              const selected = (trip.connectionMethod || 'travel_esim') === method.id;
-              return (
-                <button
-                  key={method.id}
-                  id={`travel-connection-method-${method.id}`}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => {
-                    onUpdateTrip({ ...trip, connectionMethod: method.id });
-                    setSavedNotice(false);
-                  }}
-                  className={`p-3.5 text-left rounded-xl border transition-colors cursor-pointer ${
-                    selected
-                      ? 'bg-blue-50 border-blue-600 text-blue-950'
-                      : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="text-sm font-bold">{method.label}</div>
-                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                    {method.desc}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Travel eSIM Provider Selector */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
-          <div>
-            <label
-              htmlFor="travel-esim-provider"
-              className="block text-sm font-semibold text-slate-800 mb-1.5"
-            >
-              Travel eSIM provider
-            </label>
-            <select
-              id="travel-esim-provider"
-              value={trip.travelProviderId || 'not_decided'}
-              onChange={(e) => {
-                const nextId = e.target.value;
-                onUpdateTrip({
-                  ...trip,
-                  travelProviderId: nextId,
-                  customProviderName:
-                    nextId === 'other' ? trip.customProviderName || '' : '',
-                });
-                setSavedNotice(false);
-              }}
-              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-            >
-              {TRAVEL_PROVIDER_OPTIONS.map((provider) => (
-                <option key={provider.id} value={provider.id}>
-                  {provider.label}
-                </option>
-              ))}
-            </select>
-            <p className="mt-1.5 text-xs text-slate-500">
-              Tailors reminders to reference your chosen provider’s official setup and activation instructions.
-            </p>
-          </div>
-
-          {(trip.travelProviderId || 'not_decided') === 'other' && (
-            <div>
-              <label
-                htmlFor="travel-custom-provider"
-                className="block text-sm font-semibold text-slate-800 mb-1.5"
-              >
-                Custom provider name (optional)
-              </label>
-              <input
-                id="travel-custom-provider"
-                type="text"
-                value={trip.customProviderName || ''}
-                onChange={(e) => {
-                  onUpdateTrip({ ...trip, customProviderName: e.target.value });
-                  setSavedNotice(false);
-                }}
-                placeholder="e.g. AloSIM, Maya Mobile, local carrier"
-                className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-              />
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* Form Validation Summary if needed */}
+      {/* Form Validation Summary */}
       {Object.keys(errors).length > 0 && (
         <div
           role="alert"
           className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm"
         >
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-          <span>Please fix the highlighted fields above before generating your personalized travel setup guide.</span>
+          <span>
+            Please complete the required trip, device, and connection choices above to continue.
+          </span>
         </div>
       )}
 
       {savedNotice && Object.keys(errors).length === 0 && (
         <div className="flex items-center gap-2 text-sm text-emerald-700 font-medium">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>Trip details saved locally in your browser.</span>
+          <span>Trip details saved locally on this device.</span>
         </div>
       )}
 
-      {/* Actions */}
-      <div className="pt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-200">
+      {/* Stage 1 Bottom Actions */}
+      <div className="pt-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-200">
         <button
           id="travel-reset-details-btn"
           type="button"
@@ -556,11 +650,11 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
         </button>
 
         <button
-          id="travel-generate-guide-btn"
+          id="travel-stage-next-btn"
           type="submit"
-          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
         >
-          <span>Continue to Readiness Check</span>
+          <span>Next: Before You Travel</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
