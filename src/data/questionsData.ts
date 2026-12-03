@@ -143,7 +143,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   {
     id: 'roaming_enabled',
     text: 'Is "Data Roaming" turned ON for this eSIM?',
-    subtitle: 'Keep Data Roaming OFF for most domestic plans in your home country. Travel eSIMs and international roaming passes usually require Data Roaming ON.',
+    subtitle: 'Some domestic carriers (such as Extended Coverage or domestic partner networks) require Data Roaming ON at home, while other domestic plans keep it OFF unless traveling abroad. Travel eSIMs generally require Data Roaming ON at the destination.',
     applicableIssues: [
       'installed_no_signal',
       'signal_no_internet',
@@ -151,12 +151,12 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       'other_issue',
     ],
     options: [
-      { id: 'yes', label: 'Yes, Data Roaming is ON', sublabel: 'Roaming toggle is switched on for this eSIM', indicator: 'neutral' },
-      { id: 'no', label: 'No, Data Roaming is OFF', sublabel: 'Expected for domestic use at home; blocks travel/international roaming', indicator: 'neutral' },
+      { id: 'yes', label: 'Yes, Data Roaming is ON', sublabel: 'Required for travel eSIMs, international roaming, and domestic extended/partner coverage', indicator: 'neutral' },
+      { id: 'no', label: 'No, Data Roaming is OFF', sublabel: 'Standard for native home towers on most plans; blocks partner/travel roaming', indicator: 'neutral' },
       { id: 'not_sure', label: 'Not Sure', sublabel: 'Have not checked Data Roaming toggle yet', indicator: 'neutral' },
     ],
     brandTips: {
-      apple: 'Settings > Cellular > Tap this eSIM line > Check "Data Roaming" (keep OFF on home SIMs unless roaming internationally).',
+      apple: 'Settings > Cellular > Tap this eSIM line > Check "Data Roaming" (varies by home extended coverage vs. international roaming).',
       samsung: 'Settings > Connections > Mobile networks > Check "Data roaming".',
       google: 'Settings > Network & internet > SIMs > Tap eSIM > Check "Roaming".',
       other: 'Settings > Mobile Network > Select eSIM > Check Data Roaming.',

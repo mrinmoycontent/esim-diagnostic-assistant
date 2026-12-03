@@ -146,8 +146,8 @@ export const HELP_CENTRE_FAQS: HelpCentreFaqItem[] = [
     categoryId: 'apn_roaming',
     question: 'Do I need to enable Data Roaming?',
     answer:
-      'Not for routine domestic use. Keep Data Roaming OFF when using your home-country carrier inside your home country. Enable Data Roaming ON only for an international travel eSIM at your destination, or for a domestic SIM abroad when you have an active international roaming pack—while keeping Data Roaming OFF on any separate primary SIM you do not want to roam on.',
-    keywords: ['data roaming', 'roaming', 'domestic', 'abroad', 'charges', 'travel'],
+      'It depends on your provider and whether you are on native home towers, domestic extended/partner coverage, or abroad. Standard native home-country coverage typically works with Data Roaming OFF, except on domestic carriers that require Data Roaming ON for domestic extended or partner coverage (such as Rogers/Bell/TELUS Extended Coverage in Canada, US partner towers, or Rakuten partner handoffs—distinct from paid international roaming). Enable Data Roaming ON for travel eSIMs at your destination or for a domestic SIM abroad with an active international roaming pack, while keeping Data Roaming OFF on any separate primary SIM you do not want to roam internationally.',
+    keywords: ['data roaming', 'roaming', 'domestic', 'extended coverage', 'abroad', 'charges', 'travel'],
     showOnHomePreview: true,
   },
   {

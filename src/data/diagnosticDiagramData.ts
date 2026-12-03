@@ -302,11 +302,25 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
   }
 
   if (a.roaming_enabled === 'yes' || a.data_roaming_on === 'yes') {
-    facts.push('Data Roaming is switched ON for this eSIM.');
+    if (
+      session.location === 'home_country' &&
+      providerInfo.roamingProfile?.domesticPolicy === 'conditional_domestic_extended'
+    ) {
+      facts.push(
+        `Data Roaming is switched ON for this eSIM (supports ${providerName}'s domestic extended/partner coverage without paid international roaming).`
+      );
+    } else {
+      facts.push('Data Roaming is switched ON for this eSIM.');
+    }
   } else if (a.roaming_enabled === 'no' || a.data_roaming_on === 'no') {
     facts.push(
-      session.location === 'home_country' && !isTravelEsim
-        ? 'Data Roaming is switched OFF (normal for domestic home-country use).'
+      session.location === 'home_country' &&
+        providerInfo.roamingProfile?.domesticPolicy === 'conditional_domestic_extended'
+        ? `Data Roaming is switched OFF for this eSIM (works on native ${providerName} towers, but must be ON for domestic Extended/partner zones).`
+        : session.location === 'home_country' &&
+          !isTravelEsim &&
+          providerInfo.roamingProfile?.domesticPolicy === 'off_at_home'
+        ? 'Data Roaming is switched OFF for this eSIM (standard on native domestic home-country towers).'
         : 'Data Roaming is switched OFF for this eSIM.'
     );
   }
@@ -407,7 +421,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
  */
 export function extractProviderVerifiedFacts(
   session: DiagnosticSession,
-  _evaluation?: Pick<DiagnosticEvaluation, 'id' | 'category' | 'title'>
+  evaluation?: Pick<DiagnosticEvaluation, 'id' | 'category' | 'title'>
 ): string[] {
   const providerId = session.provider.providerId || 'other';
   const providerInfo = getProviderById(providerId);
@@ -415,15 +429,29 @@ export function extractProviderVerifiedFacts(
   const a = session.answers || {};
   const facts: string[] = [];
 
+  const isInstallOrActivationIssue =
+    session.problem === 'cant_install' ||
+    session.problem === 'qr_code_error' ||
+    session.problem === 'wont_activate';
+  const isVoiceOrSmsIssue =
+    session.problem === 'calls_dont_work' || session.problem === 'sms_doesnt_work';
+  const isActivationRelevant =
+    isInstallOrActivationIssue ||
+    a.carrier_activation_status === 'pending' ||
+    evaluation?.category === 'Activation problem' ||
+    evaluation?.category === 'Installation problem';
+
   if (providerId === 'other' || providerId === 'unknown') {
     facts.push(
-      `${providerName}: Custom or unlisted provider — official activation timeframes, eSIM recovery policies, and APN strings are unverified and must be checked in your order confirmation.`
+      isActivationRelevant
+        ? `${providerName}: Custom or unlisted provider — official activation timeframes and eSIM recovery policies are unverified and must be checked in your order confirmation.`
+        : `${providerName}: Custom or unlisted provider — official APN strings, extended domestic roaming rules, and outage portals are unverified and must be checked in your order confirmation.`
     );
     return facts;
   }
 
   const policy = getActivationPolicyByProviderId(providerId);
-  if (policy) {
+  if (policy && isActivationRelevant) {
     const processType =
       a.activation_order_type === 'number_port'
         ? 'number_port'
@@ -460,13 +488,6 @@ export function extractProviderVerifiedFacts(
     );
   }
 
-  const isInstallOrActivationIssue =
-    session.problem === 'cant_install' ||
-    session.problem === 'qr_code_error' ||
-    session.problem === 'wont_activate';
-  const isVoiceOrSmsIssue =
-    session.problem === 'calls_dont_work' || session.problem === 'sms_doesnt_work';
-
   const apnRecord = providerInfo.apnRecord;
   if (isInstallOrActivationIssue) {
     facts.push(
@@ -500,12 +521,30 @@ export function extractProviderVerifiedFacts(
       );
     } else if (!isVoiceOrSmsIssue || session.location === 'international') {
       facts.push(
-        `Domestic vs. international roaming (${providerName}): ${roam.domesticRequiresDataRoaming ? 'Domestic Data Roaming may be required by carrier policy.' : 'Keep Data Roaming OFF domestically in your home country.'} ${roam.internationalRoamingSummary}`
+        `Domestic & extended roaming (${providerName}): ${roam.domesticSummary}${roam.officialRoamingUrl ? ` (${roam.officialRoamingUrl})` : ''}`
       );
-      if (roam.nationalRoamingNote) {
-        facts.push(`National roaming note (${providerName}): ${roam.nationalRoamingNote}`);
+      if (roam.domesticPolicy === 'conditional_domestic_extended') {
+        facts.push(
+          `International vs. domestic extended roaming (${providerName}): ${roam.internationalRoamingSummary} (distinct from domestic Extended Coverage).`
+        );
+      } else {
+        facts.push(
+          `International roaming (${providerName}): ${roam.internationalRoamingSummary}`
+        );
       }
     }
+  }
+
+  if (
+    providerInfo.supportDirectory?.networkStatusPage &&
+    (session.problem === 'signal_no_internet' ||
+      session.problem === 'slow_internet' ||
+      session.problem === 'installed_no_signal' ||
+      session.problem === 'other_issue')
+  ) {
+    facts.push(
+      `Official outage / status page (${providerName}): ${providerInfo.supportDirectory.networkStatusPage} (outage status cannot be confirmed offline).`
+    );
   }
 
   if (providerInfo.volteRequired && (isVoiceOrSmsIssue || !isInstallOrActivationIssue)) {

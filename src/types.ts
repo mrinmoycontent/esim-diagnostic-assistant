@@ -196,6 +196,12 @@ export interface ProviderActivationPolicy {
   lastVerifiedDate: string;
 }
 
+export type DomesticRoamingPolicy =
+  | 'off_at_home'
+  | 'conditional_domestic_extended'
+  | 'required_travel_roaming'
+  | 'unverified_or_custom';
+
 export interface EsimProviderOption {
   id: EsimProviderId;
   providerName: string;
@@ -221,8 +227,11 @@ export interface EsimProviderOption {
   esimSupportStatus?: VerificationStatus | 'partial';
   requiresDataRoaming: boolean;
   roamingProfile?: {
+    domesticPolicy: DomesticRoamingPolicy;
     domesticRequiresDataRoaming: boolean;
+    domesticSummary: string;
     nationalRoamingNote?: string;
+    officialRoamingUrl?: string;
     internationalRoamingSummary: string;
     isTravelPartnerRoaming: boolean;
   };

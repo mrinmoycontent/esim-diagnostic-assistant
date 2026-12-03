@@ -80,7 +80,8 @@ test('Help Centre FAQ answers obey core safety rules (reinstall, domestic roamin
     (q) => q.question === 'Do I need to enable Data Roaming?'
   );
   assert.ok(roamingFaq);
-  assert.match(roamingFaq.answer, /Keep Data Roaming OFF when using your home-country carrier/i);
+  assert.match(roamingFaq.answer, /Extended Coverage/i);
+  assert.match(roamingFaq.answer, /distinct from paid international roaming/i);
 
   const apnFaq = HELP_CENTRE_FAQS.find(
     (q) => q.question === 'Should I change my APN settings?'
