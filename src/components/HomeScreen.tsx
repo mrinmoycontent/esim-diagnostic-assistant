@@ -13,17 +13,20 @@ import {
   AlertTriangle,
   Plane,
   ClipboardCheck,
+  Activity,
 } from 'lucide-react';
 
 interface HomeScreenProps {
   onStart: () => void;
   onOpenTravelMode: () => void;
+  onOpenConnectivityTest?: () => void;
   onQuickIssueSelect?: (issueId: string) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onStart,
   onOpenTravelMode,
+  onOpenConnectivityTest,
 }) => {
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-8 sm:py-12">
@@ -42,8 +45,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           Find out what's wrong with your eSIM and get step-by-step help.
         </p>
 
-        {/* Primary & Travel Mode CTAs */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+        {/* Primary, Travel Mode & Connectivity Test CTAs */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3.5">
           <button
             id="start-diagnosis-btn"
             onClick={onStart}
@@ -61,6 +64,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Plane className="w-5 h-5 text-blue-600" />
             <span>Travel eSIM Mode</span>
           </button>
+
+          {onOpenConnectivityTest && (
+            <button
+              id="home-connectivity-test-btn"
+              type="button"
+              onClick={onOpenConnectivityTest}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-900 font-bold text-base rounded-xl border border-emerald-200 shadow-xs transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 cursor-pointer whitespace-nowrap"
+            >
+              <Activity className="w-5 h-5 text-emerald-600" />
+              <span>Test My Internet</span>
+            </button>
+          )}
         </div>
 
         <p className="text-xs text-slate-400 mt-3 flex items-center justify-center gap-1.5">

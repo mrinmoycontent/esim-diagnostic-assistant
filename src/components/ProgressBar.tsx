@@ -22,7 +22,12 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   onBack,
   canGoBack = true,
 }) => {
-  if (currentStep === 'home' || currentStep === 'report' || currentStep === 'travel') {
+  if (
+    currentStep === 'home' ||
+    currentStep === 'report' ||
+    currentStep === 'travel' ||
+    currentStep === 'connectivity_test'
+  ) {
     return null;
   }
 

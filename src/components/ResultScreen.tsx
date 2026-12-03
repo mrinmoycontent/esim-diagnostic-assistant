@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   AlertOctagon,
   HelpCircle,
+  Activity,
 } from 'lucide-react';
 import {
   DiagnosticEvaluation,
@@ -33,6 +34,7 @@ interface ResultScreenProps {
   onTryAgain: () => void;
   onEditAnswers: () => void;
   onOpenReport: () => void;
+  onOpenConnectivityTest?: () => void;
 }
 
 export const ResultScreen: React.FC<ResultScreenProps> = ({
@@ -41,6 +43,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   onTryAgain,
   onEditAnswers,
   onOpenReport,
+  onOpenConnectivityTest,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [completedSteps, setCompletedSteps] = useState<Record<number, boolean>>({});
@@ -701,7 +704,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
       {/* Bottom Action Footer Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-6 border-t border-slate-200">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             id="edit-answers-btn"
             onClick={onEditAnswers}
@@ -719,6 +722,18 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             <RotateCcw className="w-4 h-4" />
             <span>Start New Diagnosis</span>
           </button>
+
+          {onOpenConnectivityTest && (
+            <button
+              id="result-connectivity-test-btn"
+              type="button"
+              onClick={onOpenConnectivityTest}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+            >
+              <Activity className="w-4 h-4 text-emerald-600" />
+              <span>Test My Internet</span>
+            </button>
+          )}
         </div>
 
         <button

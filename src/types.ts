@@ -332,7 +332,48 @@ export type AppStep =
   | 'questions'
   | 'result'
   | 'report'
-  | 'travel';
+  | 'travel'
+  | 'connectivity_test';
+
+export type ConnectivityMode = 'mobile_data' | 'wifi';
+
+export type ConnectivityProbeStatus =
+  | 'success'
+  | 'timeout'
+  | 'network_error'
+  | 'server_error'
+  | 'cancelled';
+
+export interface ConnectivityProbeResult {
+  attempt: number;
+  status: ConnectivityProbeStatus;
+  latencyMs: number | null;
+  httpStatus?: number;
+  errorDetail?: string;
+}
+
+export type ConnectivityOutcomeLabel =
+  | 'Internet reachable'
+  | 'Connection unstable'
+  | 'No response'
+  | 'Test incomplete';
+
+export interface ConnectivityTestSummary {
+  mode: ConnectivityMode;
+  endpointLabel: string;
+  outcome: ConnectivityOutcomeLabel;
+  reachabilityLabel: 'Reachable' | 'Partially reachable' | 'Not reachable' | 'Incomplete';
+  successCount: number;
+  failedCount: number;
+  completedCount: number;
+  totalPlanned: number;
+  averageLatencyMs: number | null;
+  minLatencyMs: number | null;
+  maxLatencyMs: number | null;
+  probes: ConnectivityProbeResult[];
+  explanation: string;
+  testedOfflineInterface: boolean;
+}
 
 // =========================================================================
 // TRAVEL eSIM MODE TYPES
