@@ -11,6 +11,8 @@ import {
 import { getProviderById } from './providerData';
 import { generateTroubleshootingPlan } from './troubleshootingFlows';
 import { buildEnrichedDiagnosticInsights } from './diagnosticDiagramData';
+import { evaluateActivationDecision } from './activationDecisionEngine';
+import { SAFE_DEFAULT_DELETE_WARNING } from './activationPolicies';
 
 function renumberSolutionSteps(
   steps: Omit<SolutionStep, 'stepNumber'>[]
@@ -313,11 +315,12 @@ function evaluateDiagnosisInternal(
     };
   }
 
-  // 1C. Profile Missing from Settings (for post-install symptoms; new QR/install flows are handled in Priority 3)
+  // 1C. Profile Missing from Settings (for post-install symptoms; new QR/install & activation flows handle installation)
   if (
     answers.esim_installed === 'no' &&
     issue !== 'qr_code_error' &&
-    issue !== 'cant_install'
+    issue !== 'cant_install' &&
+    issue !== 'wont_activate'
   ) {
     return {
       id: 'esim_not_installed_in_settings',
@@ -667,7 +670,12 @@ function evaluateDiagnosisInternal(
                 `Service activation is reported as pending in your ${providerName} account.`,
               ]
             : []),
-          `Deleting an installed eSIM without checking ${providerName}'s reinstallation policy can permanently invalidate a single-use QR token.`,
+          SAFE_DEFAULT_DELETE_WARNING,
+          ...(providerInfo.activationPolicy?.reinstallPolicySummary
+            ? [
+                `${providerName} recovery policy (${providerInfo.activationPolicy.status.replace('_', ' ')}): ${providerInfo.activationPolicy.reinstallPolicySummary}`,
+              ]
+            : []),
         ],
         solutionSteps: renumberSolutionSteps([
           ...(answers.esim_enabled !== 'yes'
@@ -853,8 +861,8 @@ function evaluateDiagnosisInternal(
         confidence: 'High',
         category: 'Installation problem',
         summaryReason: differentProfile
-          ? `The eSIM currently in settings belongs to an older or different SIM, while the QR code for your new ${providerName} order returned "Code no longer valid" or "Already used". Single-use activation tokens cannot be rescanned once consumed or expired; check ${providerName}'s reinstallation/reissue policy before deleting any existing eSIM.`
-          : `The QR scanner returned "Code no longer valid" or "Already used", indicating a consumed, expired, or invalidated single-use activation token. Check SIM settings and ${providerName}'s reinstallation policy before deleting any eSIM or requesting a replacement.`,
+          ? `The eSIM currently in settings belongs to an older or different SIM, while the QR code for your new ${providerName} order returned "Code no longer valid" or "Already used". Many providers treat QR activation tokens as single-use once a download attempt begins; check ${providerName}'s reinstallation/reissue policy before deleting any existing eSIM.`
+          : `The QR scanner returned "Code no longer valid" or "Already used", indicating a consumed, expired, or invalidated activation token. Check SIM settings and ${providerName}'s reinstallation/reissue policy before deleting any eSIM or requesting a replacement.`,
         whyIdentified: [
           'Scanner returned "Code no longer valid", "Already used", or token error.',
           ...(differentProfile
@@ -862,7 +870,7 @@ function evaluateDiagnosisInternal(
                 `You confirmed the listed eSIM belongs to an older or different SIM, not this ${providerName} order.`,
               ]
             : []),
-          'Single-use activation codes become invalid once an initial download attempt occurs or if interrupted.',
+          'Many QR activation tokens cannot be rescanned once an initial download attempt occurs or is interrupted.',
           'Depending on provider policy, manual activation details or a reissued eSIM profile from support may be required.',
         ],
         solutionSteps: renumberSolutionSteps([
@@ -1181,102 +1189,26 @@ function evaluateDiagnosisInternal(
   }
 
   // =========================================================================
-  // PRIORITY 4: ACTIVATION BRANCH (wont_activate)
+  // PRIORITY 4: SHARED ACTIVATION DECISION SYSTEM (wont_activate)
   // =========================================================================
   if (issue === 'wont_activate') {
-    if (answers.esim_installed === 'yes' && answers.profile_matches_order === 'no') {
-      return {
-        id: 'qr_different_profile_order_mismatch',
-        title: `Installed eSIM Does Not Match Current Order (${providerName})`,
-        evidenceStrength: 'High',
-        confidence: 'High',
-        category: 'Installation problem',
-        summaryReason: `The eSIM profile currently listed on your ${model || 'device'} belongs to an older or different SIM rather than your current ${providerName} order. Your new order's eSIM still needs to be installed before it can activate.`,
-        whyIdentified: [
-          `You confirmed the listed eSIM profile belongs to an older or different SIM, not this ${providerName} order.`,
-          'The current order’s eSIM profile cannot activate until it is downloaded to the device.',
-        ],
-        solutionSteps: renumberSolutionSteps([
-          {
-            title: `Install the New ${providerName} eSIM Profile`,
-            instruction: `Add the eSIM for your current ${providerName} order via ${providerInfo.activationMethod} without deleting older profiles unless you have checked ${providerName}'s reinstallation policy.`,
-            pathBadge: getSimPath(),
-          },
-          ...(answers.carrier_activation_status !== 'active'
-            ? [
-                {
-                  title: `Verify Order Status in ${providerName} Portal`,
-                  instruction: `Confirm your new ${providerName} order is marked Active / Ready for Download.`,
-                },
-              ]
-            : []),
-        ]),
-        providerSpecificNote: `${providerName} activation details: ${providerInfo.activationMethod}.`,
-        preventionAdvice:
-          'Verify the ICCID or profile label matches your current order before troubleshooting activation.',
-      };
-    }
-
-    const activationActiveInAccount =
-      answers.carrier_activation_status === 'active';
-
-    return {
-      id: 'carrier_activation_pending',
-      title: activationActiveInAccount
-        ? `eSIM Activation Incomplete on Device (${providerName})`
-        : `eSIM Activation Incomplete / Pending (${providerName})`,
-      evidenceStrength: 'High',
-      confidence: 'High',
-      category: 'Activation problem',
-      summaryReason: activationActiveInAccount
-        ? `Your ${providerName} account shows Active and the eSIM profile is on your ${model || 'device'}, but device-side activation or network registration has not completed. Do NOT delete or reinstall the eSIM without checking ${providerName}'s reinstallation policy.`
-        : `The eSIM profile is downloaded on your ${model || 'device'}, but the service is reported as pending or not active in your ${providerName} account. Do NOT delete or reinstall the eSIM while activation is pending.`,
-      whyIdentified: [
-        `The eSIM profile is listed on your device, but activation has not completed with ${providerName}.`,
-        ...(activationActiveInAccount
-          ? [
-              `You confirmed the service shows Active in your ${providerName} account, pointing to a device/network handshake delay or carrier provisioning refresh.`,
-            ]
-          : [
-              'Activation may be delayed by provider-side provisioning, account configuration, or network authentication.',
-            ]),
-        `Removing an installed eSIM without checking ${providerName}'s reinstallation policy can permanently consume a single-use token.`,
-      ],
-      solutionSteps: renumberSolutionSteps([
-        ...(!activationActiveInAccount
-          ? [
-              {
-                title: `Check Account & Activation Status in ${providerName} Portal`,
-                instruction: providerInfo.supportWebsite
-                  ? `Log in to your ${providerName} account or mobile app to verify whether your line status shows active with no pending setup requirements. ${providerInfo.activationMethod}`
-                  : `Check your ${providerName} account or confirmation email to verify your service status.`,
-              },
-            ]
-          : []),
-        ...(answers.restarted_device !== 'yes'
-          ? [
-              {
-                title: 'Keep Device Connected to Wi-Fi and Restart',
-                instruction:
-                  'Keep your device connected to stable Wi-Fi, then restart your phone to refresh the profile state and request a new network registration.',
-              },
-            ]
-          : [
-              {
-                title: 'Toggle Airplane Mode to Re-trigger Network Registration',
-                instruction:
-                  'Keep Wi-Fi connected, turn Airplane Mode ON for 15 seconds, then OFF to force a fresh carrier activation handshake.',
-              },
-            ]),
-        {
-          title: `Contact ${providerName} Support if Activation Does Not Complete`,
-          instruction: `If activation remains unsuccessful, contact ${providerName} customer support to refresh backend provisioning. Check ${providerName}'s reinstallation policy before deleting any installed eSIM.`,
-        },
-      ]),
-      providerSpecificNote: `${providerName} activation details: ${providerInfo.activationMethod}.`,
-      preventionAdvice:
-        'Do not delete an activating eSIM profile; verify service status and check the provider reinstallation policy first.',
+    const normalizedActivationSession: DiagnosticSession = {
+      device: { brand, model },
+      provider: {
+        providerId,
+        customName: customProviderName,
+        countryCode: providerInfo.countryCode,
+        countryName: providerCountryLabel,
+      },
+      problem: issue,
+      location,
+      answers,
     };
+    return evaluateActivationDecision(
+      normalizedActivationSession,
+      providerInfo,
+      providerName
+    ).evaluation;
   }
 
   // =========================================================================

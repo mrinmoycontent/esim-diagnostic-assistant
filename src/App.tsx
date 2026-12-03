@@ -26,7 +26,7 @@ import {
   LocationStatus,
   ProviderCountryCode,
 } from './types';
-import { DIAGNOSTIC_QUESTIONS } from './data/questionsData';
+import { DIAGNOSTIC_QUESTIONS, getQuestionsForIssue } from './data/questionsData';
 import { evaluateDiagnosis } from './data/diagnosticRules';
 
 export function createEmptyDiagnosticSession(): DiagnosticSession {
@@ -224,11 +224,15 @@ export default function App() {
   // Dynamically determine questions applicable to chosen problem/issue
   const activeQuestions = useMemo(() => {
     if (!session.problem) return DIAGNOSTIC_QUESTIONS;
-    const filtered = DIAGNOSTIC_QUESTIONS.filter(
-      (q) => !q.applicableIssues || q.applicableIssues.includes(session.problem as IssueType)
-    );
-    return filtered.length > 0 ? filtered : DIAGNOSTIC_QUESTIONS;
-  }, [session.problem]);
+    return getQuestionsForIssue(session.problem, session.answers);
+  }, [session.problem, session.answers]);
+
+  // Keep questionIndex within bounds if conditional questions change
+  useEffect(() => {
+    if (activeQuestions.length > 0 && questionIndex >= activeQuestions.length) {
+      setQuestionIndex(activeQuestions.length - 1);
+    }
+  }, [activeQuestions.length, questionIndex]);
 
   // Check which questions are unanswered
   const missingQuestions = useMemo(() => {

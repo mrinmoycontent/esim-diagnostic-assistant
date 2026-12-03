@@ -1,0 +1,450 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import zlib from 'node:zlib';
+import { ESIM_PROVIDERS, getProviderById } from '../src/data/providerData';
+import {
+  getActivationPolicyByProviderId,
+  SAFE_DEFAULT_DELETE_WARNING,
+} from '../src/data/activationPolicies';
+import { PROVIDER_SUPPORT_DIRECTORY } from '../src/data/providerSupportDirectory';
+import { DIAGNOSTIC_QUESTIONS, getQuestionsForIssue } from '../src/data/questionsData';
+import { evaluateDiagnosis } from '../src/data/diagnosticRules';
+import { DEVICE_BRANDS } from '../src/data/deviceData';
+import { ESIM_ISSUES } from '../src/data/issuesData';
+import {
+  generateDiagnosticReportPdf,
+  generateHelpGuidePdf,
+} from '../src/utils/pdfExport';
+import type { DiagnosticAnswers, DiagnosticSession, IssueType } from '../src/types';
+
+function extractPdfTextFromBuffer(buf: Buffer): string {
+  const latin1 = buf.toString('latin1');
+  const chunks: string[] = [];
+  const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = streamRegex.exec(latin1)) !== null) {
+    const rawStream = Buffer.from(match[1], 'latin1');
+    let decodedText = '';
+    try {
+      decodedText = zlib.inflateSync(rawStream).toString('latin1');
+    } catch {
+      decodedText = rawStream.toString('latin1');
+    }
+    const strRegex = /\(((?:\\.|[^\\()])*)\)/g;
+    let strMatch: RegExpExecArray | null;
+    while ((strMatch = strRegex.exec(decodedText)) !== null) {
+      chunks.push(
+        strMatch[1]
+          .replace(/\\\(/g, '(')
+          .replace(/\\\)/g, ')')
+          .replace(/\\\\/g, '\\')
+      );
+    }
+  }
+  return chunks.join(' ').replace(/\s+/g, ' ');
+}
+
+function makeMatrixAnswers(
+  providerId: string,
+  issue: IssueType,
+  overrides: DiagnosticAnswers = {}
+): DiagnosticAnswers {
+  const provider = getProviderById(providerId);
+  const isTravel = provider.regionCategory === 'travel' || provider.providerType === 'travel_esim';
+  return {
+    esim_installed: issue === 'cant_install' ? 'no' : 'yes',
+    profile_matches_order: 'yes',
+    esim_enabled: 'yes',
+    carrier_locked: 'unlocked',
+    wifi_stable_during_install: 'yes',
+    qr_error_symptom: issue === 'qr_code_error' ? 'camera_scan_failed' : undefined,
+    signal_bars: issue === 'installed_no_signal' ? 'no' : 'yes',
+    mobile_data_turned_on: 'yes',
+    esim_selected_for_data: 'yes',
+    roaming_enabled: isTravel ? 'yes' : 'no',
+    apn_configured: 'no',
+    carrier_activation_status: issue === 'wont_activate' ? 'pending' : 'active',
+    activation_order_type: isTravel ? 'travel_esim' : 'new_service',
+    activation_elapsed_time: 'under_30_mins',
+    activation_device_status: 'stuck_activating',
+    restarted_device: 'yes',
+    plan_voice_capability: 'voice_included',
+    volte_status: 'yes',
+    is_traveling_abroad: isTravel ? 'international' : 'home_country',
+    location_scope: 'everywhere',
+    ...overrides,
+  } as DiagnosticAnswers;
+}
+
+test('All 52 provider records resolve cleanly with activation policies, APN metadata, and roaming profiles', () => {
+  assert.equal(ESIM_PROVIDERS.length, 52, 'Expected exact 52 provider records');
+  const seen = new Set<string>();
+  for (const p of ESIM_PROVIDERS) {
+    assert.ok(!seen.has(p.id), `Duplicate provider ID: ${p.id}`);
+    seen.add(p.id);
+    assert.ok(p.activationPolicy, `Missing activationPolicy on ${p.id}`);
+    assert.equal(getActivationPolicyByProviderId(p.id).providerId, p.id);
+    assert.ok(p.apnRecord, `Missing apnRecord on ${p.id}`);
+    assert.ok(p.roamingProfile, `Missing roamingProfile on ${p.id}`);
+
+    if (p.id !== 'other' && p.id !== 'unknown') {
+      assert.ok(
+        PROVIDER_SUPPORT_DIRECTORY[p.id],
+        `Missing PROVIDER_SUPPORT_DIRECTORY record for ${p.id}`
+      );
+    }
+  }
+});
+
+test('wont_activate questionnaire excludes irrelevant data/APN/roaming/voice toggles and obeys dynamic skip & priority order', () => {
+  const qs = getQuestionsForIssue('wont_activate', {});
+  const ids = qs.map((q) => q.id);
+
+  for (const forbidden of [
+    'mobile_data_turned_on',
+    'esim_selected_for_data',
+    'roaming_enabled',
+    'data_roaming_on',
+    'apn_configured',
+    'plan_voice_capability',
+    'volte_status',
+    'signal_bars',
+    'wifi_stable_during_install',
+  ]) {
+    assert.ok(!ids.includes(forbidden), `wont_activate should exclude irrelevant question ${forbidden}`);
+  }
+
+  for (const required of [
+    'esim_installed',
+    'profile_matches_order',
+    'esim_enabled',
+    'carrier_locked',
+    'carrier_activation_status',
+    'activation_order_type',
+    'activation_elapsed_time',
+    'activation_device_status',
+    'is_traveling_abroad',
+    'restarted_device',
+  ]) {
+    assert.ok(ids.includes(required), `wont_activate missing required question ${required}`);
+  }
+
+  assert.equal(ids[0], 'esim_installed', 'esim_installed must be asked first in wont_activate');
+
+  // Dynamic skip when esim_installed === 'no'
+  const qsMissing = getQuestionsForIssue('wont_activate', { esim_installed: 'no' });
+  const idsMissing = qsMissing.map((q) => q.id);
+  assert.ok(!idsMissing.includes('profile_matches_order'));
+  assert.ok(!idsMissing.includes('esim_enabled'));
+
+  // Zero universal 15-60 minute claim in questions
+  assert.ok(!JSON.stringify(DIAGNOSTIC_QUESTIONS).includes('15-60 minutes'));
+});
+
+test('52-provider x 8-issue global diagnostic matrix enforces accuracy, safety, APN, roaming, and sequential numbering', () => {
+  const coreIssues: IssueType[] = [
+    'wont_activate',
+    'cant_install',
+    'qr_code_error',
+    'installed_no_signal',
+    'signal_no_internet',
+    'slow_internet',
+    'calls_dont_work',
+    'sms_doesnt_work',
+  ];
+
+  for (const provider of ESIM_PROVIDERS) {
+    const isDomestic =
+      provider.providerType === 'domestic_mno' || provider.providerType === 'domestic_mvno';
+
+    for (const issue of coreIssues) {
+      const session: DiagnosticSession = {
+        device: { brand: 'apple', model: 'iPhone 15' },
+        provider: {
+          providerId: provider.id,
+          customName: provider.id === 'other' ? 'Local Test Carrier' : undefined,
+          countryCode: provider.countryCode,
+          countryName: provider.countryOrRegion,
+        },
+        problem: issue,
+        location: isDomestic ? 'home_country' : provider.regionCategory === 'travel' ? 'international' : 'home_country',
+        answers: makeMatrixAnswers(provider.id, issue),
+      };
+
+      const evalResult = evaluateDiagnosis(session);
+      const plan = evalResult.troubleshootingPlan || [];
+      assert.ok(plan.length > 0, `Empty troubleshooting plan for ${provider.id} / ${issue}`);
+
+      // Strict sequential 1..N numbering
+      plan.forEach((step, idx) => {
+        assert.equal(
+          step.stepNumber,
+          idx + 1,
+          `Non-sequential stepNumber on ${provider.id}/${issue}: got ${step.stepNumber}, expected ${idx + 1}`
+        );
+      });
+
+      const serialized = JSON.stringify(evalResult);
+
+      // No unverified copyable APN pushed unless apnStatus === 'verified'
+      const copyableSteps = plan.filter((s) => Boolean(s.copyableValue));
+      if (provider.apnStatus !== 'verified') {
+        assert.equal(
+          copyableSteps.length,
+          0,
+          `Unverified/partial/automatic provider ${provider.id} must NOT push a copyable APN value in ${issue}`
+        );
+      }
+
+      // Telstra broadband APN must NEVER be copied onto smartphone instructions as active smartphone value
+      if (provider.id === 'telstra') {
+        assert.equal(
+          copyableSteps.some((s) => s.copyableValue === 'telstra.internet'),
+          false,
+          'Telstra broadband APN must not be pushed as copyable smartphone value'
+        );
+      }
+
+      // No blanket permanent deletion false claim anywhere
+      assert.ok(
+        !/often (?:permanently )?invalidates single-use qr codes/i.test(serialized),
+        `Blanket permanent invalidation wording found in ${provider.id}/${issue}`
+      );
+
+      // Domestic home-country evaluations must never tell domestic user to turn ON Data Roaming for home service
+      if (isDomestic && session.location === 'home_country') {
+        assert.ok(
+          !/Turn ON Data Roaming for this domestic/i.test(serialized) &&
+            !plan.some((s) => /^Turn ON Data Roaming/i.test(s.title)),
+          `Domestic home-country test for ${provider.id}/${issue} wrongly advised enabling Data Roaming`
+        );
+      }
+
+      // No repeated device restart step when restarted_device === 'yes'
+      assert.ok(
+        !plan.some((s) => /^(?:Restart Your Device|Perform a Full Power-Cycle|Power-Cycle)/i.test(s.title)),
+        `Repeated device restart instruction on ${provider.id}/${issue} when restarted_device='yes'`
+      );
+
+      // Separate confirmed vs providerVerifiedFacts vs possibleCauses
+      assert.ok(Array.isArray(evalResult.confirmedFacts));
+      assert.ok(Array.isArray(evalResult.providerVerifiedFacts));
+      assert.ok(Array.isArray(evalResult.possibleCauses));
+      assert.ok(
+        (evalResult.providerVerifiedFacts || []).length > 0,
+        `Missing providerVerifiedFacts for ${provider.id}/${issue}`
+      );
+    }
+  }
+});
+
+test('52-provider x 8 wont_activate scenarios resolve accurate decisions and never overstate certainty', () => {
+  for (const provider of ESIM_PROVIDERS) {
+    const isTravel =
+      provider.regionCategory === 'travel' || provider.providerType === 'travel_esim';
+
+    const makeSession = (
+      overrides: DiagnosticAnswers,
+      location: 'home_country' | 'international' = isTravel ? 'international' : 'home_country'
+    ): DiagnosticSession => ({
+      device: { brand: 'samsung', model: 'Galaxy S24' },
+      provider: {
+        providerId: provider.id,
+        customName: provider.id === 'other' ? 'Custom Test Carrier' : undefined,
+        countryCode: provider.countryCode,
+        countryName: provider.countryOrRegion,
+      },
+      problem: 'wont_activate',
+      location,
+      answers: makeMatrixAnswers(provider.id, 'wont_activate', {
+        is_traveling_abroad: location,
+        ...overrides,
+      }),
+    });
+
+    // 1. Profile missing
+    const sMissing = evaluateDiagnosis(makeSession({ esim_installed: 'no' }));
+    assert.equal(sMissing.id, 'esim_not_installed_in_settings', `Profile missing failed for ${provider.id}`);
+
+    // 2. Listed SIM belongs to older/different order
+    const sMismatch = evaluateDiagnosis(
+      makeSession({ esim_installed: 'yes', profile_matches_order: 'no' })
+    );
+    assert.equal(sMismatch.id, 'qr_different_profile_order_mismatch', `Order mismatch failed for ${provider.id}`);
+
+    // 3. Account pending within normal window
+    const sPending = evaluateDiagnosis(
+      makeSession({
+        esim_installed: 'yes',
+        profile_matches_order: 'yes',
+        carrier_activation_status: 'pending',
+        activation_elapsed_time: 'under_30_mins',
+      })
+    );
+    assert.equal(sPending.id, 'carrier_activation_pending', `Pending failed for ${provider.id}`);
+
+    // 4. Account Active but Device Not Activated -> must be Medium confidence, NOT High!
+    const sActiveNotSynced = evaluateDiagnosis(
+      makeSession({
+        esim_installed: 'yes',
+        profile_matches_order: 'yes',
+        esim_enabled: 'yes',
+        carrier_locked: 'unlocked',
+        carrier_activation_status: 'active',
+        activation_device_status: 'no_service_sos',
+      })
+    );
+    assert.equal(
+      sActiveNotSynced.id,
+      'activation_no_service_registration',
+      `Active-not-synced failed for ${provider.id}`
+    );
+    assert.equal(
+      sActiveNotSynced.confidence,
+      'Medium',
+      `${provider.id} must yield Medium confidence when account is reported Active while handset fails`
+    );
+
+    // 5. Explicit "Unable to Activate eSIM" error
+    const sUnable = evaluateDiagnosis(
+      makeSession({
+        esim_installed: 'yes',
+        profile_matches_order: 'yes',
+        activation_device_status: 'unable_to_activate',
+        carrier_activation_status: 'not_sure',
+      })
+    );
+    assert.equal(sUnable.id, 'activation_error_device_rejected', `Unable to activate failed for ${provider.id}`);
+
+    // 6. Number port pending > 24h includes escalation guidance
+    const sPortOverdue = evaluateDiagnosis(
+      makeSession({
+        esim_installed: 'yes',
+        profile_matches_order: 'yes',
+        activation_order_type: 'number_port',
+        carrier_activation_status: 'pending',
+        activation_elapsed_time: 'over_24_hours',
+      })
+    );
+    assert.equal(sPortOverdue.id, 'carrier_activation_pending');
+    assert.ok(Boolean(sPortOverdue.whenToEscalate && sPortOverdue.escalationMessage));
+
+    // 7. Carrier lock confirmed overrides activation guesses
+    const sLocked = evaluateDiagnosis(
+      makeSession({
+        carrier_locked: 'locked',
+      })
+    );
+    assert.equal(sLocked.id, 'carrier_lock_confirmed');
+
+    // 8. Travel pre-departure check before arrival
+    if (isTravel) {
+      const sPreDeparture = evaluateDiagnosis(
+        makeSession(
+          {
+            activation_order_type: 'travel_esim',
+            activation_device_status: 'travel_before_departure',
+            carrier_activation_status: 'pending',
+          },
+          'home_country'
+        )
+      );
+      assert.equal(
+        sPreDeparture.id,
+        'travel_esim_awaiting_destination',
+        `Travel pre-departure check failed for ${provider.id}`
+      );
+    }
+  }
+});
+
+test('All support directory contacts and PDF exports obey strict toll-free, non-generic-verified, and safety rules', async () => {
+  const genericRootUrl = /^https?:\/\/[^/]+\/?$/i;
+
+  for (const [id, record] of Object.entries(PROVIDER_SUPPORT_DIRECTORY)) {
+    const phones = [
+      ...(record.customerCarePhone || []),
+      ...(record.internationalRoamingSupport || []),
+    ];
+    for (const phone of phones) {
+      if (phone.isTollFree) {
+        assert.equal(
+          phone.status,
+          'verified',
+          `${id} ${phone.number}: cannot set isTollFree=true when status=${phone.status}`
+        );
+        assert.equal(
+          phone.tollFreeScope,
+          'universal',
+          `${id} ${phone.number}: cannot set isTollFree=true unless tollFreeScope='universal'`
+        );
+      }
+      if (phone.status === 'verified' && phone.sourceUrl) {
+        assert.equal(
+          genericRootUrl.test(phone.sourceUrl),
+          false,
+          `${id} ${phone.number}: verified contact cannot rely solely on generic root URL ${phone.sourceUrl}`
+        );
+      }
+    }
+  }
+
+  // Verify Diagnostic Report PDF & Help Guide PDF contain consistent safe deletion wording & separated provider policies
+  const session: DiagnosticSession = {
+    device: { brand: 'apple', model: 'iPhone 15 Pro' },
+    provider: { providerId: 'telstra', countryCode: 'AU', countryName: 'Australia' },
+    problem: 'wont_activate',
+    location: 'home_country',
+    answers: makeMatrixAnswers('telstra', 'wont_activate', {
+      carrier_activation_status: 'active',
+      activation_device_status: 'no_service_sos',
+    }),
+  };
+  const evalResult = evaluateDiagnosis(session);
+  const providerMeta = getProviderById('telstra');
+  const brandMeta = DEVICE_BRANDS[0];
+  const issueMeta = ESIM_ISSUES.find((i) => i.id === 'wont_activate')!;
+
+  const reportPdf = generateDiagnosticReportPdf({
+    session,
+    evaluation: evalResult,
+    questions: getQuestionsForIssue('wont_activate', session.answers),
+    brandMeta,
+    providerMeta,
+    deviceDisplayName: 'Apple iPhone 15 Pro',
+    providerDisplayName: 'Telstra',
+    providerFullDisplayName: 'Telstra (Australia)',
+    issueMeta,
+    locationLabel: 'Domestic / Home Country',
+    apnSummary: 'telstra.wap (Partially verified)',
+    generatedTimestamp: 'Dec 3, 2026, 04:00 PM',
+    shouldShowDoNotDeleteWarning: true,
+    sortedContextualWarnings: evalResult.contextualWarnings || [],
+    confirmedFacts: evalResult.confirmedFacts || [],
+    providerVerifiedFacts: evalResult.providerVerifiedFacts || [],
+    possibleCauses: evalResult.possibleCauses || [],
+    planSteps: evalResult.troubleshootingPlan || [],
+    isHomeDomesticSession: true,
+    isTravelProvider: false,
+    isAbroadSession: false,
+  });
+
+  const reportText = extractPdfTextFromBuffer(
+    Buffer.from(await reportPdf.blob.arrayBuffer())
+  );
+  assert.ok(reportPdf.blob.size > 5000);
+  assert.match(reportText, /Provider-Documented Policies/i);
+  assert.match(reportText, /Confirmed Facts/i);
+  assert.match(reportText, /Do not delete an installed eSIM profile unless your provider confirms/i);
+  assert.ok(reportText.includes('telstra.wap'));
+
+  // Verify Help Guide PDF generation & selectable safety text
+  const helpPdf = generateHelpGuidePdf();
+  const helpText = extractPdfTextFromBuffer(
+    Buffer.from(await helpPdf.blob.arrayBuffer())
+  );
+  assert.ok(helpPdf.blob.size > 5000);
+  assert.ok(helpText.includes('Do not delete an installed eSIM profile unless your provider confirms'));
+  assert.ok(SAFE_DEFAULT_DELETE_WARNING.includes('unless your provider confirms'));
+});

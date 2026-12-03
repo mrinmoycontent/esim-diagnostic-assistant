@@ -1,4 +1,4 @@
-import { DiagnosticQuestion, IssueType } from '../types';
+import { DiagnosticAnswers, DiagnosticQuestion, IssueType } from '../types';
 
 export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   {
@@ -82,7 +82,6 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       'installed_no_signal',
       'signal_no_internet',
       'slow_internet',
-      'wont_activate',
       'calls_dont_work',
       'sms_doesnt_work',
       'other_issue',
@@ -106,7 +105,6 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     applicableIssues: [
       'signal_no_internet',
       'slow_internet',
-      'wont_activate',
       'other_issue',
     ],
     options: [
@@ -128,7 +126,6 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     applicableIssues: [
       'signal_no_internet',
       'slow_internet',
-      'wont_activate',
       'other_issue',
     ],
     options: [
@@ -151,7 +148,6 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       'installed_no_signal',
       'signal_no_internet',
       'slow_internet',
-      'wont_activate',
       'other_issue',
     ],
     options: [
@@ -223,7 +219,6 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     applicableIssues: [
       'cant_install',
       'qr_code_error',
-      'wont_activate',
     ],
     options: [
       { id: 'yes', label: 'Yes, strong stable Wi-Fi', sublabel: 'Fast hotel/home Wi-Fi or airport network', indicator: 'positive' },
@@ -302,7 +297,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   {
     id: 'carrier_activation_status',
     text: 'Is your service marked "Active" in your provider account or app?',
-    subtitle: 'After purchase or SIM swap, some carriers require 15-60 minutes for automated backend provisioning.',
+    subtitle: 'Activation timeframes differ by carrier and process type (new service, number transfer, SIM swap, or travel eSIM).',
     applicableIssues: [
       'wont_activate',
       'installed_no_signal',
@@ -312,7 +307,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       'other_issue',
     ],
     options: [
-      { id: 'active', label: 'Yes, marked Active / Service paid & ready', sublabel: 'Plan is active, account is confirmed', indicator: 'positive' },
+      { id: 'active', label: 'Yes, marked Active / Service paid & ready', sublabel: 'Account portal shows Active / ready', indicator: 'positive' },
       { id: 'pending', label: 'No / Pending / Incomplete / Just ordered', sublabel: 'Awaiting ID check, order processing, or not active', indicator: 'negative' },
       { id: 'not_sure', label: 'Not Sure / Have not checked account', sublabel: 'Need to verify account status with provider', indicator: 'neutral' },
     ],
@@ -321,6 +316,66 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       samsung: 'Check your provider app or web portal dashboard for an active plan indicator.',
       google: 'Log into your carrier account or app to ensure the SIM is not in a pending state.',
       other: 'Verify in your carrier customer account that the eSIM order was finalized.',
+    },
+  },
+  {
+    id: 'activation_order_type',
+    text: 'What type of eSIM activation or service is this?',
+    subtitle: 'Activation rules and processing times differ between new services, number ports, SIM swaps, and travel eSIMs.',
+    applicableIssues: ['wont_activate'],
+    options: [
+      { id: 'new_service', label: 'New mobile service / plan', sublabel: 'Brand-new carrier plan or new phone number', indicator: 'neutral' },
+      { id: 'number_port', label: 'Number transfer / porting existing number', sublabel: 'Bringing an existing mobile number from another carrier', indicator: 'neutral' },
+      { id: 'sim_swap', label: 'SIM-to-eSIM conversion or replacement', sublabel: 'Moving an existing number on the same carrier to eSIM', indicator: 'neutral' },
+      { id: 'travel_esim', label: 'Prepaid travel eSIM data plan', sublabel: 'Short-term travel eSIM for overseas trips', indicator: 'neutral' },
+      { id: 'not_sure', label: 'Not Sure', sublabel: 'Order type not confirmed yet', indicator: 'neutral' },
+    ],
+    brandTips: {
+      apple: 'Check your order confirmation email or carrier app to confirm whether this was a new line, port-in, SIM swap, or travel eSIM.',
+      samsung: 'Review your carrier order receipt or app dashboard to verify whether a number transfer or SIM swap is in progress.',
+      google: 'Check your provider email or account app to confirm your order type.',
+      other: 'Check your purchase email or provider account to confirm your activation type.',
+    },
+  },
+  {
+    id: 'activation_elapsed_time',
+    text: 'When did you start the activation process?',
+    subtitle: 'Comparing elapsed time against your provider’s documented processing rules avoids deleting an active pending profile too early.',
+    applicableIssues: ['wont_activate'],
+    options: [
+      { id: 'under_30_mins', label: 'Less than 30 minutes ago', sublabel: 'Just submitted or downloaded', indicator: 'neutral' },
+      { id: '30_to_120_mins', label: '30 minutes to 2 hours ago', sublabel: 'Within standard processing windows for some carriers', indicator: 'neutral' },
+      { id: '2_to_4_hours', label: '2 to 4 hours ago', sublabel: 'Several hours elapsed since setup', indicator: 'neutral' },
+      { id: '4_to_24_hours', label: '4 to 24 hours ago', sublabel: 'Exceeds most short carrier provisioning windows', indicator: 'negative' },
+      { id: 'over_24_hours', label: 'More than 24 hours ago', sublabel: 'Exceeds standard daily provisioning windows', indicator: 'negative' },
+      { id: 'not_sure', label: 'Not Sure', sublabel: 'Start time not recorded', indicator: 'neutral' },
+    ],
+    brandTips: {
+      apple: 'Check the timestamp on your carrier confirmation email or order page (Settings > Cellular > [eSIM] does not always show order start time).',
+      samsung: 'Check the timestamp of your order email or carrier app notification in Samsung notifications / provider app.',
+      google: 'Check your order confirmation email or carrier app for when the eSIM activation request was submitted.',
+      other: 'Look up the timestamp on your confirmation email or carrier app.',
+    },
+  },
+  {
+    id: 'activation_device_status',
+    text: 'What exact message or status is currently displayed on your device?',
+    subtitle: 'Select the message currently shown in Cellular / SIM settings or your status bar.',
+    applicableIssues: ['wont_activate'],
+    options: [
+      { id: 'stuck_activating', label: '"Activating..." or spinning setup status', sublabel: 'eSIM has remained on Activating without completing', indicator: 'negative' },
+      { id: 'waiting_activation', label: '"Waiting for Activation" / incomplete prompt', sublabel: 'Setup started but activation has not finished', indicator: 'negative' },
+      { id: 'unable_to_activate', label: '"Unable to Activate eSIM" or carrier error', sublabel: 'Device displayed an explicit rejection or activation failure alert', indicator: 'negative' },
+      { id: 'no_service_sos', label: '"No Service", "SOS Only", or zero signal bars', sublabel: 'Line is installed but shows no tower registration', indicator: 'negative' },
+      { id: 'signal_bars_inactive', label: 'Signal bars visible, but line / service still appears inactive', sublabel: 'Bars appear, yet carrier registration or service entitlements remain incomplete', indicator: 'neutral' },
+      { id: 'travel_before_departure', label: 'Travel eSIM installed at home before departure', sublabel: 'Installed before trip; have not arrived at destination country yet', indicator: 'neutral' },
+      { id: 'other_or_unknown', label: 'Other message / Not sure', sublabel: 'Unsure which exact status text appears', indicator: 'neutral' },
+    ],
+    brandTips: {
+      apple: 'Check Settings > Cellular (or Mobile Service) > look under your eSIM label for "Activating...", "Unable to Activate", or status bar "No Service / SOS".',
+      samsung: 'Open Settings > Connections > SIM manager and check the eSIM status text alongside your Quick Settings signal bar label.',
+      google: 'Open Settings > Network & internet > SIMs > tap your eSIM to read its status and check top-bar signal indicators.',
+      other: 'Open Mobile Network / SIM settings to check the eSIM line status and status bar message.',
     },
   },
   {
@@ -366,7 +421,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       { id: 'unknown', label: 'Not Sure / Border area / Unknown', sublabel: 'Near an international border or not sure', indicator: 'neutral' },
     ],
     brandTips: {
-      apple: 'Domestic SIMs in their home country do not require Data Roaming; travel eSIMs abroad always require Data Roaming.',
+      apple: 'Most domestic SIMs in their home country do not require Data Roaming; most travel eSIMs use partner roaming abroad.',
       samsung: 'Verify your physical location matches your active carrier package coverage zone.',
       google: 'Check whether your SIM plan is intended for domestic use or international travel.',
       other: 'Confirm whether your package is designed for domestic or roaming operation.',
@@ -395,3 +450,49 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     },
   },
 ];
+
+const ACTIVATION_QUESTION_ORDER = [
+  'esim_installed',
+  'profile_matches_order',
+  'esim_enabled',
+  'carrier_locked',
+  'carrier_activation_status',
+  'activation_order_type',
+  'activation_elapsed_time',
+  'activation_device_status',
+  'is_traveling_abroad',
+  'restarted_device',
+];
+
+/**
+ * Returns applicable diagnostic questions for an issue, enforcing the prioritized
+ * activation questionnaire order without irrelevant data/APN/roaming/voice checks.
+ */
+export function getQuestionsForIssue(
+  issue: IssueType | null | undefined,
+  answers: DiagnosticAnswers = {}
+): DiagnosticQuestion[] {
+  if (!issue) return DIAGNOSTIC_QUESTIONS;
+  const filtered = DIAGNOSTIC_QUESTIONS.filter(
+    (q) => !q.applicableIssues || q.applicableIssues.includes(issue)
+  );
+  const base = filtered.length > 0 ? filtered : DIAGNOSTIC_QUESTIONS;
+
+  if (issue === 'wont_activate') {
+    const profileMissing = answers.esim_installed === 'no';
+    const filteredActivation = base.filter((q) =>
+      profileMissing
+        ? q.id !== 'profile_matches_order' && q.id !== 'esim_enabled'
+        : true
+    );
+    return [...filteredActivation].sort((a, b) => {
+      const idxA = ACTIVATION_QUESTION_ORDER.indexOf(a.id);
+      const idxB = ACTIVATION_QUESTION_ORDER.indexOf(b.id);
+      const rankA = idxA === -1 ? 999 : idxA;
+      const rankB = idxB === -1 ? 999 : idxB;
+      return rankA - rankB;
+    });
+  }
+
+  return base;
+}

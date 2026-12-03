@@ -125,7 +125,17 @@ test('All support directory records include per-item verification metadata and h
       if (phone.lastVerifiedDate) {
         assert.match(phone.lastVerifiedDate, /^\d{4}-\d{2}-\d{2}$/);
       }
-      if (phone.isTollFree && phone.status !== 'unverified') {
+      if (phone.isTollFree) {
+        assert.equal(
+          phone.status,
+          'verified',
+          `Conditional/unverified contact ${phone.number} for ${id} cannot carry universal isTollFree=true`
+        );
+        assert.equal(
+          phone.tollFreeScope,
+          'universal',
+          `Toll-free badge on ${phone.number} for ${id} requires tollFreeScope='universal'`
+        );
         assert.ok(
           Boolean(phone.callingConditions || phone.tollFreeNote),
           `Verified toll-free number ${phone.number} for ${id} should document callingConditions or tollFreeNote`
@@ -137,26 +147,35 @@ test('All support directory records include per-item verification metadata and h
 
 test('Audited carrier APNs replace earlier unverified or wrong assumptions across countries and travel eSIMs', () => {
   assert.equal(getProviderById('telstra').apnStatus, 'partially_verified');
-  assert.ok(getProviderById('telstra').defaultApn.includes('telstra.wap'));
-  assert.ok(getProviderById('telstra').defaultApn.includes('telstra.internet'));
+  assert.equal(getProviderById('telstra').defaultApn, 'telstra.wap');
+  assert.ok(!getProviderById('telstra').defaultApn.includes('telstra.internet'));
+  assert.ok((getProviderById('telstra').apnNote || '').includes('telstra.internet'));
+  assert.equal(getProviderById('optus').apnStatus, 'verified');
+  assert.equal(getProviderById('optus').defaultApn, 'yesinternet');
   assert.equal(getProviderById('boost_mobile').apnStatus, 'unverified');
   assert.equal(getProviderById('belong').apnStatus, 'unverified');
   assert.equal(getProviderById('airtel_in').apnStatus, 'unverified');
+  assert.equal(getProviderById('vi_in').apnStatus, 'unverified');
+  assert.equal(getProviderById('tpg').apnStatus, 'unverified');
+  assert.equal(getProviderById('iinet').apnStatus, 'unverified');
   assert.equal(getProviderById('tmobile_us').apnStatus, 'unverified');
-  assert.equal(getProviderById('ubigi').apnStatus, 'verified');
+  assert.equal(getProviderById('ubigi').apnStatus, 'partially_verified');
   assert.equal(getProviderById('ubigi').defaultApn, 'mbb');
   assert.equal(getProviderById('holafly').apnStatus, 'partially_verified');
   assert.equal(getProviderById('holafly').defaultApn, 'Global');
   assert.equal(getProviderById('airalo').apnStatus, 'partially_verified');
   assert.equal(getProviderById('saily').apnStatus, 'unverified');
   assert.equal(getProviderById('nomad').apnStatus, 'partially_verified');
-  assert.equal(getProviderById('spark_nz').apnStatus, 'verified');
+  assert.equal(getProviderById('spark_nz').apnStatus, 'partially_verified');
   assert.equal(getProviderById('spark_nz').defaultApn, 'internet');
   assert.equal(getProviderById('one_nz').apnStatus, 'partially_verified');
+  assert.equal(getProviderById('rogers_ca').apnStatus, 'partially_verified');
   assert.equal(getProviderById('rogers_ca').defaultApn, 'ltemobile.apn');
-  assert.equal(getProviderById('bell_ca').defaultApn, 'pda.bell.ca');
-  assert.equal(getProviderById('telus_ca').defaultApn, 'sp.telus.com');
+  assert.equal(getProviderById('bell_ca').apnStatus, 'unverified');
+  assert.equal(getProviderById('telus_ca').apnStatus, 'unverified');
+  assert.equal(getProviderById('telekom_de').apnStatus, 'partially_verified');
   assert.equal(getProviderById('telekom_de').defaultApn, 'internet.v6.telekom');
+  assert.equal(getProviderById('orange_fr').apnStatus, 'partially_verified');
   assert.equal(getProviderById('orange_fr').defaultApn, 'orange');
   assert.equal(getProviderById('other').requiresDataRoaming, false);
   assert.equal(getProviderById('unknown').requiresDataRoaming, false);

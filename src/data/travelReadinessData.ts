@@ -476,7 +476,7 @@ export function evaluateReadiness(
       severity: 'caution',
       title: 'IMPORTANT: DO NOT DELETE YOUR INSTALLED eSIM',
       message:
-        'QR-code reuse and reinstallation policies vary by provider; some activation codes are single-use. Deleting an installed eSIM profile to "start over" can permanently invalidate it unless your provider issues a replacement.',
+        'Do not delete an installed eSIM profile unless your provider confirms that it can be restored or reissued. Reinstallation rules vary by provider, and some activation codes are single-use.',
     });
   }
 

@@ -157,7 +157,8 @@ export const HELP_CENTRE_FAQS: HelpCentreFaqItem[] = [
     answer:
       'Never delete an installed eSIM without checking your provider’s reinstallation or reissue policy first. Many eSIM QR codes and activation tokens are single-use, so deleting the profile can prevent reinstalling it unless customer support issues a replacement.',
     keywords: ['delete', 'remove', 'reinstall', 'reissue', 'qr code', 'policy'],
-    safetyNote: 'Deleting an active profile often permanently invalidates single-use activation codes.',
+    safetyNote:
+      'Do not delete an installed eSIM profile unless your provider confirms that it can be restored or reissued.',
     showOnHomePreview: true,
   },
   {

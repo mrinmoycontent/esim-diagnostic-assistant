@@ -24,6 +24,7 @@ import {
 import { DEVICE_BRANDS } from '../data/deviceData';
 import { getProviderById } from '../data/providerData';
 import { ESIM_ISSUES } from '../data/issuesData';
+import { SAFE_DEFAULT_DELETE_WARNING } from '../data/activationPolicies';
 import { DiagnosticFlowDiagram } from './DiagnosticFlowDiagram';
 import { DiagnosticWarningPanel } from './DiagnosticWarningPanel';
 import { ProviderSupportDirectory } from './ProviderSupportDirectory';
@@ -180,6 +181,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   }, [evaluation.contextualWarnings]);
 
   const confirmedFacts = evaluation.confirmedFacts || [];
+  const providerVerifiedFacts = evaluation.providerVerifiedFacts || [];
   const possibleCauses = evaluation.possibleCauses || [];
 
   const getLocationLabel = () => {
@@ -345,6 +347,31 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           </div>
         )}
 
+        {providerVerifiedFacts.length > 0 && (
+          <div className="bg-blue-50/50 rounded-2xl p-4 sm:p-5 border border-blue-200/80 mb-6">
+            <div className="flex items-center gap-2 mb-1">
+              <Info className="w-4 h-4 text-blue-700 shrink-0" />
+              <h3 className="text-xs font-bold text-blue-950 uppercase tracking-wider">
+                Provider-Documented Policies &amp; References
+              </h3>
+            </div>
+            <p className="text-[11px] text-blue-900/90 mb-2.5">
+              Official timeframes, recovery rules, APN guidance, and roaming rules verified (or explicitly flagged as unpublished) for {providerDisplayName}.
+            </p>
+            <ul className="space-y-1.5">
+              {providerVerifiedFacts.map((fact, idx) => (
+                <li
+                  key={idx}
+                  className="text-xs text-slate-800 flex items-start gap-2"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0 mt-1.5" />
+                  <span className="leading-relaxed">{fact}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Device & Profile Technical Specs Quick Reference */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
@@ -436,8 +463,11 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             <DiagnosticWarningPanel
               severity="critical"
               title="DO NOT DELETE YOUR eSIM PROFILE"
-              message={`Keep your ${providerDisplayName} eSIM profile installed in device settings. Deleting an eSIM often permanently invalidates single-use QR codes and can interrupt activation or carrier troubleshooting.`}
-              detail={`Only remove or reinstall an eSIM if ${providerDisplayName} support explicitly instructs you to and you have verified their reinstallation/reissue policy.`}
+              message={SAFE_DEFAULT_DELETE_WARNING}
+              detail={
+                providerMeta.activationPolicy?.reinstallPolicySummary ||
+                `Only remove or reinstall an eSIM if ${providerDisplayName} support explicitly instructs you to and you have verified their reinstallation/reissue policy.`
+              }
             />
           )}
 
@@ -485,7 +515,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           </strong>
           <ul className="text-emerald-800 list-disc list-inside space-y-0.5 leading-relaxed text-[11px]">
             {!shouldShowDoNotDeleteWarning && (
-              <li><strong>Do not delete your eSIM profile</strong> from settings unless your provider specifically instructs you or re-issues a replacement QR code.</li>
+              <li><strong>{SAFE_DEFAULT_DELETE_WARNING}</strong></li>
             )}
             <li>No premature network resets are recommended as a first step — follow the structured troubleshooting checks below.</li>
           </ul>

@@ -5,6 +5,7 @@ import {
   HELP_CENTRE_SAFETY_WARNINGS,
 } from '../data/helpCentreData';
 import { buildDiagnosticDiagram } from '../data/diagnosticDiagramData';
+import { SAFE_DEFAULT_DELETE_WARNING } from '../data/activationPolicies';
 import {
   DeviceBrandOption,
   DiagnosticEvaluation,
@@ -37,6 +38,7 @@ export interface DiagnosticReportPdfInput {
   shouldShowDoNotDeleteWarning: boolean;
   sortedContextualWarnings: DiagnosticWarningItem[];
   confirmedFacts: string[];
+  providerVerifiedFacts?: string[];
   possibleCauses: string[];
   planSteps: TroubleshootingStep[];
   isHomeDomesticSession: boolean;
@@ -458,6 +460,7 @@ export function generateDiagnosticReportPdf(
     shouldShowDoNotDeleteWarning,
     sortedContextualWarnings,
     confirmedFacts,
+    providerVerifiedFacts = evaluation.providerVerifiedFacts || [],
     possibleCauses,
     planSteps,
     isHomeDomesticSession,
@@ -511,8 +514,10 @@ export function generateDiagnosticReportPdf(
     if (shouldShowDoNotDeleteWarning) {
       pdf.addCalloutCard({
         title: '[CRITICAL] DO NOT DELETE YOUR eSIM PROFILE',
-        body: `Keep your ${providerDisplayName} eSIM profile installed in device settings. Deleting an eSIM often permanently invalidates single-use QR codes and can interrupt activation or carrier troubleshooting.`,
-        detail: `Only remove or reinstall an eSIM if ${providerDisplayName} support explicitly instructs you to and you have verified their reinstallation/reissue policy.`,
+        body: SAFE_DEFAULT_DELETE_WARNING,
+        detail:
+          providerMeta.activationPolicy?.reinstallPolicySummary ||
+          `Only remove or reinstall an eSIM if ${providerDisplayName} support explicitly instructs you to and you have verified their reinstallation/reissue policy.`,
         severity: 'critical',
       });
     }
@@ -570,7 +575,7 @@ export function generateDiagnosticReportPdf(
     pdf.addBulletList(evaluation.whyIdentified, COLORS.blue);
   }
 
-  // 4. Separate Confirmed Facts vs Possible Causes (Needs Verification)
+  // 4. Separate Confirmed Facts vs Provider Policies vs Possible Causes (Needs Verification)
   if (confirmedFacts.length > 0) {
     pdf.addSectionHeading(
       'Confirmed Facts (Reported Directly by You)',
@@ -578,6 +583,15 @@ export function generateDiagnosticReportPdf(
       28
     );
     pdf.addBulletList(confirmedFacts, COLORS.emerald);
+  }
+
+  if (providerVerifiedFacts.length > 0) {
+    pdf.addSectionHeading(
+      'Provider-Documented Policies & References',
+      `Official timeframes, recovery rules, APN separation, and roaming guidance verified (or explicitly flagged as unpublished) for ${providerDisplayName}.`,
+      28
+    );
+    pdf.addBulletList(providerVerifiedFacts, COLORS.blue);
   }
 
   if (possibleCauses.length > 0) {
@@ -682,8 +696,16 @@ export function generateDiagnosticReportPdf(
   pdf.addSectionHeading('Contact Your Network Provider', undefined, 30);
   if (providerMeta.supportDirectory) {
     const dir = providerMeta.supportDirectory;
-    const isValidPhoneTollFree = (c: { isTollFree?: boolean; status?: string }) =>
-      Boolean(c.isTollFree === true && c.status !== 'unverified');
+    const isValidPhoneTollFree = (c: {
+      isTollFree?: boolean;
+      tollFreeScope?: string;
+      status?: string;
+    }) =>
+      Boolean(
+        c.isTollFree === true &&
+          c.tollFreeScope === 'universal' &&
+          c.status === 'verified'
+      );
 
     const formatPhone = (c: NonNullable<typeof dir.customerCarePhone>[number]) =>
       `${c.number}${isValidPhoneTollFree(c) ? ' [Toll-Free]' : ''}${
