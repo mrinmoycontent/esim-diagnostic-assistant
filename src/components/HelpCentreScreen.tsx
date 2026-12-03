@@ -355,8 +355,11 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
         </div>
       </div>
 
-      {/* Printable Full A4 Help Guide (rendered only during print / Save as PDF) */}
-      <div className="hidden print-only print-container bg-white text-slate-900">
+      {/* Printable Full A4 Help Guide (hidden on screen via .print-only, always shown in print/PDF regardless of filters) */}
+      <div
+        id="help-guide-print-document"
+        className="print-only print-container bg-white text-slate-900"
+      >
         <div className="border-b border-slate-300 pb-4 mb-5 flex items-start justify-between gap-4">
           <div>
             <h1 className="text-xl font-extrabold text-slate-950">
@@ -373,7 +376,7 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
 
         {/* Printable Safety Warnings */}
         <div className="mb-6">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2.5">
+          <h2 className="print-heading-avoid-orphan text-xs font-bold uppercase tracking-wider text-slate-900 mb-2.5">
             Key eSIM Safety &amp; Accuracy Rules
           </h2>
           <div className="space-y-2">
@@ -396,30 +399,44 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
           {HELP_CENTRE_CATEGORIES.map((category) => {
             const catItems = HELP_CENTRE_FAQS.filter((q) => q.categoryId === category.id);
             if (catItems.length === 0) return null;
+            const [firstItem, ...restItems] = catItems;
 
             return (
               <div key={category.id} className="space-y-2.5">
-                <div className="border-b border-slate-300 pb-1">
-                  <h2 className="text-sm font-bold text-slate-950">{category.title}</h2>
-                  <p className="text-[11px] text-slate-600">{category.description}</p>
-                </div>
+                {/* Keep category heading coupled with at least its first Q&A so headings never orphan across A4 page breaks */}
+                <div className="print-avoid-break space-y-2.5">
+                  <div className="print-heading-avoid-orphan border-b border-slate-300 pb-1">
+                    <h2 className="text-sm font-bold text-slate-950">{category.title}</h2>
+                    <p className="text-[11px] text-slate-600">{category.description}</p>
+                  </div>
 
-                <div className="space-y-2.5">
-                  {catItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="print-avoid-break p-3 rounded-lg border border-slate-200 text-xs"
-                    >
-                      <h3 className="font-bold text-slate-950 mb-1">{item.question}</h3>
-                      <p className="text-slate-700 leading-relaxed">{item.answer}</p>
-                      {item.safetyNote && (
+                  {firstItem && (
+                    <div className="print-avoid-break p-3 rounded-lg border border-slate-200 text-xs">
+                      <h3 className="font-bold text-slate-950 mb-1">{firstItem.question}</h3>
+                      <p className="text-slate-700 leading-relaxed">{firstItem.answer}</p>
+                      {firstItem.safetyNote && (
                         <p className="text-rose-900 font-semibold mt-1.5">
-                          Safety Note: {item.safetyNote}
+                          Safety Note: {firstItem.safetyNote}
                         </p>
                       )}
                     </div>
-                  ))}
+                  )}
                 </div>
+
+                {restItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="print-avoid-break p-3 rounded-lg border border-slate-200 text-xs"
+                  >
+                    <h3 className="font-bold text-slate-950 mb-1">{item.question}</h3>
+                    <p className="text-slate-700 leading-relaxed">{item.answer}</p>
+                    {item.safetyNote && (
+                      <p className="text-rose-900 font-semibold mt-1.5">
+                        Safety Note: {item.safetyNote}
+                      </p>
+                    )}
+                  </div>
+                ))}
               </div>
             );
           })}

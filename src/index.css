@@ -9,6 +9,12 @@
   }
 }
 
+@media screen {
+  .print-only {
+    display: none !important;
+  }
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -39,6 +45,16 @@
   }
   .print-only {
     display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .print-heading-avoid-orphan {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
   .print-avoid-break {
     break-inside: avoid !important;
@@ -58,6 +74,7 @@
     margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
+    overflow-wrap: anywhere;
   }
   .print-container svg.diagram-rail-svg {
     width: 100% !important;

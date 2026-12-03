@@ -5,8 +5,10 @@ import {
   RotateCcw,
   Wrench,
   ArrowRight,
+  ArrowLeft,
   CheckCheck,
   PlaneLanding,
+  Edit3,
 } from 'lucide-react';
 import { TravelTripDetails, TravelTroubleshootingId } from '../../types';
 import {
@@ -27,6 +29,8 @@ interface ArrivalChecklistProps {
   onResetChecklist: () => void;
   onOpenTroubleshootingIssue: (issueId: TravelTroubleshootingId) => void;
   onGoToReturnHome: () => void;
+  onBack?: () => void;
+  onEditDetails?: () => void;
 }
 
 export const ArrivalChecklist: React.FC<ArrivalChecklistProps> = ({
@@ -36,6 +40,8 @@ export const ArrivalChecklist: React.FC<ArrivalChecklistProps> = ({
   onResetChecklist,
   onOpenTroubleshootingIssue,
   onGoToReturnHome,
+  onBack,
+  onEditDetails,
 }) => {
   const [osPathMode, setOsPathMode] = useState<'active' | 'both'>('active');
 
@@ -290,23 +296,60 @@ export const ArrivalChecklist: React.FC<ArrivalChecklistProps> = ({
         })}
       </div>
 
-      {/* Bottom Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+      {/* Bottom Stage Navigation */}
+      <div className="pt-4 border-t border-slate-200 space-y-3">
         <p className="text-xs text-slate-500">
           {trip.os === 'android' || osPathMode === 'both'
             ? `${ANDROID_MENU_VARIABILITY_NOTE} Settings also depend on your provider (e.g., ${activePaths.dataSwitchingToggleName}).`
-            : 'Settings vary by smartphone model and travel eSIM provider.'}
+            : 'Settings vary by smartphone model and provider.'}
         </p>
 
-        <button
-          id="travel-go-return-home-btn"
-          type="button"
-          onClick={onGoToReturnHome}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <span>View Returning Home Guide</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {onBack && (
+              <button
+                id="travel-stage-back-btn"
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back: Before You Travel</span>
+              </button>
+            )}
+
+            {onEditDetails && (
+              <button
+                id="travel-arrival-edit-trip-btn"
+                type="button"
+                onClick={onEditDetails}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit Trip</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onOpenTroubleshootingIssue('no_network_after_arrival')}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold text-slate-600 hover:text-blue-700 hover:bg-blue-50 border border-slate-200 rounded-xl transition-colors cursor-pointer"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>Having a problem? Troubleshoot</span>
+            </button>
+          </div>
+
+          <button
+            id="travel-stage-next-btn"
+            type="button"
+            onClick={onGoToReturnHome}
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Next: Returning Home</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );

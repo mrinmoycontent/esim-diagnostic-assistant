@@ -6,6 +6,7 @@ import {
   Info,
   Compass,
   X,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   TravelTripDetails,
@@ -33,6 +34,8 @@ interface TravelTroubleshootingProps {
   selectedIssueId: TravelTroubleshootingId;
   onSelectIssue: (issueId: TravelTroubleshootingId) => void;
   onLaunchFullDiagnostics: () => void;
+  onBackToJourney?: () => void;
+  backLabel?: string;
 }
 
 export const TravelTroubleshooting: React.FC<TravelTroubleshootingProps> = ({
@@ -40,6 +43,8 @@ export const TravelTroubleshooting: React.FC<TravelTroubleshootingProps> = ({
   selectedIssueId,
   onSelectIssue,
   onLaunchFullDiagnostics,
+  onBackToJourney,
+  backLabel = 'Back to Travel Guide',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -75,6 +80,17 @@ export const TravelTroubleshooting: React.FC<TravelTroubleshootingProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
+          {onBackToJourney && (
+            <button
+              id="travel-troubleshoot-back-btn"
+              type="button"
+              onClick={onBackToJourney}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-900 mb-2 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{backLabel}</span>
+            </button>
+          )}
           <h2 className="text-xl sm:text-2xl font-bold text-slate-950 tracking-tight">
             Travel Troubleshooting
           </h2>

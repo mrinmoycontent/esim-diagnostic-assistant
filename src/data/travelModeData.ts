@@ -85,10 +85,28 @@ export const TRAVEL_DURATION_OPTIONS: {
   { id: 'custom', label: 'Custom duration', hint: 'Enter exact number of days' },
 ];
 
+export const EMPTY_TRAVEL_TRIP_DETAILS: TravelTripDetails = {
+  homeCountryCode: '',
+  destinationCountryCode: '',
+  deviceBrand: '',
+  deviceModel: '',
+  customModel: '',
+  os: '',
+  duration: '',
+  customDurationDays: '',
+  hasTravelEsim: '',
+  travelProviderId: '',
+  customProviderName: '',
+  connectionMethod: '',
+};
+
 export function getDurationLabel(
-  duration: TravelDurationOption,
+  duration: TravelDurationOption | '',
   customDays?: string
 ): string {
+  if (!duration) {
+    return 'Optional / Not set';
+  }
   if (duration === 'custom') {
     const num = Number(customDays);
     if (customDays && !Number.isNaN(num) && num > 0) {
@@ -109,7 +127,10 @@ export function getDisplayModelName(trip: TravelTripDetails): string {
   ) {
     return trip.customModel.trim();
   }
-  return trip.deviceModel || (trip.os === 'ios' ? 'iPhone' : 'Android smartphone');
+  if (trip.deviceModel) return trip.deviceModel;
+  if (trip.os === 'ios') return 'iPhone';
+  if (trip.os === 'android') return 'Android smartphone';
+  return 'Phone not selected';
 }
 
 interface OsMenuPaths {
@@ -128,7 +149,10 @@ interface OsMenuPaths {
   removeOrToggleEsim: string;
 }
 
-export function getOsMenuPaths(os: TravelOS, brand: DeviceBrand): OsMenuPaths {
+export function getOsMenuPaths(
+  os: TravelOS | '',
+  brand: DeviceBrand | ''
+): OsMenuPaths {
   if (os === 'ios' || brand === 'apple') {
     return {
       esimMenu: 'Settings > Cellular (or Mobile Service)',
@@ -682,8 +706,8 @@ export function generatePersonalizedSetupGuide(trip: TravelTripDetails): TravelG
 }
 
 export function getArrivalChecklistItems(
-  os: TravelOS,
-  brand: DeviceBrand,
+  os: TravelOS | '',
+  brand: DeviceBrand | '',
   trip?: TravelTripDetails
 ): ArrivalChecklistItem[] {
   const paths = getOsMenuPaths(os, brand);
