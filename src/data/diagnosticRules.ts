@@ -1394,8 +1394,8 @@ function evaluateDiagnosisInternal(
           ? `${providerName} travel packages are prepaid; turning Data Roaming ON for the ${providerName} eSIM does not add home-carrier roaming fees (keep your home SIM's Data Roaming OFF).`
           : `Keep Data Roaming OFF on any separate primary home SIM to prevent unintended international roaming charges.`,
         preventionAdvice: isTravelEsim
-          ? 'Turn Data Roaming ON for your travel eSIM upon landing, while keeping domestic home-country eSIMs with Data Roaming OFF at home.'
-          : 'Keep Data Roaming OFF at home for domestic SIMs, and turn it ON only when roaming abroad or using a travel eSIM.',
+          ? 'Turn Data Roaming ON for your travel eSIM upon landing, while checking your home carrier’s policy before roaming abroad.'
+          : 'Enable Data Roaming when roaming abroad with an active pack or when your domestic carrier specifies Data Roaming ON for domestic extended partner coverage.',
       };
     }
 
@@ -1628,24 +1628,26 @@ function evaluateDiagnosisInternal(
       const settingsSummary = hasVerifiedApn
         ? 'reported device settings and verified APN details'
         : 'reported device settings';
+      const statusPageUrl =
+        providerInfo.supportDirectory?.networkStatusPage || providerInfo.supportWebsite;
       return {
         id: 'possible_carrier_outage',
         title: `Possible Provider-Side Issue; Outage Not Confirmed (${providerName})`,
         evidenceStrength: 'Medium',
         confidence: 'Medium',
         category: 'Possible provider outage',
-        summaryReason: `Your ${model || 'phone'} shows signal bars and ${settingsSummary} appear enabled, yet data fails across multiple locations. Signal bars only show radio tower reception — not active internet routing or account allowance. An outage cannot be confirmed offline; this points to a possible provider-side issue (data gateway, plan balance/suspension, or an unconfirmed network incident on ${providerInfo.hostNetwork || providerName}).`,
+        summaryReason: `Your ${model || 'phone'} shows signal bars and ${settingsSummary} appear enabled, yet data fails across multiple locations. Signal bars only show radio tower reception — not active internet routing or account allowance. An outage cannot be confirmed offline; this points to a possible provider-side data provisioning, gateway routing, plan balance, or unconfirmed network incident on ${providerInfo.hostNetwork || providerName}.`,
         whyIdentified: [
           'Signal bars confirm radio tower reception, but do not prove data routing or account allowance are active.',
           'Reported device toggles (eSIM enabled, Mobile Data ON, SIM selection) are confirmed.',
           'Failure occurs across multiple locations rather than one indoor deadzone.',
-          'Live carrier outage status cannot be confirmed offline; check the provider status page and plan balance.',
+          'Live carrier outage status cannot be confirmed offline; check the official status page and account data allowance.',
         ],
         solutionSteps: renumberSolutionSteps([
           {
-            title: `Check ${providerName} Status Page (Outage Not Confirmed) & Plan Balance`,
-            instruction: providerInfo.supportWebsite
-              ? `Open ${providerInfo.supportWebsite} (over Wi-Fi) to check for any official service disruption, and verify in the ${providerName} app that high-speed data balance is still active.`
+            title: `Check ${providerName} Official Status Page (Outage Not Confirmed) & Plan Balance`,
+            instruction: statusPageUrl
+              ? `Open ${statusPageUrl} (over Wi-Fi) to check for any official service disruption, and verify in the ${providerName} app that high-speed data allowance and account provisioning are active.`
               : `Open the ${providerName} app or help center over Wi-Fi to check plan balance and any official service disruption notices.`,
           },
           ...(isTravelEsim || location === 'international'

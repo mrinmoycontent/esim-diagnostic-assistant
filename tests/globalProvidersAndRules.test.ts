@@ -169,7 +169,7 @@ test('Audited carrier APNs replace earlier unverified or wrong assumptions acros
   assert.equal(getProviderById('spark_nz').apnStatus, 'partially_verified');
   assert.equal(getProviderById('spark_nz').defaultApn, 'internet');
   assert.equal(getProviderById('one_nz').apnStatus, 'partially_verified');
-  assert.equal(getProviderById('rogers_ca').apnStatus, 'partially_verified');
+  assert.equal(getProviderById('rogers_ca').apnStatus, 'verified');
   assert.equal(getProviderById('rogers_ca').defaultApn, 'ltemobile.apn');
   assert.equal(getProviderById('bell_ca').apnStatus, 'unverified');
   assert.equal(getProviderById('telus_ca').apnStatus, 'unverified');

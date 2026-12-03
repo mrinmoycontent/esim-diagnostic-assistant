@@ -430,10 +430,12 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                 : isManualProvider
                 ? isAbroadSession
                   ? 'YES (When Abroad)'
-                  : 'No at Home / Yes Abroad'
+                  : 'Varies by Plan'
                 : isAbroadSession
                 ? 'YES (Abroad + Pass)'
-                : 'No (Domestic)'}
+                : providerMeta.roamingProfile?.domesticPolicy === 'conditional_domestic_extended'
+                ? 'ON for Extended / Partner Coverage'
+                : 'Standard OFF (See notes)'}
             </strong>
           </div>
 

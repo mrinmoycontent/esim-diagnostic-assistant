@@ -627,14 +627,18 @@ export function generateDiagnosticReportPdf(
     const ansKey = session.answers[q.id];
     const opt = q.options.find((o) => o.id === ansKey);
     let displayValue = opt ? opt.label : ansKey ? ansKey : 'Not answered';
-    if (q.id === 'roaming_enabled' && ansKey === 'no' && isHomeDomesticSession) {
-      displayValue = `${displayValue} (Normal domestically)`;
-    } else if (
-      q.id === 'roaming_enabled' &&
-      ansKey === 'no' &&
-      (isTravelProvider || isAbroadSession)
-    ) {
-      displayValue = `${displayValue} (Required abroad)`;
+    if (q.id === 'roaming_enabled') {
+      const isExtendedDomestic =
+        providerMeta.roamingProfile?.domesticPolicy === 'conditional_domestic_extended';
+      if (ansKey === 'yes' && isHomeDomesticSession && isExtendedDomestic) {
+        displayValue = `${displayValue} (Supported for domestic extended/partner coverage)`;
+      } else if (ansKey === 'no' && isHomeDomesticSession) {
+        displayValue = isExtendedDomestic
+          ? `${displayValue} (Native towers OK; ON required in Extended zones)`
+          : `${displayValue} (Standard home setting)`;
+      } else if (ansKey === 'no' && (isTravelProvider || isAbroadSession)) {
+        displayValue = `${displayValue} (Required abroad)`;
+      }
     }
     return `${idx + 1}. ${q.text} -> Answer: ${displayValue}`;
   });

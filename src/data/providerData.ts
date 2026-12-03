@@ -58,7 +58,7 @@ export const RAW_ESIM_PROVIDERS: EsimProviderOption[] = [
     requiresDataRoaming: false,
     volteRequired: true,
     tagline: "India's pan-India 4G/5G VoLTE network (Prepaid & Postpaid eSIM)",
-    notes: 'Jio operates strictly on 4G/5G VoLTE (no 2G/3G network). Keep Data Roaming OFF in India; enable only with an International Roaming pack abroad.',
+    notes: 'Jio operates strictly on 4G/5G VoLTE (no 2G/3G network). Standard domestic service inside India normally keeps Data Roaming OFF; enable only with an International Roaming pack abroad.',
   },
   {
     id: 'airtel_in',
@@ -90,7 +90,7 @@ export const RAW_ESIM_PROVIDERS: EsimProviderOption[] = [
     requiresDataRoaming: false,
     volteRequired: true,
     tagline: 'Airtel 4G/5G mobile network (Prepaid & Postpaid digital eSIM)',
-    notes: 'Keep automatic APN settings unless official Airtel support provides a manual value. Keep Data Roaming OFF domestically unless specifically required; international travel requires an IR pack.',
+    notes: 'Keep automatic APN settings unless official Airtel support provides a manual value. Standard domestic coverage normally leaves Data Roaming OFF unless instructed for regional roaming; international travel requires an IR pack.',
   },
   {
     id: 'vi_in',
@@ -318,7 +318,7 @@ export const RAW_ESIM_PROVIDERS: EsimProviderOption[] = [
     requiresDataRoaming: false,
     volteRequired: true,
     tagline: 'Telstra-backed digital mobile plans with data banking and carbon-neutral footprint',
-    notes: 'Belong is a digital brand powered by Telstra Wholesale. Keep Data Roaming OFF in Australia.',
+    notes: 'Belong is a digital brand powered by Telstra Wholesale. Standard domestic coverage in Australia typically leaves Data Roaming OFF unless traveling abroad.',
   },
   {
     id: 'amaysim',
@@ -478,7 +478,7 @@ export const RAW_ESIM_PROVIDERS: EsimProviderOption[] = [
     requiresDataRoaming: false,
     volteRequired: true,
     tagline: 'AT&T national 4G LTE / 5G wireless network (Postpaid & Prepaid eSIM)',
-    notes: 'Keep Data Roaming OFF domestically in the US; activate International Day Pass or travel pack before roaming abroad.',
+    notes: 'AT&T off-network domestic partner coverage in the US may use Data Roaming ON depending on plan allotment (separate from International Day Pass when abroad).',
   },
   {
     id: 'tmobile_us',
@@ -703,7 +703,7 @@ export const RAW_ESIM_PROVIDERS: EsimProviderOption[] = [
     requiresDataRoaming: false,
     volteRequired: true,
     tagline: 'Rogers national Canadian 5G/LTE wireless network',
-    notes: 'Check Roam Like Home status before using your Rogers line internationally.',
+    notes: 'Check Roam Like Home before international travel. Inside Canada, Rogers supports domestic Extended Coverage ("EXT") on partner towers, which uses Data Roaming ON at no extra charge on eligible plans.',
   },
   {
     id: 'bell_ca',
@@ -991,7 +991,7 @@ export const RAW_ESIM_PROVIDERS: EsimProviderOption[] = [
     requiresDataRoaming: false,
     volteRequired: true,
     tagline: 'e& UAE (formerly Etisalat) 5G/4G network with digital app onboarding',
-    notes: 'Keep Data Roaming OFF inside the UAE unless explicitly instructed; activate roaming packs before traveling.',
+    notes: 'Standard domestic service inside the UAE typically keeps Data Roaming OFF; activate roaming packs before traveling abroad.',
   },
   {
     id: 'du_ae',
@@ -1088,7 +1088,7 @@ export const RAW_ESIM_PROVIDERS: EsimProviderOption[] = [
     requiresDataRoaming: false,
     volteRequired: true,
     tagline: 'Vodafone Germany 5G/4G network managed via MeinVodafone',
-    notes: 'Keep Data Roaming OFF inside Germany unless near borders where unwanted foreign roaming may trigger.',
+    notes: 'Inside Germany, keeping Data Roaming OFF near international borders avoids accidental foreign tower attachment unless EU roaming applies.',
   },
   {
     id: 'o2_de',
@@ -1661,7 +1661,7 @@ export const RAW_ESIM_PROVIDERS: EsimProviderOption[] = [
     ],
     troubleshootingSteps: [
       'Check your provider welcome email or app for official APN and roaming instructions.',
-      'Keep Data Roaming OFF for a domestic carrier at home; turn Data Roaming ON only if using a travel eSIM or roaming abroad.',
+      'Check your provider policy for domestic extended-coverage roaming vs. international roaming (do not assume all domestic plans keep Data Roaming OFF).',
       'Confirm the eSIM line is toggled ON and designated as active Cellular Data line.',
       'Power cycle device for 60 seconds.',
     ],
@@ -1866,10 +1866,10 @@ const APN_AUDIT_MAP: Record<string, ApnAuditEntry> = {
   // Canada
   rogers_ca: {
     defaultApn: 'ltemobile.apn',
-    status: 'partially_verified',
-    serviceType: 'Smartphones LTE/5G/eSIM',
+    status: 'verified',
+    serviceType: 'Smartphones LTE/5G/eSIM (ltemobile.apn)',
     sourceUrl: 'https://www.rogers.com/support',
-    restrictions: 'Official rogers.com references "ltemobile.apn" for smartphones; modern devices auto-configure via carrier bundle.',
+    restrictions: 'Official Rogers wireless APN is "ltemobile.apn" (MMS/MMSC fields separate); modern iOS and Android devices normally auto-configure via carrier bundle.',
   },
   bell_ca: {
     defaultApn: 'Automatic (verify with Bell)',
@@ -2083,6 +2083,66 @@ const APN_AUDIT_MAP: Record<string, ApnAuditEntry> = {
   },
 };
 
+const EXTENDED_DOMESTIC_ROAMING_POLICIES: Record<
+  string,
+  {
+    nationalRoamingNote: string;
+    domesticSummary: string;
+    officialRoamingUrl?: string;
+  }
+> = {
+  rogers_ca: {
+    domesticSummary:
+      'Standard Rogers native coverage in Canada does not require Data Roaming, while Extended Coverage ("EXT") partner towers in Canada require Data Roaming ON (no extra charge on eligible postpaid/domestic plans; distinct from paid international Roam Like Home).',
+    nationalRoamingNote:
+      'Rogers Extended Coverage (EXT) lets Rogers devices roam onto domestic partner towers in Canada when outside native Rogers coverage; Data Roaming ON is required to use data on EXT (distinct from paid international roaming outside Canada).',
+    officialRoamingUrl: 'https://www.rogers.com/support',
+  },
+  bell_ca: {
+    domesticSummary:
+      'Native Bell coverage works with Data Roaming OFF, while Bell Extended Coverage ("Bell-EXT") domestic partner areas in Canada require Data Roaming ON (included on eligible domestic plans; distinct from paid international roaming).',
+    nationalRoamingNote:
+      'Bell Extended Coverage (Bell-EXT) uses domestic partner towers in Canada when outside Bell’s native footprint and requires Data Roaming ON (distinct from paid international roaming).',
+    officialRoamingUrl: 'https://support.bell.ca/mobility/rate_plans_features/extended-coverage',
+  },
+  telus_ca: {
+    domesticSummary:
+      'Native TELUS coverage works with Data Roaming OFF, while TELUS Extended Network Coverage across domestic partner areas in Canada requires Data Roaming ON (distinct from paid Easy Roam international charges).',
+    nationalRoamingNote:
+      'TELUS Extended Network Coverage requires Data Roaming ON to access domestic partner towers when outside native TELUS coverage in Canada (distinct from international Easy Roam).',
+    officialRoamingUrl:
+      'https://www.telus.com/en/support/article/how-to-enable-extended-network-coverage-on-your-device',
+  },
+  att_us: {
+    domesticSummary:
+      'Native AT&T coverage works with Data Roaming OFF, while off-network domestic partner coverage inside the US requires Data Roaming ON (subject to plan domestic partner allotments; distinct from International Day Pass).',
+    nationalRoamingNote:
+      'AT&T domestic off-network partner roaming inside the US uses Data Roaming ON when outside native AT&T towers (check individual plan domestic roaming caps; distinct from international roaming).',
+    officialRoamingUrl: 'https://www.att.com/support/wireless/',
+  },
+  tmobile_us: {
+    domesticSummary:
+      'Native T-Mobile US coverage works with Data Roaming OFF, while rural/fringe domestic partner towers inside the US require Data Roaming ON (subject to plan domestic roaming allotments; distinct from international roaming).',
+    nationalRoamingNote:
+      'T-Mobile advises keeping Data Roaming ON inside the US so devices can attach to domestic partner towers where native T-Mobile coverage is absent (distinct from paid international roaming).',
+    officialRoamingUrl: 'https://www.t-mobile.com/support',
+  },
+  verizon_us: {
+    domesticSummary:
+      'Native Verizon coverage works with Data Roaming OFF, while Verizon "Extended" domestic partner towers inside the US require Data Roaming ON (distinct from international TravelPass).',
+    nationalRoamingNote:
+      'Verizon "Extended" domestic coverage inside the US relies on Data Roaming ON when connecting to off-network domestic partner towers (distinct from international roaming).',
+    officialRoamingUrl: 'https://www.verizon.com/support/',
+  },
+  rakuten_jp: {
+    domesticSummary:
+      'Rakuten Mobile combines native Rakuten towers with au (KDDI) domestic roaming partner towers in select areas inside Japan (partner handoffs usually occur automatically, though some unlocked devices may require Data Roaming ON; distinct from paid international roaming).',
+    nationalRoamingNote:
+      'Rakuten Mobile uses au (KDDI) partner towers for domestic coverage in select indoor/regional areas inside Japan; Data Roaming may be needed on certain unlocked devices/OS versions during partner handoffs (distinct from international roaming).',
+    officialRoamingUrl: 'https://network.mobile.rakuten.co.jp/',
+  },
+};
+
 function enrichProviderRecord(provider: EsimProviderOption): EsimProviderOption {
   const audit = APN_AUDIT_MAP[provider.id];
   const isTravel =
@@ -2096,23 +2156,40 @@ function enrichProviderRecord(provider: EsimProviderOption): EsimProviderOption 
   const defaultApn = audit?.defaultApn || provider.defaultApn;
   const apnNote = audit?.restrictions || provider.apnNote;
 
+  const extendedRule = EXTENDED_DOMESTIC_ROAMING_POLICIES[provider.id];
+  const domesticPolicy = isTravel
+    ? 'required_travel_roaming'
+    : extendedRule
+    ? 'conditional_domestic_extended'
+    : isDomestic
+    ? 'off_at_home'
+    : 'unverified_or_custom';
+
   const roamingProfile = {
-    domesticRequiresDataRoaming: false,
-    nationalRoamingNote:
-      provider.id === 'rakuten_jp'
-        ? 'Rakuten Mobile uses au/KDDI partner towers for national roaming in certain areas; Data Roaming may be needed depending on device/OS if domestic partner handoffs require it.'
-        : isDomestic
-        ? `Keep Data Roaming OFF for domestic use inside ${regionStr}; turn ON only when roaming internationally with an active roaming pack.`
-        : isTravel
-        ? 'Travel eSIMs operate via roaming partner networks and require Data Roaming ON on the travel eSIM line (even if used locally within a covered region).'
-        : 'Only enable Data Roaming when traveling internationally or using a multi-network travel eSIM.',
+    domesticPolicy,
+    domesticRequiresDataRoaming: Boolean(extendedRule),
+    domesticSummary: extendedRule
+      ? extendedRule.domesticSummary
+      : isTravel
+      ? 'Travel eSIMs operate over partner networks and require Data Roaming ON on the travel line at your destination (or within covered multi-country regions).'
+      : isDomestic
+      ? `Standard native domestic usage inside ${regionStr} typically works with Data Roaming OFF unless your carrier specifies a regional extended-roaming setting.`
+      : 'Check your provider welcome email or portal to confirm whether domestic extended roaming or international roaming applies.',
+    nationalRoamingNote: extendedRule
+      ? extendedRule.nationalRoamingNote
+      : isDomestic
+      ? `Standard domestic service inside ${regionStr} normally keeps Data Roaming OFF on native towers; an active international roaming pack is required when abroad.`
+      : isTravel
+      ? 'Travel eSIMs operate via roaming partner networks and require Data Roaming ON on the travel eSIM line (even if used locally within a covered region).'
+      : 'Enable Data Roaming according to your provider instructions for domestic partner coverage or international roaming.',
+    officialRoamingUrl: extendedRule?.officialRoamingUrl,
     internationalRoamingSummary: isTravel
       ? 'Prepaid partner roaming network; Data Roaming ON is required on the travel eSIM line while Data Roaming stays OFF on your home SIM.'
       : isDomestic
-      ? `Requires an active ${provider.providerName} international roaming pass/pack when outside ${regionStr}; pay-as-you-go roaming charges may apply otherwise.`
+      ? `Requires an active ${provider.providerName} international roaming pass/pack when outside ${regionStr}; pay-as-you-go international roaming charges may apply otherwise.`
       : 'Check your order email to confirm whether international roaming or travel partner roaming is supported.',
     isTravelPartnerRoaming: isTravel,
-  };
+  } as const;
 
   return {
     ...provider,

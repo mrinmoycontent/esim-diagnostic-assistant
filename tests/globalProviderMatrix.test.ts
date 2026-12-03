@@ -540,3 +540,219 @@ test('All support directory contacts and PDF exports obey strict toll-free, non-
   assert.ok(helpText.includes('Do not delete an installed eSIM profile unless your provider confirms'));
   assert.ok(SAFE_DEFAULT_DELETE_WARNING.includes('unless your provider confirms'));
 });
+
+test('Provider-specific domestic extended roaming policies, outage URLs, and Rogers directory/APN accuracy', () => {
+  // Extended / national domestic partner roaming carriers
+  for (const extId of [
+    'rogers_ca',
+    'bell_ca',
+    'telus_ca',
+    'att_us',
+    'tmobile_us',
+    'verizon_us',
+    'rakuten_jp',
+  ]) {
+    const prov = getProviderById(extId);
+    assert.equal(
+      prov.roamingProfile?.domesticPolicy,
+      'conditional_domestic_extended',
+      `${extId} should use conditional_domestic_extended domesticPolicy`
+    );
+    assert.equal(
+      prov.roamingProfile?.domesticRequiresDataRoaming,
+      true,
+      `${extId} should document domestic extended roaming requirement`
+    );
+    assert.match(prov.roamingProfile?.domesticSummary || '', /distinct from/i);
+  }
+
+  // Standard native domestic carriers vs travel eSIMs vs custom/unknown
+  assert.equal(getProviderById('jio_in').roamingProfile?.domesticPolicy, 'off_at_home');
+  assert.equal(getProviderById('optus').roamingProfile?.domesticPolicy, 'off_at_home');
+  assert.equal(getProviderById('airalo').roamingProfile?.domesticPolicy, 'required_travel_roaming');
+  assert.equal(getProviderById('other').roamingProfile?.domesticPolicy, 'unverified_or_custom');
+  assert.equal(getProviderById('unknown').roamingProfile?.domesticPolicy, 'unverified_or_custom');
+
+  // Official dedicated outage/status pages across key operators
+  const expectedOutages: Record<string, string> = {
+    rogers_ca: 'https://www.rogers.com/support/outage',
+    bell_ca: 'https://support.bell.ca/mobility/outages',
+    telus_ca: 'https://www.telus.com/en/about/service-status',
+    ee_uk: 'https://www.ee.co.uk/help/service-status',
+    o2_uk: 'https://www.o2.co.uk/help/network-status',
+    three_uk: 'https://www.three.co.uk/support/network-and-coverage/coverage',
+    spark_nz: 'https://www.spark.co.nz/help/outages/outage-map/',
+    twodegrees_nz: 'https://www.2degrees.nz/help/network-status',
+    orange_fr: 'https://assistance.orange.fr/assistance-commerciale/decouvrir-et-gerer/conseils-pratiques/meteo-du-reseau-internet-et-fixe_278455-830230',
+    sfr_fr: 'https://assistance.sfr.fr/mobile/reseau/carte-incident-reseau.html',
+    bouygues_fr: 'https://www.assistance.bouyguestelecom.fr/s/incidents-reseau',
+    o2_de: 'https://www.o2online.de/netz/o2-live-check/',
+  };
+  for (const [id, expectedUrl] of Object.entries(expectedOutages)) {
+    const dir = PROVIDER_SUPPORT_DIRECTORY[id];
+    assert.equal(dir.networkStatusPage, expectedUrl, `${id} networkStatusPage mismatch`);
+    assert.equal(dir.networkStatusPageItem?.status, 'verified', `${id} outage page should be verified`);
+  }
+
+  // Rogers exact contacts & verified APN
+  const rogers = getProviderById('rogers_ca');
+  assert.equal(rogers.defaultApn, 'ltemobile.apn');
+  assert.equal(rogers.apnStatus, 'verified');
+  const rogersPhones = rogers.supportDirectory?.customerCarePhone || [];
+  assert.ok(rogersPhones.some((p) => p.number === '*611'));
+  assert.ok(rogersPhones.some((p) => p.number === '1-888-764-3771' && /24\/7/.test(p.label || p.callingConditions || '')));
+});
+
+test('Rogers Pixel 9 domestic Canada regression scenario: Medium confidence, no activation timing leak, outage page & extended roaming accuracy', async () => {
+  const rogersSession: DiagnosticSession = {
+    device: { brand: 'google', model: 'Pixel 9' },
+    provider: { providerId: 'rogers_ca', countryCode: 'CA', countryName: 'Canada' },
+    problem: 'signal_no_internet',
+    location: 'home_country',
+    answers: {
+      esim_installed: 'yes',
+      esim_enabled: 'yes',
+      signal_bars: 'yes',
+      mobile_data_turned_on: 'yes',
+      esim_selected_for_data: 'yes',
+      roaming_enabled: 'yes',
+      apn_configured: 'yes',
+      carrier_activation_status: 'active',
+      restarted_device: 'yes',
+      is_traveling_abroad: 'home_country',
+      location_scope: 'everywhere',
+    },
+  };
+
+  const evalResult = evaluateDiagnosis(rogersSession);
+  assert.equal(evalResult.id, 'possible_carrier_outage');
+  assert.equal(evalResult.confidence, 'Medium');
+  assert.equal(evalResult.evidenceStrength, 'Medium');
+  assert.match(evalResult.title, /Outage Not Confirmed/i);
+
+  const factsStr = (evalResult.providerVerifiedFacts || []).join(' | ');
+  const confirmedStr = (evalResult.confirmedFacts || []).join(' | ');
+  const planStr = JSON.stringify(evalResult.troubleshootingPlan || []);
+
+  // Verified Rogers APN, extended roaming, and outage URL present
+  assert.ok(factsStr.includes('ltemobile.apn'));
+  assert.ok(factsStr.includes('https://www.rogers.com/support/outage'));
+  assert.match(factsStr, /Extended Coverage/i);
+  assert.match(confirmedStr, /extended\/partner coverage without paid international roaming/i);
+  assert.ok(planStr.includes('https://www.rogers.com/support/outage'));
+
+  // Activation timing policies must NOT appear in active data-connectivity reports
+  assert.equal(
+    /Provider activation timing|Travel activation trigger/i.test(factsStr),
+    false,
+    'Data-connectivity report must not include unrelated activation timing policy facts'
+  );
+  assert.equal(
+    /Keep Data Roaming OFF in Canada/i.test(factsStr + planStr),
+    false,
+    'Rogers domestic Canada report must not assert blanket Data Roaming OFF rule'
+  );
+
+  // Verify selectable PDF report parity for Rogers Pixel 9 scenario
+  const providerMeta = getProviderById('rogers_ca');
+  const brandMeta = DEVICE_BRANDS.find((b) => b.id === 'google')!;
+  const issueMeta = ESIM_ISSUES.find((i) => i.id === 'signal_no_internet')!;
+  const questions = getQuestionsForIssue('signal_no_internet', rogersSession.answers);
+  const rogersPdf = generateDiagnosticReportPdf({
+    session: rogersSession,
+    evaluation: evalResult,
+    questions,
+    brandMeta,
+    providerMeta,
+    deviceDisplayName: 'Google Pixel 9',
+    providerDisplayName: 'Rogers',
+    providerFullDisplayName: 'Rogers (Canada)',
+    issueMeta,
+    locationLabel: 'Domestic / Home Country',
+    apnSummary: 'ltemobile.apn (Verified)',
+    generatedTimestamp: 'Dec 3, 2026, 05:00 PM',
+    shouldShowDoNotDeleteWarning: true,
+    sortedContextualWarnings: evalResult.contextualWarnings || [],
+    confirmedFacts: evalResult.confirmedFacts || [],
+    providerVerifiedFacts: evalResult.providerVerifiedFacts || [],
+    possibleCauses: evalResult.possibleCauses || [],
+    planSteps: evalResult.troubleshootingPlan || [],
+    isHomeDomesticSession: true,
+    isTravelProvider: false,
+    isAbroadSession: false,
+  });
+
+  const rogersPdfText = extractPdfTextFromBuffer(
+    Buffer.from(await rogersPdf.blob.arrayBuffer())
+  );
+  assert.ok(rogersPdf.blob.size > 5000);
+  assert.ok(rogersPdfText.includes('ltemobile.apn'));
+  assert.ok(rogersPdfText.includes('*611'));
+  assert.ok(rogersPdfText.includes('1-888-764-3771'));
+  assert.ok(rogersPdfText.includes('https://www.rogers.com/support/outage'));
+  assert.match(rogersPdfText, /Supported for domestic extended\/partner coverage/i);
+  assert.equal(
+    /Provider activation timing/i.test(rogersPdfText),
+    false,
+    'Rogers data-connectivity PDF must not display activation timing policies'
+  );
+});
+
+test('Release regression fixtures Case A (AT&T S24 Ultra) and Case C (Telstra iPhone 15 Pro) enforce device isolation, Medium confidence, and recovery policy accuracy', () => {
+  // Case A: AT&T, Samsung Galaxy S24 Ultra, unlocked, domestic US, new activation, installed, Active, explicit activation error
+  const caseA: DiagnosticSession = {
+    device: { brand: 'samsung', model: 'Galaxy S24 Ultra' },
+    provider: { providerId: 'att_us', countryCode: 'US', countryName: 'United States' },
+    problem: 'wont_activate',
+    location: 'home_country',
+    answers: {
+      esim_installed: 'yes',
+      profile_matches_order: 'yes',
+      esim_enabled: 'yes',
+      carrier_locked: 'unlocked',
+      carrier_activation_status: 'active',
+      activation_order_type: 'new_service',
+      activation_elapsed_time: '30_to_120_mins',
+      activation_device_status: 'unable_to_activate',
+      is_traveling_abroad: 'home_country',
+      restarted_device: 'no',
+    },
+  };
+  const evalA = evaluateDiagnosis(caseA);
+  assert.equal(evalA.id, 'activation_error_device_rejected');
+  assert.equal(evalA.confidence, 'Medium');
+  assert.equal(evalA.evidenceStrength, 'Medium');
+  assert.equal(/No SIM restrictions|Settings > Cellular|Settings -> Cellular/i.test(JSON.stringify(evalA)), false);
+  assert.match((evalA.providerVerifiedFacts || []).join(' '), /Manage my SIM|Get a new eSIM/i);
+
+  // Case C: Telstra, iPhone 15 Pro, domestic AU, installed, Active, activation error & provisioning uncertainty
+  const caseC: DiagnosticSession = {
+    device: { brand: 'apple', model: 'iPhone 15 Pro' },
+    provider: { providerId: 'telstra', countryCode: 'AU', countryName: 'Australia' },
+    problem: 'wont_activate',
+    location: 'home_country',
+    answers: {
+      esim_installed: 'yes',
+      profile_matches_order: 'yes',
+      esim_enabled: 'yes',
+      carrier_locked: 'unlocked',
+      carrier_activation_status: 'active',
+      activation_order_type: 'new_service',
+      activation_elapsed_time: '4_to_24_hours',
+      activation_device_status: 'unable_to_activate',
+      is_traveling_abroad: 'home_country',
+      restarted_device: 'yes',
+    },
+  };
+  const evalC = evaluateDiagnosis(caseC);
+  assert.equal(evalC.id, 'activation_error_device_rejected');
+  assert.equal(evalC.confidence, 'Medium');
+  assert.equal(evalC.evidenceStrength, 'Medium');
+  assert.match((evalC.providerVerifiedFacts || []).join(' '), /My Telstra app/i);
+  assert.match((evalC.providerVerifiedFacts || []).join(' '), /Do not delete an installed eSIM profile|restore eSIM/i);
+  assert.equal(
+    (evalC.troubleshootingPlan || []).some((s) => /^Keep Wi-Fi Connected and Restart Device/i.test(s.title)),
+    false,
+    'Telstra Case C must not repeat device restart when restarted_device=yes'
+  );
+});
