@@ -639,6 +639,7 @@ function evaluateDiagnosisInternal(
 
     // 3A. Profile IS already installed and confirmed to match the current order
     if (isInstalled && matchesOrder) {
+      const isAccountActive = answers.carrier_activation_status === 'active';
       return {
         id: 'qr_profile_already_installed_check_activation',
         title: isActivationPending
@@ -649,14 +650,18 @@ function evaluateDiagnosisInternal(
         evidenceStrength: 'High',
         confidence: 'High',
         category: 'Activation problem',
-        summaryReason: isActivationPending
+        summaryReason: isAccountActive
+          ? `Your ${providerName} eSIM profile for this order is already installed on your ${model || 'device'} and your account is Active. You do not need to scan the QR code again — a "Code no longer valid / Already used" response does not by itself mean the installed eSIM has failed. Do NOT delete or reinstall the profile; verify the existing line is enabled and test cellular service.`
+          : isActivationPending
           ? `Your ${providerName} eSIM profile for this order is already installed on your ${model || 'device'}, and your service status is pending or incomplete. Rescanning the QR code is unnecessary; do NOT delete or reinstall the eSIM unless ${providerName} confirms it and you have checked their reinstallation policy.`
           : `Your ${providerName} eSIM profile for this order is already listed on your ${model || 'device'}. Attempting to rescan the QR code is unnecessary and can trigger single-use token errors or scan failures. Do NOT delete or reinstall the profile without first checking ${providerName}'s reinstallation policy.`,
         whyIdentified: [
           `You confirmed the eSIM profile listed in settings matches your current ${providerName} order.`,
           ...(isAlreadyUsed
             ? [
-                'Single-use QR activation codes commonly return "Code no longer valid / Already used" when rescanned after the profile was already downloaded.',
+                isAccountActive
+                  ? 'Single-use QR activation codes commonly return "Code no longer valid / Already used" when rescanned after the profile was already downloaded — this does not mean your installed Active profile failed.'
+                  : 'Single-use QR activation codes commonly return "Code no longer valid / Already used" when rescanned after the profile was already downloaded.',
               ]
             : []),
           ...(isCameraNoDetect
@@ -667,6 +672,11 @@ function evaluateDiagnosisInternal(
           ...(isCarrierError
             ? [
                 'An activation error on an already-installed profile points to incomplete carrier provisioning or line configuration rather than missing installation.',
+              ]
+            : []),
+          ...(isAccountActive
+            ? [
+                `Service activation is confirmed Active in your ${providerName} account.`,
               ]
             : []),
           ...(isActivationPending
@@ -682,21 +692,23 @@ function evaluateDiagnosisInternal(
             : []),
         ],
         solutionSteps: renumberSolutionSteps([
-          ...(answers.esim_enabled !== 'yes'
+          ...(isAccountActive || answers.esim_enabled !== 'yes'
             ? [
                 {
-                  title: 'Verify the Installed eSIM Line is Switched ON',
+                  title: isAccountActive
+                    ? 'Verify the Existing eSIM Line Is Enabled & Test Service (Do Not Delete)'
+                    : 'Verify the Installed eSIM Line is Switched ON',
                   instruction:
                     brand === 'apple'
-                      ? 'Open Settings > Cellular > Tap your installed eSIM > Ensure "Turn On This Line" is ON, without deleting the profile.'
+                      ? 'Open Settings > Cellular > Tap your installed eSIM > Ensure "Turn On This Line" is ON, without deleting the profile, and verify cellular signal / service works.'
                       : brand === 'samsung'
-                      ? 'Open Settings > Connections > SIM manager > Confirm the installed eSIM toggle is ON, without deleting the profile.'
-                      : 'Open Settings > Network & internet > SIMs > Confirm your installed eSIM is enabled, without deleting the profile.',
+                      ? 'Open Settings > Connections > SIM manager > Confirm the installed eSIM toggle is ON, without deleting the profile, and test cellular service.'
+                      : 'Open Settings > Network & internet > SIMs > Confirm your installed eSIM is enabled, without deleting the profile, and test cellular service.',
                   pathBadge: getSimPath(),
                 },
               ]
             : []),
-          ...(answers.carrier_activation_status !== 'active'
+          ...(!isAccountActive
             ? [
                 {
                   title: `Verify Line Activation Status in ${providerName} Account`,
@@ -715,10 +727,15 @@ function evaluateDiagnosisInternal(
                 },
               ]
             : []),
-          {
-            title: `Check ${providerName} Reinstallation Policy Before Any Removal`,
-            instruction: `If activation remains unsuccessful after verifying account status, contact ${providerName} support to refresh provisioning. Do NOT delete or reinstall the eSIM until ${providerName} confirms their reinstallation policy and whether a replacement QR is required.`,
-          },
+          isAccountActive
+            ? {
+                title: `Escalate to ${providerName} Only If the Installed Line Fails to Provide Service`,
+                instruction: `Escalate to ${providerName} only if the installed eSIM line fails to provide cellular service after verifying it is switched ON. Do NOT delete the profile blindly — ask ${providerName} to verify your existing profile and network registration.`,
+              }
+            : {
+                title: `Check ${providerName} Reinstallation Policy Before Any Removal`,
+                instruction: `If activation remains unsuccessful after verifying account status, contact ${providerName} support to refresh provisioning. Do NOT delete or reinstall the eSIM until ${providerName} confirms their reinstallation policy and whether a replacement QR is required.`,
+              },
         ]),
         providerSpecificNote: `${providerName} setup & policy note: ${providerInfo.activationMethod}. Many eSIM profiles cannot be reinstalled once deleted unless reissued by ${providerName}.`,
         preventionAdvice:
