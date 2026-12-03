@@ -1579,7 +1579,7 @@ function evaluateDiagnosisInternal(
               'Turn ON Airplane Mode for 10 seconds, then turn it OFF to refresh the cellular data link.',
           },
         ],
-        providerSpecificNote: `${providerName} technical guidance: Restarting your phone refreshes cellular gateway routing.`,
+        providerSpecificNote: `General device guidance: Restarting your phone refreshes cellular gateway routing (check official ${providerName} support for carrier-specific instructions).`,
         preventionAdvice:
           'Always restart your device after changing cellular configuration.',
       };
@@ -1796,7 +1796,83 @@ function evaluateDiagnosisInternal(
   // (Customer confirmed No Service/SOS. APN is NEVER used as primary explanation!)
   // =========================================================================
 
-  // Check 1: Device restart
+  // Check 1: Location-specific coverage limitation (evaluate before unperformed restart):
+  // Customer confirmed No Service/SOS AND problem occurs only in basement/indoors/remote
+  if (answers.location_scope === 'specific_spot') {
+    const statusUrl =
+      providerInfo.supportDirectory?.networkStatusPage || providerInfo.supportWebsite;
+    const needsRoamingCheck =
+      (location === 'international' || isTravelEsim) &&
+      (answers.roaming_enabled === 'no' || answers.data_roaming_on === 'no');
+    return {
+      id: 'local_deadzone_signal_drop',
+      title: 'Likely Location-Specific Coverage Limitation (Test Outdoors)',
+      evidenceStrength: 'Medium',
+      confidence: 'Medium',
+      category: 'Network coverage problem',
+      summaryReason: `Your ${model || 'device'} shows No Service/SOS primarily in a specific basement, indoor building, or remote area. Physical shielding or localized weak tower coverage is a likely explanation, though an outdoor or near-window comparison test is needed to confirm whether signal returns outside this spot.`,
+      whyIdentified: [
+        'You confirmed No Service/SOS status on the device.',
+        'You reported the issue only occurs in one specific location (e.g. basement, indoor concrete building, or remote area).',
+        'eSIM profile is installed and enabled.',
+        'Location-specific coverage attenuation is a likely explanation requiring an outdoor comparison test, rather than independently confirmed physical interference.',
+      ],
+      solutionSteps: renumberSolutionSteps([
+        {
+          title: 'Test Outdoors or Near an Exterior Window',
+          instruction:
+            'Move outdoors or near an exterior window, away from basements or heavily shielded structures, to compare whether signal bars return outside this spot.',
+        },
+        ...(answers.restarted_device !== 'yes'
+          ? [
+              {
+                title: 'Perform a Complete Device Restart',
+                instruction:
+                  brand === 'apple'
+                    ? 'Hold Side Button + Volume Down until "Slide to Power Off" appears. Power down completely, wait 30–60 seconds, then turn back on.'
+                    : 'Press and hold the Power button > select "Power Off" or "Restart". Wait 30–60 seconds and turn back on.',
+              },
+            ]
+          : []),
+        ...(needsRoamingCheck
+          ? [
+              {
+                title: 'Turn ON Data Roaming if Abroad or Using a Travel eSIM',
+                instruction:
+                  brand === 'apple'
+                    ? 'Go to Settings > Cellular > Tap your eSIM > Turn ON "Data Roaming".'
+                    : brand === 'samsung'
+                    ? 'Go to Settings > Connections > Mobile networks > Turn ON "Data roaming".'
+                    : 'Go to Settings > Network & internet > SIMs > Tap eSIM > Turn ON "Roaming".',
+                pathBadge: getRoamingPath(),
+              },
+            ]
+          : []),
+        {
+          title: 'Reconnect to the mobile network',
+          instruction:
+            'Turn Airplane Mode ON for 10-15 seconds, then turn it OFF to force your phone to scan for the nearest cell tower.',
+        },
+        {
+          title: 'Check Available Networks',
+          instruction:
+            'Turn off automatic network selection and check the available networks. If your provider recommends a specific network, select that network.',
+          pathBadge: getManualNetworkPath(),
+        },
+        {
+          title: `Check ${providerName} Service Status`,
+          instruction: statusUrl
+            ? `Check ${statusUrl} for any local network maintenance or coverage updates (outage status cannot be confirmed offline).`
+            : `Check ${providerName} status page (outage status cannot be confirmed offline).`,
+        },
+      ]),
+      providerSpecificNote: `${providerName} operates on ${providerInfo.hostNetwork || 'authorized carrier infrastructure'}. Comparing signal outdoors or near a window helps distinguish localized indoor or remote coverage gaps from broader network or line issues.`,
+      preventionAdvice:
+        'If available, enable Wi-Fi Calling to maintain reliable voice calls and connectivity in indoor or basement weak-signal areas.',
+    };
+  }
+
+  // Check 2: Device restart (when issue is not already isolated to one specific spot)
   if (answers.restarted_device === 'no') {
     return {
       id: 'stuck_baseband_reboot_needed',
@@ -1826,13 +1902,13 @@ function evaluateDiagnosisInternal(
             'Turn ON Airplane Mode for 10 seconds, then turn OFF to force tower connection.',
         },
       ],
-      providerSpecificNote: `${providerName} technical guidance: Always restart your phone after installing a new eSIM profile.`,
+      providerSpecificNote: `General device guidance: Restarting your phone helps re-initialize cellular registration after installing or toggling an eSIM (check official ${providerName} support for carrier-specific instructions).`,
       preventionAdvice:
         'Always restart your device right after landing or swapping cellular profiles.',
     };
   }
 
-  // Check 2: Roaming abroad with travel eSIM and no signal
+  // Check 3: Roaming abroad with travel eSIM and no signal
   if (
     (location === 'international' || isTravelEsim) &&
     (answers.roaming_enabled === 'no' || answers.data_roaming_on === 'no')
@@ -1882,71 +1958,29 @@ function evaluateDiagnosisInternal(
     };
   }
 
-  // Check 3: Location-specific coverage limitation:
-  // Customer confirmed No Service/SOS AND problem occurs only in basement/indoors/remote
-  if (answers.location_scope === 'specific_spot') {
-    return {
-      id: 'local_deadzone_signal_drop',
-      title: 'Location-Specific Coverage Limitation / Local Signal Deadzone',
-      evidenceStrength: 'High',
-      confidence: 'High',
-      category: 'Network coverage problem',
-      summaryReason: `Your ${model || 'device'} shows No Service/SOS specifically in a basement, indoor building, or remote area. Physical obstacles, reinforced concrete, or geographical valleys prevent cellular radio signals from reaching the device antenna.`,
-      whyIdentified: [
-        'You confirmed No Service/SOS status on the device.',
-        'You reported the issue only occurs in one specific location (e.g. basement, indoor concrete building, or remote area).',
-        'eSIM profile is installed and enabled.',
-        'Physical structures and remote terrain prevent mobile network signals from reaching the device.',
-      ],
-      solutionSteps: [
-        {
-          stepNumber: 1,
-          title: 'Test in Another Location',
-          instruction:
-            'Move toward an exterior window, outdoors, or a higher floor to verify if signal bars return outside the shielded structure.',
-        },
-        {
-          stepNumber: 2,
-          title: 'Reconnect to the mobile network',
-          instruction:
-            'Turn Airplane Mode ON for 10-15 seconds, then turn it OFF to force your phone to reconnect to the nearest cell tower.',
-        },
-        {
-          stepNumber: 3,
-          title: 'Check Available Networks',
-          instruction:
-            'Turn off automatic network selection and check the available networks. If your provider recommends a specific network, select that network.',
-          pathBadge: getManualNetworkPath(),
-        },
-        {
-          stepNumber: 4,
-          title: `Check ${providerName} Service Status`,
-          instruction: providerInfo.supportWebsite
-            ? `Check ${providerInfo.supportWebsite} for any local network maintenance or coverage updates.`
-            : `Check ${providerName} status page.`,
-        },
-      ],
-      providerSpecificNote: `${providerName} operates on ${providerInfo.hostNetwork || 'authorized carrier infrastructure'}. Signal drops in basements, subterranean parking, or remote areas are physical radio limitations.`,
-      preventionAdvice:
-        'If available, enable Wi-Fi Calling to maintain reliable voice calls and connectivity in indoor or basement blackspots.',
-    };
-  }
-
   // Check 4: Everywhere / Network Outage / Network Registration Failed
   if (
     location === 'home_country' ||
     answers.location_scope === 'everywhere'
   ) {
+    const lockNote =
+      answers.carrier_locked === 'unlocked'
+        ? 'device is unlocked'
+        : answers.carrier_locked === 'locked'
+        ? 'device is reported as carrier-locked'
+        : 'carrier-lock status has not yet been verified';
+    const lockPrefix =
+      answers.carrier_locked === 'unlocked' ? 'active, unlocked ' : 'enabled ';
     return {
       id: 'domestic_network_registration_failed',
       title: 'Cellular Network Registration & Tower Availability Issue',
       evidenceStrength: 'High',
       confidence: 'High',
       category: 'Carrier/network registration problem',
-      summaryReason: `Your ${model || 'device'} has an active, unlocked ${providerName} eSIM line enabled, but the phone's mobile network connection cannot complete network registration with local ${providerInfo.hostNetwork || providerName} network towers.`,
+      summaryReason: `Your ${model || 'device'} has an ${lockPrefix}${providerName} eSIM line, but the phone's mobile network connection cannot complete network registration with local ${providerInfo.hostNetwork || providerName} network towers.`,
       whyIdentified: [
         `You are using ${providerName} (${providerInfo.hostNetwork || 'authorized network'}).`,
-        'eSIM profile is installed, line is enabled, device is unlocked, and service is active.',
+        `eSIM profile is installed, line is enabled, ${lockNote}, and service status is ${answers.carrier_activation_status === 'active' ? 'marked Active' : 'being verified'}.`,
         'Status bar displays "No Service", "SOS", or zero signal bars across multiple locations.',
       ],
       solutionSteps: renumberSolutionSteps([

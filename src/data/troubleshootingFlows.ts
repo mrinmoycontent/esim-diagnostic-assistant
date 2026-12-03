@@ -40,6 +40,16 @@ function finalizeTroubleshootingSteps(
   });
 }
 
+function describeCarrierLockForEscalation(carrierLocked?: string): string {
+  if (carrierLocked === 'unlocked') {
+    return 'my device is unlocked';
+  }
+  if (carrierLocked === 'locked') {
+    return 'my device appears carrier-locked';
+  }
+  return 'my device carrier-lock status has not yet been verified';
+}
+
 /**
  * Builds device-specific menu paths
  */
@@ -528,8 +538,8 @@ export function generateTroubleshootingPlan(
 
     return {
       troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
-      whenToEscalate: `Escalate to ${providerName} support if your device is unlocked and on stable Wi-Fi, but the QR code returns "Code no longer valid", "Unable to activate eSIM", or repeated download failure.`,
-      escalationMessage: `My device is unlocked and connected to stable Wi-Fi, but my ${providerName} eSIM QR setup failed (${answers.qr_error_symptom || 'installation error'}). Please check the RSP reservation / provisioning status and advise on your reinstallation or QR reissue policy.`,
+      whenToEscalate: `Escalate to ${providerName} support if ${answers.carrier_locked === 'unlocked' ? 'your device is unlocked and ' : ''}you are on stable Wi-Fi, but the QR code returns "Code no longer valid", "Unable to activate eSIM", or repeated download failure.`,
+      escalationMessage: `${describeCarrierLockForEscalation(answers.carrier_locked).replace(/^my /, 'My ')}, and it is connected to stable Wi-Fi, but my ${providerName} eSIM QR setup failed (${answers.qr_error_symptom || 'installation error'}). Please check the RSP reservation / provisioning status and advise on your reinstallation or QR reissue policy.`,
     };
   }
 
@@ -547,6 +557,16 @@ export function generateTroubleshootingPlan(
         expectedResult: 'eSIM modem powers on and registers with nearby towers.',
         ifItWorks: 'Signal bars return. No further troubleshooting required.',
         ifItDoesNotWork: 'If signal bars remain absent, continue to Step 2.',
+      });
+    }
+
+    if (answers.location_scope === 'specific_spot') {
+      steps.push({
+        title: 'Test Outdoors or Near an Exterior Window',
+        whatToCheck: 'Because the issue occurs in a basement, indoor building, or remote spot, move outdoors or near an exterior window away from physical shielding and check whether signal bars return.',
+        expectedResult: 'Signal returns outdoors or near a window, confirming localized indoor/terrain coverage attenuation rather than a line fault.',
+        ifItWorks: 'Indicates likely location-specific coverage limitation; consider Wi-Fi Calling indoors where supported.',
+        ifItDoesNotWork: 'If No Service persists outdoors in an open coverage area, continue to Step 2.',
       });
     }
 
@@ -605,7 +625,7 @@ export function generateTroubleshootingPlan(
       note: brand === 'apple' ? 'Note for iPhone: Network Selection menu appears only when the carrier/eSIM profile permits manual network selection.' : undefined,
     });
 
-    if (answers.location_scope !== 'everywhere') {
+    if (answers.location_scope !== 'everywhere' && answers.location_scope !== 'specific_spot') {
       steps.push({
         title: 'Test in another location',
         whatToCheck: 'Check whether the problem is location-specific. Move outdoors or to an area with better coverage (away from underground parking, basements, heavily shielded concrete/metal buildings, or dense rural fringe zones).',
@@ -637,10 +657,24 @@ export function generateTroubleshootingPlan(
       }
     );
 
+    const lineSummary =
+      answers.esim_enabled === 'no'
+        ? 'My eSIM is installed (toggle was switched OFF)'
+        : answers.esim_installed === 'no'
+        ? 'My eSIM profile is missing'
+        : 'My eSIM is installed and enabled';
+    const activationSummary =
+      answers.carrier_activation_status === 'active'
+        ? 'my service shows Active'
+        : answers.carrier_activation_status === 'pending'
+        ? 'my service activation appears pending'
+        : 'my account activation status needs verification';
+    const lockSummary = describeCarrierLockForEscalation(answers.carrier_locked);
+
     return {
       troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
-      whenToEscalate: `Escalate to ${providerName} support if reconnecting to the mobile network, checking available network operators, and ruling out outages do not resolve the issue with an active, enabled eSIM line.`,
-      escalationMessage: `My eSIM is installed and enabled, my service is active, and my device is unlocked, but I am experiencing connection issues. Please check or refresh my mobile service.`,
+      whenToEscalate: `Escalate to ${providerName} support if outdoor testing, restarting/reconnecting, checking available network operators, and ruling out outages do not resolve the issue with an active, enabled eSIM line.`,
+      escalationMessage: `${lineSummary}, ${activationSummary}, and ${lockSummary}, but I am experiencing No Service/connection issues. Please check or refresh my mobile service.`,
     };
   }
 
@@ -891,8 +925,8 @@ export function generateTroubleshootingPlan(
 
     return {
       troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
-      whenToEscalate: `Escalate to ${providerName} support if your phone is unlocked, connected to high-speed Wi-Fi, and EID-verified, but the QR code returns "Code no longer valid", RSP server timeout, or invalid profile error.`,
-      escalationMessage: `I am unable to download and install my eSIM profile on my unlocked device over stable Wi-Fi. The installation returns an activation error. Please verify the SM-DP+ reservation state or reissue a replacement eSIM QR code/token.`,
+      whenToEscalate: `Escalate to ${providerName} support if ${answers.carrier_locked === 'unlocked' ? 'your phone is unlocked, ' : ''}connected to high-speed Wi-Fi, and EID-verified, but the QR code returns "Code no longer valid", RSP server timeout, or invalid profile error.`,
+      escalationMessage: `I am unable to download and install my eSIM profile (${describeCarrierLockForEscalation(answers.carrier_locked)}) over stable Wi-Fi. The installation returns an activation error. Please verify the SM-DP+ reservation state or reissue a replacement eSIM QR code/token.`,
     };
   }
 
