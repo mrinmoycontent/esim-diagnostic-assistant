@@ -595,10 +595,14 @@ export function generateTroubleshootingPlan(
   const isVoiceSmsWithoutSignalDrop =
     (issue === 'calls_dont_work' || issue === 'sms_doesnt_work') &&
     answers.signal_bars !== 'no';
+  const isPreDepartureTravelActivation =
+    evaluation.id === 'travel_esim_awaiting_destination' ||
+    evaluation.category === 'Activation problem';
 
   if (
-    issue === 'installed_no_signal' ||
+    (issue === 'installed_no_signal' && !isPreDepartureTravelActivation) ||
     (!isVoiceSmsWithoutSignalDrop &&
+      !isPreDepartureTravelActivation &&
       (evaluation.category === 'Carrier/network registration problem' ||
         evaluation.category === 'Network coverage problem'))
   ) {
@@ -1027,7 +1031,18 @@ export function generateTroubleshootingPlan(
   // Uses the shared activation decision engine so steps & escalation match rules 1:1.
   // --------------------------------------------------------------------------
   if (issue === 'wont_activate' || evaluation.category === 'Activation problem') {
-    const decision = evaluateActivationDecision(session, providerInfo, providerName);
+    const decisionSession: DiagnosticSession =
+      evaluation.id === 'travel_esim_awaiting_destination' &&
+      !session.answers.activation_device_status
+        ? {
+            ...session,
+            answers: {
+              ...session.answers,
+              activation_device_status: 'travel_before_departure',
+            },
+          }
+        : session;
+    const decision = evaluateActivationDecision(decisionSession, providerInfo, providerName);
     return {
       troubleshootingPlan: decision.troubleshootingPlan,
       whenToEscalate: decision.whenToEscalate,
