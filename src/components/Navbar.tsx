@@ -1,19 +1,22 @@
 import React from 'react';
-import { Smartphone, RotateCcw, ShieldCheck, Wifi, Plane } from 'lucide-react';
+import { Smartphone, RotateCcw, ShieldCheck, Wifi, Plane, BookOpen } from 'lucide-react';
 import { AppStep } from '../types';
 
 interface NavbarProps {
   currentStep: AppStep;
   onReset: () => void;
   onOpenTravelMode?: () => void;
+  onOpenHelpCentre?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentStep,
   onReset,
   onOpenTravelMode,
+  onOpenHelpCentre,
 }) => {
   const isTravelMode = currentStep === 'travel';
+  const isHelpCentre = currentStep === 'help_centre';
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 no-print">
@@ -43,7 +46,24 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         {/* Right Action / Navigation */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          {onOpenHelpCentre && (
+            <button
+              id="nav-help-centre-btn"
+              type="button"
+              onClick={onOpenHelpCentre}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors border whitespace-nowrap shrink-0 cursor-pointer ${
+                isHelpCentre
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>Help</span>
+              <span className="hidden md:inline">Centre</span>
+            </button>
+          )}
+
           {onOpenTravelMode && (
             <button
               id="nav-travel-mode-btn"
