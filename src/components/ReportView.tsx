@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   Printer,
+  Download,
+  Loader2,
   Copy,
   Check,
   ArrowLeft,
@@ -26,6 +28,10 @@ import { ESIM_ISSUES } from '../data/issuesData';
 import { DiagnosticFlowDiagram } from './DiagnosticFlowDiagram';
 import { DiagnosticWarningPanel } from './DiagnosticWarningPanel';
 import { ProviderSupportDirectory } from './ProviderSupportDirectory';
+import {
+  generateDiagnosticReportPdf,
+  downloadOrOpenPdfBlob,
+} from '../utils/pdfExport';
 
 interface ReportViewProps {
   session: DiagnosticSession;
@@ -48,6 +54,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState(false);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const generatingPdfRef = useRef(false);
 
   // DATA INTEGRITY CHECK
   const isInconsistent = useMemo(() => {
@@ -135,7 +144,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
   const providerFullDisplayName = `${providerDisplayName} (${providerCountryLabel})`;
 
-  const planSteps =
+  const rawPlanSteps =
     evaluation.troubleshootingPlan && evaluation.troubleshootingPlan.length > 0
       ? evaluation.troubleshootingPlan
       : evaluation.solutionSteps.map((s) => ({
@@ -149,6 +158,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
           copyableValue: s.copyableValue,
           copyableLabel: s.copyableLabel,
         }));
+
+  const planSteps = rawPlanSteps.map((step, index) => ({
+    ...step,
+    stepNumber: index + 1,
+  }));
 
   const generatedTimestamp = useMemo(() => {
     if (reportTimestamp && reportTimestamp.trim()) return reportTimestamp;
@@ -393,6 +407,58 @@ export const ReportView: React.FC<ReportViewProps> = ({
     window.print();
   };
 
+  const getApnSummaryLabel = () =>
+    hasVerifiedApn
+      ? `${providerMeta.defaultApn} (Verified)`
+      : hasPartiallyVerifiedApn
+      ? `${providerMeta.defaultApn} (Partially verified${providerMeta.apnNote ? ` — ${providerMeta.apnNote}` : ''})`
+      : providerMeta.apnStatus === 'automatic'
+      ? 'Automatic carrier settings (Verify in provider portal)'
+      : 'Unverified — Keep automatic defaults / check provider welcome email';
+
+  const handleDownloadPdf = () => {
+    if (generatingPdfRef.current) return;
+    generatingPdfRef.current = true;
+    setIsGeneratingPdf(true);
+    setPdfError(null);
+    try {
+      const { blob, filename } = generateDiagnosticReportPdf({
+        session,
+        evaluation,
+        questions,
+        brandMeta,
+        providerMeta,
+        deviceDisplayName,
+        providerDisplayName,
+        providerFullDisplayName,
+        issueMeta,
+        locationLabel: getLocationLabel(),
+        apnSummary: getApnSummaryLabel(),
+        generatedTimestamp,
+        shouldShowDoNotDeleteWarning,
+        sortedContextualWarnings,
+        confirmedFacts,
+        possibleCauses,
+        planSteps,
+        isHomeDomesticSession,
+        isTravelProvider,
+        isAbroadSession,
+      });
+      downloadOrOpenPdfBlob(blob, filename);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Unable to generate PDF in this browser.';
+      setPdfError(
+        `${msg} You can still use the Print button or Copy for Support Chat as a backup.`
+      );
+    } finally {
+      window.setTimeout(() => {
+        generatingPdfRef.current = false;
+        setIsGeneratingPdf(false);
+      }, 250);
+    }
+  };
+
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-6 sm:py-10 print-report-wrapper">
       {/* Top Action Bar (hidden on print) */}
@@ -408,12 +474,12 @@ export const ReportView: React.FC<ReportViewProps> = ({
             <span>Back to Solution View</span>
           </button>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               id="copy-full-report-btn"
               type="button"
               onClick={handleCopyReport}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
             >
               {copied ? (
                 <>
@@ -429,20 +495,54 @@ export const ReportView: React.FC<ReportViewProps> = ({
             </button>
 
             <button
+              id="download-report-pdf-btn"
+              type="button"
+              disabled={isGeneratingPdf}
+              onClick={handleDownloadPdf}
+              aria-busy={isGeneratingPdf}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold rounded-xl transition-colors shadow-sm shadow-blue-600/20 cursor-pointer"
+            >
+              {isGeneratingPdf ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Generating PDF...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-4 h-4" />
+                  <span>Download PDF</span>
+                </>
+              )}
+            </button>
+
+            <button
               id="print-report-btn"
               type="button"
               onClick={handlePrint}
-              title="Opens your browser's print dialog (choose Save as PDF to export)"
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-bold rounded-xl transition-colors shadow-sm shadow-blue-600/20 cursor-pointer"
+              title="Opens your browser's native print dialog"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
             >
-              <Printer className="w-4 h-4" />
-              <span>Print / Save as PDF</span>
+              <Printer className="w-4 h-4 text-blue-600" />
+              <span>Print</span>
             </button>
           </div>
         </div>
-        <p className="text-[11px] text-slate-500 sm:text-right">
-          Opens your browser&apos;s print dialog — select <strong>Save as PDF</strong> to save a PDF copy.
-        </p>
+        {pdfError && (
+          <div
+            id="report-pdf-error"
+            role="alert"
+            className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-2"
+          >
+            <span>{pdfError}</span>
+            <button
+              type="button"
+              onClick={() => setPdfError(null)}
+              className="text-rose-700 font-semibold underline cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Printable Sheet Card */}

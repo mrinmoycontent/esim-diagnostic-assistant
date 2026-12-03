@@ -322,9 +322,11 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
   }
 
   if (a.plan_voice_capability === 'data_only') {
-    facts.push('Your selected eSIM package is reported as a Data-Only plan.');
+    facts.push('User-reported plan type: Data-Only package (not independently verified by provider records).');
   } else if (a.plan_voice_capability === 'voice_included') {
-    facts.push('Your selected eSIM package is reported to include voice minutes and SMS.');
+    facts.push('User-reported plan type: Reported to include voice minutes and SMS (not independently verified by provider records).');
+  } else if (a.plan_voice_capability === 'not_sure') {
+    facts.push('Plan voice/SMS inclusions were reported as unconfirmed.');
   }
 
   if (a.volte_status === 'no') {
@@ -503,7 +505,15 @@ export function extractPossibleCauses(
   }
 
   if (evaluation.category === 'Plan Limitation') {
-    causes.push('Data-only eSIM packages do not provision cellular voice circuits or carrier SMS routing.');
+    if (a.plan_voice_capability === 'data_only') {
+      causes.push('Based on your answer, the package may be data-only (no carrier voice minutes or carrier SMS), though package inclusions have not been verified against provider records.');
+    } else {
+      causes.push('Your package inclusions are unconfirmed; many eSIM profiles provide mobile data only without carrier voice minutes or SMS.');
+    }
+    causes.push('Signal bars confirm radio reception on nearby towers, not cellular voice or carrier SMS provisioning.');
+    causes.push(
+      'If another SIM/eSIM provides voice and carrier SMS, Default Voice Line, in-thread Messages number selection, or iMessage Send & Receive identities may need adjustment.'
+    );
     return causes;
   }
 
@@ -777,9 +787,10 @@ export function buildContextualWarnings(
     warnings.push({
       id: 'info_data_only_apps',
       severity: 'info',
-      title: 'Internet Calling & Dual-SIM Voice Configuration',
-      message: 'Data-only eSIMs support VoIP apps (WhatsApp, FaceTime, iMessage, Signal, Telegram) over mobile data. Keep a separate voice-enabled SIM assigned for standard phone calls if needed.',
-      stepNumber: findMatchingStepNumber(steps, ['internet', 'voip', 'voice line']),
+      title: 'Carrier SMS vs Internet Messaging & Dual-SIM Note',
+      message:
+        'Based on your answer, this plan may be data-only. Internet messaging apps (WhatsApp, FaceTime, iMessage over data, Signal, Telegram) work over mobile data but cannot send or receive carrier SMS or bank OTP codes. Check your purchase confirmation to verify package inclusions, and assign a separate voice/SMS SIM if needed.',
+      stepNumber: findMatchingStepNumber(steps, ['internet', 'messaging', 'voice line', 'purchase confirmation']),
     });
   }
 

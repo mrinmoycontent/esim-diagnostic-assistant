@@ -954,52 +954,80 @@ export function generateTroubleshootingPlan(
   if (issue === 'calls_dont_work' || issue === 'sms_doesnt_work') {
     const isDataOnly =
       answers.plan_voice_capability === 'data_only' ||
-      evaluation.id === 'data_only_plan_voice_sms_not_supported' ||
-      evaluation.category === 'Plan Limitation';
+      evaluation.id === 'data_only_plan_voice_sms_not_supported';
     const isVoiceIncluded = answers.plan_voice_capability === 'voice_included';
+
+    const dualSimPath =
+      brand === 'apple'
+        ? 'Settings → Cellular (or Mobile Service) → Default Voice Line / Cellular Data & Messages (tap number near top of thread)'
+        : getDeviceSpecificPath(brand, 'sim_manager');
+
+    const dualSimVoiceGuidance =
+      brand === 'apple'
+        ? `Keep your ${providerName} eSIM selected in Settings → Cellular (or Mobile Service) → Cellular Data. If you have another SIM/eSIM with voice and carrier SMS, set it under Settings → Cellular (or Mobile Service) → Default Voice Line for outgoing voice calls. For carrier SMS/MMS inside an existing Messages conversation: open the conversation in Messages, tap the current phone number displayed near the top, and select the other number (or select the number before sending for a new conversation). Separately, Settings → Apps → Messages → Send & Receive (or Settings → Messages → Send & Receive) controls iMessage send-and-receive identities (Apple ID / activated numbers), not general SMS/MMS line selection.`
+        : `If you have a physical SIM or second eSIM that includes voice/SMS, assign that SIM for preferred calls and SMS while keeping ${providerName} selected for mobile data.`;
 
     if (isDataOnly) {
       const steps: DraftTroubleshootingStep[] = [
         {
-          title: 'Use Internet-Based Calling / Messaging (VoIP / App Calls)',
-          whatToCheck: `Because your ${providerName} plan is a confirmed Data-Only package (no cellular voice minutes or carrier SMS), make calls and send messages over mobile data using WhatsApp, FaceTime, iMessage, Skype, Viber, Telegram, or Zoom.`,
-          expectedResult: 'Voice calls and messaging function normally over mobile data.',
-          ifItWorks: 'Internet voice/messaging connected.',
-          ifItDoesNotWork: 'Ensure mobile data is connected and active.',
+          title: `Verify Package Inclusions in Your ${providerName} Purchase Confirmation`,
+          whatToCheck: `Based on your answer, this ${providerName} eSIM appears to be a data-only package. Check your order receipt or account portal to verify whether traditional cellular voice minutes or carrier SMS are included. Mobile signal bars only confirm tower reception, not voice/SMS provisioning.`,
+          expectedResult: 'Confirmed from purchase receipt whether package includes voice/SMS or mobile data only.',
+          ifItWorks: 'Package inclusions verified. Continue to Step 2.',
+          ifItDoesNotWork: 'Contact support only if your purchase receipt states voice/SMS should be included.',
         },
         {
-          title: 'Assign Default Voice Line to a Voice-Enabled SIM (If Dual SIM)',
-          whatToCheck: `If you have a physical SIM or second eSIM that includes voice/SMS, assign that line as your Default Voice & SMS Line in SIM Manager while keeping the ${providerName} eSIM for mobile data.`,
-          devicePath: getDeviceSpecificPath(brand, 'sim_manager'),
-          expectedResult: 'Default Voice Line assigned to your voice-enabled SIM.',
-          ifItWorks: 'Traditional voice calls route through your secondary voice SIM.',
-          ifItDoesNotWork: 'Continue using internet calling apps over eSIM data.',
+          title: 'Separate Carrier SMS, iMessage & Internet Messaging Apps',
+          whatToCheck: `Data-only eSIMs do not deliver carrier SMS (standard green-bubble texts or bank/service OTP codes). You can make calls and send messages over mobile data using WhatsApp, FaceTime, iMessage (over data/Apple ID), Signal, Telegram, Viber, or Zoom—note that iMessage phone-number activation still requires carrier SMS, and internet messaging apps do not restore carrier SMS or OTP delivery.`,
+          expectedResult: 'Voice/video calls and app messages send normally over active mobile data.',
+          ifItWorks: 'Internet voice and messaging working over mobile data.',
+          ifItDoesNotWork: 'Ensure mobile data is active, or continue to Step 3 if using a second voice/SMS SIM.',
         },
         {
-          title: `Contact ${providerName} Only if Voice Was Expected`,
-          whatToCheck: `Contact ${providerName} customer support only if your purchase receipt specifically included cellular voice minutes and SMS.`,
-          expectedResult: 'Provider confirms plan inclusions or assists with plan options.',
-          ifItWorks: 'Plan details confirmed or updated.',
-          ifItDoesNotWork: 'Provider support will advise available voice add-ons or plan options.',
+          title:
+            brand === 'apple'
+              ? 'Check iPhone Dual-SIM Lines & Switch Numbers in Messages (If Using a Second SIM)'
+              : 'Configure Dual-SIM Voice/SMS & Data Lines (If Using a Second SIM)',
+          whatToCheck: dualSimVoiceGuidance,
+          devicePath: dualSimPath,
+          expectedResult:
+            brand === 'apple'
+              ? 'Cellular Data stays on your eSIM, Default Voice Line uses your voice SIM, and Messages uses your selected number (via top number selector in existing/new threads) or iMessage identities.'
+              : 'Calls and SMS route through your voice-enabled SIM while mobile data stays on your eSIM.',
+          ifItWorks: 'Traditional calls and carrier SMS route through your separate voice/SMS SIM.',
+          ifItDoesNotWork: 'Continue using internet messaging/calling apps over mobile data, or review Step 4.',
+        },
+        {
+          title: `Contact ${providerName} Only If Voice/SMS Was Expected`,
+          whatToCheck: `Contact ${providerName} customer support only if your purchase confirmation states that cellular voice minutes or carrier SMS were included in your package.`,
+          expectedResult: 'Provider verifies package entitlements or assists with eligible voice/SMS plans.',
+          ifItWorks: 'Plan details clarified or provisioning updated.',
+          ifItDoesNotWork: 'Provider support advises plan options or add-ons.',
         },
       ];
 
       return {
         troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
-        whenToEscalate: `Contact ${providerName} support only if your purchase confirmation indicates the plan was expected to include cellular voice minutes and SMS.`,
-        escalationMessage: `My eSIM is active, but my current plan is listed as data-only. Please confirm whether this plan supports cellular voice calls and SMS.`,
+        whenToEscalate: `Escalate to ${providerName} support only if your purchase confirmation shows cellular voice minutes or carrier SMS were included in your package. Wait to confirm package inclusions before escalating.`,
+        escalationMessage: `I have checked my device settings, and based on my order details my ${providerName} eSIM appears not to support voice calls or carrier SMS. Could you please verify the voice and SMS inclusions for my package?`,
       };
     }
 
     if (isVoiceIncluded) {
       const steps: DraftTroubleshootingStep[] = [
         {
-          title: 'Verify Default Voice & SMS Line Assignment',
-          whatToCheck: 'In Cellular / SIM Manager settings, check which line is assigned for Default Voice Line and SMS.',
-          devicePath: getDeviceSpecificPath(brand, 'sim_manager'),
+          title:
+            brand === 'apple'
+              ? 'Verify iPhone Default Voice Line & Messages Conversation Number'
+              : 'Verify Dual-SIM Call & SMS Line Assignment',
+          whatToCheck:
+            brand === 'apple'
+              ? 'Open Settings → Cellular (or Mobile Service) → Default Voice Line and verify your voice-enabled line is selected for outgoing voice calls. To switch carrier SMS/MMS numbers in an existing conversation, open the conversation in Messages, tap the current phone number displayed near the top, and select the other number (or choose the number before sending in a new conversation). Use Settings → Apps → Messages → Send & Receive (or Settings → Messages → Send & Receive) separately for iMessage send-and-receive identities.'
+              : 'In SIM Manager / SIM settings, check which line is assigned for preferred Calls and SMS.',
+          devicePath: dualSimPath,
           expectedResult: 'Voice calls and SMS messages are assigned to your intended phone line.',
           ifItWorks: 'Call and messaging routing restored.',
-          ifItDoesNotWork: 'If line is properly assigned but calls still drop or fail, continue to Step 2.',
+          ifItDoesNotWork: 'Continue to Step 2.',
         },
       ];
 
@@ -1010,7 +1038,7 @@ export function generateTroubleshootingPlan(
           devicePath: getDeviceSpecificPath(brand, 'volte'),
           expectedResult: 'Voice calls route over the 4G/5G data channel with HD voice indicator.',
           ifItWorks: 'Voice calls connect clearly over 4G/5G VoLTE.',
-          ifItDoesNotWork: 'If VoLTE is enabled and calls still fail, continue to Step 3.',
+          ifItDoesNotWork: 'Continue to Step 3.',
         });
       }
 
@@ -1026,58 +1054,60 @@ export function generateTroubleshootingPlan(
 
       steps.push({
         title: `Verify Voice Routing and Call Barring with ${providerName}`,
-        whatToCheck: `Contact ${providerName} customer support or check your account portal to verify that outgoing call barring is not active and your line is provisioned for voice/SMS.`,
-        expectedResult: 'Provider confirms voice routing and network provisioning are active.',
+        whatToCheck: `If your purchase confirmation confirms voice and SMS are included, contact ${providerName} customer support or check your account portal to verify that outgoing call/SMS barring is not active and your line is provisioned for voice/SMS.`,
+        expectedResult: 'Provider confirms voice/SMS routing and network provisioning are active.',
         ifItWorks: 'Voice calls and SMS connect properly.',
-        ifItDoesNotWork: 'Provider support will check carrier-side voice provisioning.',
+        ifItDoesNotWork: 'Provider support checks carrier-side voice and SMS provisioning.',
       });
 
       return {
         troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
-        whenToEscalate: `Escalate to ${providerName} support if your plan includes voice/SMS minutes, VoLTE is enabled, and incoming/outgoing calls fail with carrier network announcement.`,
-        escalationMessage: `My eSIM voice plan is active and VoLTE is enabled, but voice calls and SMS are failing. Please check the voice routing and call barring status on my account.`,
+        whenToEscalate: `Escalate to ${providerName} support if your purchase confirmation confirms voice/SMS are included, VoLTE is enabled, and Dual-SIM voice/Messages settings have been checked.`,
+        escalationMessage: `My ${providerName} eSIM package includes voice/SMS and VoLTE is enabled, but calls or SMS are failing. Please check voice/SMS provisioning and call barring on my account.`,
       };
     }
 
     // Unconfirmed / Not sure plan voice capability
     const steps: DraftTroubleshootingStep[] = [
       {
-        title: `Check Plan Details in ${providerName} Account / Portal`,
-        whatToCheck: `Check your ${providerName} purchase confirmation or account portal to confirm whether your plan includes cellular voice minutes and SMS or is a data-only package.`,
-        expectedResult: 'Plan inclusions and voice capability confirmed.',
-        ifItWorks: 'If voice-enabled, proceed to Step 2. If data-only, use internet calling apps.',
-        ifItDoesNotWork: 'If plan capability remains unconfirmed, continue to Step 2.',
+        title: `Check Plan Details in ${providerName} Purchase Confirmation / Portal`,
+        whatToCheck: `Check your ${providerName} purchase confirmation or account portal to confirm whether your package includes cellular voice minutes and carrier SMS or is a data-only package. Signal bars only confirm radio reception, not voice/SMS provisioning.`,
+        expectedResult: 'Plan inclusions and voice/SMS capability verified.',
+        ifItWorks: 'If voice/SMS is included, proceed to Step 2. If data-only, use internet calling/messaging apps over data.',
+        ifItDoesNotWork: 'Continue to Step 2.',
       },
       {
         title:
           answers.volte_status === 'yes'
-            ? 'Verify Default Voice Line Assignment'
-            : 'Verify Default Voice Line & VoLTE Settings',
+            ? 'Check Dual-SIM Voice/Messages Line & Internet Messaging Differences'
+            : 'Check Default Voice Line, VoLTE & Messages Number Selection',
         whatToCheck:
-          answers.volte_status === 'yes'
-            ? 'In Cellular / SIM Manager settings, check that Default Voice Line and SMS are assigned to your intended SIM.'
-            : 'In Cellular / SIM Manager settings, check that Default Voice Line is assigned and VoLTE is enabled.',
+          brand === 'apple'
+            ? `Check Settings → Cellular (or Mobile Service) → Default Voice Line for outgoing voice calls. For carrier SMS/MMS in an existing conversation, open the conversation in Messages, tap the current phone number near the top, and select the other number (or select the number before sending in a new conversation). Separately, Settings → Apps → Messages → Send & Receive (or Settings → Messages → Send & Receive) manages iMessage send-and-receive identities, not general SMS/MMS line selection. Note: WhatsApp, Signal, Telegram, FaceTime, and iMessage over data do not deliver carrier SMS or bank OTPs.`
+            : answers.volte_status === 'yes'
+            ? 'In SIM Manager settings, check preferred Calls and SMS SIM assignments. Note that WhatsApp, Signal, and Telegram run over mobile data and do not restore carrier SMS or OTP codes.'
+            : 'In SIM Manager / Mobile network settings, check preferred Calls and SMS SIM assignments and ensure VoLTE is enabled.',
         devicePath:
-          answers.volte_status === 'yes'
-            ? getDeviceSpecificPath(brand, 'sim_manager')
+          brand === 'apple' || answers.volte_status === 'yes'
+            ? dualSimPath
             : getDeviceSpecificPath(brand, 'volte'),
-        expectedResult: 'Voice line settings are properly enabled.',
-        ifItWorks: 'Voice calls connect.',
-        ifItDoesNotWork: 'If calls fail, continue to Step 3.',
+        expectedResult: 'Voice, SMS, and messaging line settings verified.',
+        ifItWorks: 'Calls or messaging route over your selected line.',
+        ifItDoesNotWork: 'Continue to Step 3.',
       },
       {
         title: `Contact ${providerName} Support`,
-        whatToCheck: `Ask ${providerName} support to confirm whether your package includes cellular voice calls and SMS.`,
-        expectedResult: 'Provider confirms package specifications and line status.',
+        whatToCheck: `Ask ${providerName} support to confirm whether your purchased package includes cellular voice calls and carrier SMS.`,
+        expectedResult: 'Provider confirms package specifications and line provisioning.',
         ifItWorks: 'Plan specifications clarified.',
-        ifItDoesNotWork: 'Provider will advise available options.',
+        ifItDoesNotWork: 'Provider advises eligible voice/SMS options if needed.',
       },
     ];
 
     return {
       troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
-      whenToEscalate: `Contact ${providerName} support or check your account portal to verify if your plan includes cellular voice minutes and SMS.`,
-      escalationMessage: `My eSIM is active, but voice calls/SMS are not connecting. Please confirm whether my plan includes cellular voice and SMS service.`,
+      whenToEscalate: `Contact ${providerName} support after checking your purchase confirmation if voice/SMS inclusions remain unclear or expected service is missing.`,
+      escalationMessage: `My ${providerName} eSIM is active, but voice calls/SMS are not connecting. Please confirm whether my purchased package includes cellular voice and carrier SMS.`,
     };
   }
 

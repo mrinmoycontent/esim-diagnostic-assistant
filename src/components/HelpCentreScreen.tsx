@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   BookOpen,
   Search,
@@ -6,6 +6,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Printer,
+  Download,
+  Loader2,
   ShieldAlert,
   AlertTriangle,
   Info,
@@ -21,6 +23,7 @@ import {
   searchHelpCentreFaqs,
 } from '../data/helpCentreData';
 import { FaqAccordion } from './FaqAccordion';
+import { generateHelpGuidePdf, downloadOrOpenPdfBlob } from '../utils/pdfExport';
 
 interface HelpCentreScreenProps {
   onBackToHome: () => void;
@@ -38,6 +41,9 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<HelpCentreCategoryId | 'all'>('all');
   const [expandedIds, setExpandedIds] = useState<string[]>([HELP_CENTRE_FAQS[0].id]);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const generatingPdfRef = useRef(false);
 
   // Clear temporary Help Centre interaction state on page leave/refresh
   useEffect(() => {
@@ -45,6 +51,9 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
       setSearchQuery('');
       setSelectedCategory('all');
       setExpandedIds([]);
+      setPdfError(null);
+      setIsGeneratingPdf(false);
+      generatingPdfRef.current = false;
     };
     window.addEventListener('beforeunload', clearTransient);
     window.addEventListener('pagehide', clearTransient);
@@ -75,6 +84,28 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
 
   const handlePrintHelpGuide = () => {
     window.print();
+  };
+
+  const handleDownloadHelpGuidePdf = () => {
+    if (generatingPdfRef.current) return;
+    generatingPdfRef.current = true;
+    setIsGeneratingPdf(true);
+    setPdfError(null);
+    try {
+      const { blob, filename } = generateHelpGuidePdf();
+      downloadOrOpenPdfBlob(blob, filename);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Unable to generate PDF in this browser.';
+      setPdfError(
+        `${msg} You can still use the Print button to print or save via your browser print dialog.`
+      );
+    } finally {
+      window.setTimeout(() => {
+        generatingPdfRef.current = false;
+        setIsGeneratingPdf(false);
+      }, 250);
+    }
   };
 
   const getWarningStyles = (severity: 'critical' | 'caution' | 'info') => {
@@ -130,13 +161,34 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
+                id="download-help-guide-btn"
+                type="button"
+                disabled={isGeneratingPdf}
+                onClick={handleDownloadHelpGuidePdf}
+                aria-busy={isGeneratingPdf}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 disabled:cursor-wait text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors cursor-pointer"
+              >
+                {isGeneratingPdf ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Generating PDF...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 text-blue-300" />
+                    <span>Download PDF</span>
+                  </>
+                )}
+              </button>
+
+              <button
                 id="print-help-guide-btn"
                 type="button"
                 onClick={handlePrintHelpGuide}
                 className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
               >
                 <Printer className="w-4 h-4 text-blue-600" />
-                <span>Print / Save Help Guide as PDF</span>
+                <span>Print</span>
               </button>
 
               <button
@@ -150,6 +202,24 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
               </button>
             </div>
           </div>
+
+          {pdfError && (
+            <div
+              id="help-pdf-error"
+              role="alert"
+              className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start justify-between gap-3"
+            >
+              <span>{pdfError}</span>
+              <button
+                type="button"
+                onClick={() => setPdfError(null)}
+                aria-label="Dismiss PDF error"
+                className="p-0.5 rounded hover:bg-rose-100 text-rose-700 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
 
           {/* Search Input */}
           <div className="mb-5">
