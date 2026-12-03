@@ -67,7 +67,7 @@ function collectSourceFiles(dir: string): string[] {
   return out;
 }
 
-test('Source codebase contains zero Skype references and zero invented Default Voice & SMS Line setting', () => {
+test('Source codebase contains zero Skype references, zero invented Default Voice & SMS Line setting, and zero outdated SMS thread-deletion instructions', () => {
   const files = collectSourceFiles(path.resolve(process.cwd(), 'src'));
   assert.ok(files.length > 10);
   for (const filePath of files) {
@@ -80,35 +80,61 @@ test('Source codebase contains zero Skype references and zero invented Default V
       !content.includes('Default Voice & SMS Line'),
       `Unexpected invented "Default Voice & SMS Line" setting in ${filePath}`
     );
+    assert.ok(
+      !/cannot switch lines/i.test(content),
+      `Unexpected outdated SMS thread restriction in ${filePath}`
+    );
+    assert.ok(
+      !/delete the old SMS/i.test(content),
+      `Unexpected outdated SMS thread-deletion instruction in ${filePath}`
+    );
+    assert.ok(
+      !/mid-conversation/i.test(content),
+      `Unexpected outdated mid-conversation claim in ${filePath}`
+    );
   }
 });
 
-test('Optus support directory removes contradictory Toll-Free badge on international number while keeping verified APN and contacts', () => {
+test('Optus support directory and APN record use official targeted URLs without contradictory Toll-Free badge', () => {
   const optusProvider = getProviderById('optus');
   assert.equal(optusProvider.defaultApn, 'yesinternet');
   assert.equal(optusProvider.apnStatus, 'verified');
+  assert.equal(
+    optusProvider.apnRecord?.sourceUrl,
+    'https://optus.com.au/support/answer/mobile_apns_technical_settings_1378'
+  );
 
   const optusDir = PROVIDER_SUPPORT_DIRECTORY.optus;
   assert.ok(optusDir);
   assert.equal(optusDir.officialSupportWebsite, 'https://www.optus.com.au/support');
+  assert.equal(
+    optusDir.complaintsEscalationItem?.sourceUrl,
+    'https://optus.com.au/support/feedback-and-complaints'
+  );
   assert.ok(
     optusDir.complaintsEscalation?.includes('complaints@optus.com.au'),
     'Optus complaints email should remain intact'
   );
+  assert.ok(
+    optusDir.complaintsEscalation?.includes('https://optus.com.au/support/feedback-and-complaints'),
+    'Optus complaints value should reference official feedback-and-complaints URL'
+  );
 
   const domestic = optusDir.customerCarePhone?.find((c) => c.number === '133 937');
   assert.ok(domestic, 'Expected Optus domestic number 133 937');
+  assert.equal(domestic.sourceUrl, 'https://optus.com.au/support/feedback-and-complaints');
 
   const intl = optusDir.internationalRoamingSupport?.find(
     (c) => c.number === '+61 2 8082 5678'
   );
   assert.ok(intl, 'Expected Optus international number +61 2 8082 5678');
+  assert.equal(intl.sourceUrl, 'https://www.optus.com.au/prepaid/roaming');
   assert.equal(
     intl.isTollFree,
     false,
     'International Optus number must NOT be marked isTollFree: true when standard international rates apply from non-Optus phones'
   );
-  assert.match(intl.callingConditions || '', /roaming-activated Optus mobile phone/i);
+  assert.match(intl.callingConditions || '', /roaming-activated Optus mobile service/i);
   assert.match(intl.callingConditions || '', /standard international rates/i);
 });
 
@@ -145,11 +171,16 @@ test('User-reported Data-Only answer yields Medium evidence, unverified phrasing
 
   const combinedText = JSON.stringify(evalResult);
   assert.match(combinedText, /Default Voice Line/);
-  assert.match(combinedText, /Messages > Send & Receive|Messages → Send & Receive/);
-  assert.match(combinedText, /new thread/i);
+  assert.match(combinedText, /open the conversation in Messages/i);
+  assert.match(combinedText, /tap the current phone number displayed near the top/i);
+  assert.match(combinedText, /select the other number/i);
+  assert.match(combinedText, /select the number before sending/i);
+  assert.match(combinedText, /iMessage send-and-receive identities/i);
   assert.match(combinedText, /OTP/i);
   assert.ok(!/skype/i.test(combinedText));
   assert.ok(!combinedText.includes('Default Voice & SMS Line'));
+  assert.ok(!/cannot switch lines/i.test(combinedText));
+  assert.ok(!/delete the old SMS/i.test(combinedText));
 
   // Confirmed Facts clearly marked user-reported; Possible Causes explicitly mark unverified status
   assert.ok(
@@ -274,7 +305,12 @@ test('Diagnostic Report PDF generator outputs valid selectable A4 PDF with confi
   assert.match(pdfText, /Step 4:/);
   assert.match(pdfText, /133 937/);
   assert.match(pdfText, /\+61 2 8082 5678/);
+  assert.match(pdfText, /open the conversation in Messages/i);
+  assert.match(pdfText, /tap the current phone number displayed near the top/i);
+  assert.match(pdfText, /select the other number/i);
   assert.ok(!pdfText.includes('[Toll-Free]'));
   assert.ok(!/skype/i.test(pdfText));
   assert.ok(!pdfText.includes('Default Voice & SMS Line'));
+  assert.ok(!/cannot switch lines/i.test(pdfText));
+  assert.ok(!/delete the old SMS/i.test(pdfText));
 });

@@ -1755,7 +1755,7 @@ const APN_AUDIT_MAP: Record<string, ApnAuditEntry> = {
     defaultApn: 'yesinternet',
     status: 'verified',
     serviceType: 'Standard Prepaid & Postpaid Smartphones',
-    sourceUrl: 'https://www.optus.com.au',
+    sourceUrl: 'https://optus.com.au/support/answer/mobile_apns_technical_settings_1378',
     restrictions: 'Standard mobile plans use "yesinternet"; tablets/broadband use "connect", business broadband uses "yesbusiness", and home wireless uses "LTEBROADBAND".',
   },
   vodafone_au: {

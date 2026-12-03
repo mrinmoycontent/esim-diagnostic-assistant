@@ -417,7 +417,7 @@ function evaluateDiagnosisInternal(
   if (issue === 'calls_dont_work' || issue === 'sms_doesnt_work') {
     const dualSimVoiceInstruction =
       brand === 'apple'
-        ? `Keep your ${providerName} eSIM selected under Settings > Cellular (or Mobile Service) > Cellular Data for mobile data. If you have a second physical SIM or eSIM with voice and SMS, set it under Settings > Cellular (or Mobile Service) > Default Voice Line. For iMessage: open Settings > Apps > Messages > Send & Receive (or Settings > Messages > Send & Receive) to choose which number or Apple ID sends and receives iMessages. Note that Dual-SIM SMS/MMS cannot switch lines inside an existing conversation—start a new thread (or delete the old SMS thread) to send over your voice/SMS line.`
+        ? `Keep your ${providerName} eSIM selected under Settings > Cellular (or Mobile Service) > Cellular Data for mobile data. If you have another physical SIM or eSIM with voice and carrier SMS, set Settings > Cellular (or Mobile Service) > Default Voice Line for outgoing voice calls. To switch lines for carrier SMS/MMS inside an existing Messages conversation: open the conversation in Messages, tap the current phone number displayed near the top, and select the other number (for a new conversation, select the number before sending). Separately, use Settings > Apps > Messages > Send & Receive (or Settings > Messages > Send & Receive) only to manage iMessage send-and-receive identities (Apple ID / activated numbers), not general SMS/MMS line selection.`
         : `If you have a physical SIM or second eSIM that includes voice and SMS, select that SIM for preferred calls and SMS while keeping ${providerName} selected for Mobile Data (${getSimPath()}).`;
 
     const internetMessagingClarification =
@@ -450,12 +450,12 @@ function evaluateDiagnosisInternal(
           {
             title:
               brand === 'apple'
-                ? 'Configure iPhone Dual-SIM Lines & Messages (If Using a Second SIM)'
+                ? 'Configure iPhone Dual-SIM Lines & Switch Numbers in Messages (If Using a Second SIM)'
                 : 'Configure Dual-SIM Voice/SMS & Data Lines (If Using a Second SIM)',
             instruction: dualSimVoiceInstruction,
             pathBadge:
               brand === 'apple'
-                ? 'Settings > Cellular > Default Voice Line & Settings > Messages > Send & Receive'
+                ? 'Settings > Cellular > Default Voice Line & Messages (tap number at top of conversation)'
                 : getSimPath(),
           },
           {
@@ -542,12 +542,12 @@ function evaluateDiagnosisInternal(
           {
             title:
               brand === 'apple'
-                ? 'Check iPhone Default Voice Line & Messages Settings'
+                ? 'Check iPhone Default Voice Line & Messages Number Selection'
                 : 'Check SIM Preferences for Calls & SMS',
             instruction: dualSimVoiceInstruction,
             pathBadge:
               brand === 'apple'
-                ? 'Settings > Cellular > Default Voice Line & Settings > Messages > Send & Receive'
+                ? 'Settings > Cellular > Default Voice Line & Messages (tap number at top of conversation)'
                 : getSimPath(),
           },
         ]),
@@ -575,17 +575,17 @@ function evaluateDiagnosisInternal(
           {
             title:
               brand === 'apple'
-                ? 'Verify iPhone Default Voice Line & Messages > Send & Receive'
+                ? 'Verify iPhone Default Voice Line & Messages Conversation Number'
                 : 'Verify Dual-SIM Call & SMS Line Assignment',
             instruction:
               brand === 'apple'
-                ? 'Open Settings > Cellular (or Mobile Service) > Default Voice Line to confirm your voice-enabled line is selected. For iMessage/Messages, check Settings > Apps > Messages > Send & Receive (or Settings > Messages > Send & Receive). If switching lines for SMS/MMS, start a new conversation thread rather than replying in an existing thread.'
+                ? 'Open Settings > Cellular (or Mobile Service) > Default Voice Line to confirm your voice-enabled line is selected for outgoing voice calls. For carrier SMS/MMS in an existing conversation, open the conversation in Messages, tap the current phone number displayed near the top, and select the other number (or select the number before sending in a new conversation). Use Settings > Apps > Messages > Send & Receive (or Settings > Messages > Send & Receive) separately for iMessage send-and-receive identities.'
                 : brand === 'samsung'
                 ? 'Go to Settings > Connections > SIM manager > Preferred SIMs > Calls / Messages > Ensure your voice/SMS SIM is selected.'
                 : 'Go to Settings > Network & internet > SIMs > Verify Calls and SMS SIM preferences.',
             pathBadge:
               brand === 'apple'
-                ? 'Settings > Cellular > Default Voice Line & Settings > Messages > Send & Receive'
+                ? 'Settings > Cellular > Default Voice Line & Messages (tap number at top of conversation)'
                 : getSimPath(),
           },
           ...(answers.restarted_device !== 'yes'

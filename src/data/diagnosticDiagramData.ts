@@ -511,7 +511,9 @@ export function extractPossibleCauses(
       causes.push('Your package inclusions are unconfirmed; many eSIM profiles provide mobile data only without carrier voice minutes or SMS.');
     }
     causes.push('Signal bars confirm radio reception on nearby towers, not cellular voice or carrier SMS provisioning.');
-    causes.push('If another SIM/eSIM provides voice and SMS, Dual-SIM line selection or Messages/iMessage line settings may need adjustment.');
+    causes.push(
+      'If another SIM/eSIM provides voice and carrier SMS, Default Voice Line, in-thread Messages number selection, or iMessage Send & Receive identities may need adjustment.'
+    );
     return causes;
   }
 

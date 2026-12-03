@@ -959,12 +959,12 @@ export function generateTroubleshootingPlan(
 
     const dualSimPath =
       brand === 'apple'
-        ? 'Settings → Cellular (or Mobile Service) → Default Voice Line / Cellular Data & Messages → Send & Receive'
+        ? 'Settings → Cellular (or Mobile Service) → Default Voice Line / Cellular Data & Messages (tap number near top of thread)'
         : getDeviceSpecificPath(brand, 'sim_manager');
 
     const dualSimVoiceGuidance =
       brand === 'apple'
-        ? `Keep your ${providerName} eSIM selected in Settings → Cellular (or Mobile Service) → Cellular Data. If you have a second SIM/eSIM with voice and SMS, assign it in Settings → Cellular (or Mobile Service) → Default Voice Line. For iMessage, check Settings → Apps → Messages → Send & Receive (or Settings → Messages → Send & Receive) to confirm your active number or Apple ID. Note that Dual-SIM SMS/MMS cannot switch lines inside an existing conversation—start a new thread (or delete the old SMS thread) to send over your voice/SMS line.`
+        ? `Keep your ${providerName} eSIM selected in Settings → Cellular (or Mobile Service) → Cellular Data. If you have another SIM/eSIM with voice and carrier SMS, set it under Settings → Cellular (or Mobile Service) → Default Voice Line for outgoing voice calls. For carrier SMS/MMS inside an existing Messages conversation: open the conversation in Messages, tap the current phone number displayed near the top, and select the other number (or select the number before sending for a new conversation). Separately, Settings → Apps → Messages → Send & Receive (or Settings → Messages → Send & Receive) controls iMessage send-and-receive identities (Apple ID / activated numbers), not general SMS/MMS line selection.`
         : `If you have a physical SIM or second eSIM that includes voice/SMS, assign that SIM for preferred calls and SMS while keeping ${providerName} selected for mobile data.`;
 
     if (isDataOnly) {
@@ -986,13 +986,13 @@ export function generateTroubleshootingPlan(
         {
           title:
             brand === 'apple'
-              ? 'Check iPhone Dual-SIM Lines & Messages Settings (If Using a Second SIM)'
+              ? 'Check iPhone Dual-SIM Lines & Switch Numbers in Messages (If Using a Second SIM)'
               : 'Configure Dual-SIM Voice/SMS & Data Lines (If Using a Second SIM)',
           whatToCheck: dualSimVoiceGuidance,
           devicePath: dualSimPath,
           expectedResult:
             brand === 'apple'
-              ? 'Cellular Data stays on your eSIM while Default Voice Line and Messages settings use your intended voice/SMS line or Apple ID.'
+              ? 'Cellular Data stays on your eSIM, Default Voice Line uses your voice SIM, and Messages uses your selected number (via top number selector in existing/new threads) or iMessage identities.'
               : 'Calls and SMS route through your voice-enabled SIM while mobile data stays on your eSIM.',
           ifItWorks: 'Traditional calls and carrier SMS route through your separate voice/SMS SIM.',
           ifItDoesNotWork: 'Continue using internet messaging/calling apps over mobile data, or review Step 4.',
@@ -1018,11 +1018,11 @@ export function generateTroubleshootingPlan(
         {
           title:
             brand === 'apple'
-              ? 'Verify iPhone Default Voice Line & Messages > Send & Receive'
+              ? 'Verify iPhone Default Voice Line & Messages Conversation Number'
               : 'Verify Dual-SIM Call & SMS Line Assignment',
           whatToCheck:
             brand === 'apple'
-              ? 'Open Settings → Cellular (or Mobile Service) → Default Voice Line and verify your voice-enabled line is selected. Open Settings → Apps → Messages → Send & Receive (or Settings → Messages → Send & Receive) to verify iMessage lines, and start a new thread if switching Dual-SIM SMS/MMS lines (existing threads do not switch lines mid-conversation).'
+              ? 'Open Settings → Cellular (or Mobile Service) → Default Voice Line and verify your voice-enabled line is selected for outgoing voice calls. To switch carrier SMS/MMS numbers in an existing conversation, open the conversation in Messages, tap the current phone number displayed near the top, and select the other number (or choose the number before sending in a new conversation). Use Settings → Apps → Messages → Send & Receive (or Settings → Messages → Send & Receive) separately for iMessage send-and-receive identities.'
               : 'In SIM Manager / SIM settings, check which line is assigned for preferred Calls and SMS.',
           devicePath: dualSimPath,
           expectedResult: 'Voice calls and SMS messages are assigned to your intended phone line.',
@@ -1080,10 +1080,10 @@ export function generateTroubleshootingPlan(
         title:
           answers.volte_status === 'yes'
             ? 'Check Dual-SIM Voice/Messages Line & Internet Messaging Differences'
-            : 'Check Default Voice Line, VoLTE & Messages Line Settings',
+            : 'Check Default Voice Line, VoLTE & Messages Number Selection',
         whatToCheck:
           brand === 'apple'
-            ? `Check Settings → Cellular (or Mobile Service) → Default Voice Line and Settings → Apps → Messages → Send & Receive (or Settings → Messages → Send & Receive). Remember that Dual-SIM SMS/MMS cannot switch lines in an existing thread—start a new thread if needed. Note: WhatsApp, Signal, Telegram, FaceTime, and iMessage over data do not deliver carrier SMS or bank OTPs.`
+            ? `Check Settings → Cellular (or Mobile Service) → Default Voice Line for outgoing voice calls. For carrier SMS/MMS in an existing conversation, open the conversation in Messages, tap the current phone number near the top, and select the other number (or select the number before sending in a new conversation). Separately, Settings → Apps → Messages → Send & Receive (or Settings → Messages → Send & Receive) manages iMessage send-and-receive identities, not general SMS/MMS line selection. Note: WhatsApp, Signal, Telegram, FaceTime, and iMessage over data do not deliver carrier SMS or bank OTPs.`
             : answers.volte_status === 'yes'
             ? 'In SIM Manager settings, check preferred Calls and SMS SIM assignments. Note that WhatsApp, Signal, and Telegram run over mobile data and do not restore carrier SMS or OTP codes.'
             : 'In SIM Manager / Mobile network settings, check preferred Calls and SMS SIM assignments and ensure VoLTE is enabled.',
