@@ -13,6 +13,7 @@ import { DebugSessionPanel } from './components/DebugSessionPanel';
 import { ClarificationDialog } from './components/ClarificationDialog';
 import { TravelModeDashboard } from './components/travel/TravelModeDashboard';
 import { InternetConnectivityTest } from './components/InternetConnectivityTest';
+import { HelpCentreScreen } from './components/HelpCentreScreen';
 
 import {
   AppStep,
@@ -256,6 +257,13 @@ export default function App() {
     setIsClarificationOpen(false);
     setConnectivityOrigin(origin);
     setCurrentStep('connectivity_test');
+  };
+
+  // Open Help Centre (transient in-memory state only)
+  const handleOpenHelpCentre = () => {
+    setValidationError(null);
+    setIsClarificationOpen(false);
+    setCurrentStep('help_centre');
   };
 
   // Return from Internet Connectivity Test to diagnosis result or start diagnosis
@@ -664,6 +672,7 @@ export default function App() {
         currentStep={currentStep}
         onReset={handleReset}
         onOpenTravelMode={handleOpenTravelMode}
+        onOpenHelpCentre={handleOpenHelpCentre}
       />
 
       {/* Stepper Progress Bar */}
@@ -684,6 +693,16 @@ export default function App() {
             onStart={handleStart}
             onOpenTravelMode={handleOpenTravelMode}
             onOpenConnectivityTest={() => handleOpenConnectivityTest('home')}
+            onOpenHelpCentre={handleOpenHelpCentre}
+          />
+        )}
+
+        {currentStep === 'help_centre' && (
+          <HelpCentreScreen
+            onBackToHome={handleReset}
+            onStartDiagnosis={handleStart}
+            onOpenConnectivityTest={() => handleOpenConnectivityTest('home')}
+            onOpenTravelMode={handleOpenTravelMode}
           />
         )}
 

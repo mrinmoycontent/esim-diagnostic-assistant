@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Compass,
   Sliders,
@@ -7,19 +7,25 @@ import {
   Wifi,
   Sparkles,
   CheckCircle2,
-  HelpCircle,
   QrCode,
   Signal,
   AlertTriangle,
   Plane,
   ClipboardCheck,
   Activity,
+  BookOpen,
 } from 'lucide-react';
+import {
+  HELP_CENTRE_CATEGORIES,
+  HELP_CENTRE_FAQS,
+} from '../data/helpCentreData';
+import { FaqAccordion } from './FaqAccordion';
 
 interface HomeScreenProps {
   onStart: () => void;
   onOpenTravelMode: () => void;
   onOpenConnectivityTest?: () => void;
+  onOpenHelpCentre?: () => void;
   onQuickIssueSelect?: (issueId: string) => void;
 }
 
@@ -27,7 +33,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onStart,
   onOpenTravelMode,
   onOpenConnectivityTest,
+  onOpenHelpCentre,
 }) => {
+  const [expandedPreviewIds, setExpandedPreviewIds] = useState<string[]>([]);
+  const previewFaqs = HELP_CENTRE_FAQS.filter((item) => item.showOnHomePreview);
+
+  const handleTogglePreviewFaq = (id: string) => {
+    setExpandedPreviewIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-8 sm:py-12">
       {/* Hero Box */}
@@ -161,7 +176,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               Troubleshooting Coverage
             </span>
             <h3 className="text-lg sm:text-xl font-bold text-white">
-              Resolving 95% of common international eSIM faults
+              Common eSIM Issues We Can Help You Troubleshoot
             </h3>
           </div>
           <button
@@ -193,13 +208,66 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </div>
 
-      {/* Compatibility Logos / Badges */}
+      {/* Compact FAQ Preview & Help Centre Entry Point */}
+      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200 mb-10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 mb-1">
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>eSIM Help Centre</span>
+            </div>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-950">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Quick answers to common setup, roaming, and QR questions. Browse all {HELP_CENTRE_FAQS.length} topics or save a PDF guide inside the Help Centre.
+            </p>
+          </div>
+
+          {onOpenHelpCentre && (
+            <button
+              id="home-visit-help-centre-btn"
+              type="button"
+              onClick={onOpenHelpCentre}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Visit Help Centre</span>
+            </button>
+          )}
+        </div>
+
+        <FaqAccordion
+          items={previewFaqs}
+          categories={HELP_CENTRE_CATEGORIES}
+          expandedIds={expandedPreviewIds}
+          onToggle={handleTogglePreviewFaq}
+          showCategoryBadge={false}
+          idPrefix="home-faq"
+        />
+      </div>
+
+      {/* Supported Providers (Honest Scope) */}
       <div className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">
-          Engineered for All Major Travel eSIM Providers
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+          Supported Domestic Operators &amp; Travel eSIM Providers
         </p>
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4">
-          {['Airalo', 'Holafly', 'Saily', 'Nomad', 'Ubigi', 'AloSIM', 'Maya Mobile', 'Dent'].map((prov) => (
+        <p className="text-xs text-slate-500 max-w-2xl mx-auto mb-4 leading-relaxed">
+          Supports selected domestic mobile carriers and international travel eSIM providers across supported countries, with guidance and support-directory availability varying by provider and country. Unlisted carriers can use manual entry.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          {[
+            'Airalo',
+            'Holafly',
+            'Saily',
+            'Nomad',
+            'Ubigi',
+            'Telstra',
+            'Jio',
+            'AT&T',
+            'EE',
+            'Rogers',
+          ].map((prov) => (
             <span
               key={prov}
               className="px-3 py-1 bg-white text-slate-700 text-xs font-semibold rounded-lg border border-slate-200 shadow-2xs"

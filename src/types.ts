@@ -333,7 +333,8 @@ export type AppStep =
   | 'result'
   | 'report'
   | 'travel'
-  | 'connectivity_test';
+  | 'connectivity_test'
+  | 'help_centre';
 
 export type ConnectivityMode = 'mobile_data' | 'wifi';
 
