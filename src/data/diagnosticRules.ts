@@ -1819,6 +1819,38 @@ function evaluateDiagnosisInternal(
   }
 
   // =========================================================================
+  // PRE-DEPARTURE TRAVEL eSIM CHECK (before ordinary No Service branch)
+  // =========================================================================
+  if (
+    providerInfo.providerType === 'travel_esim' &&
+    location === 'home_country' &&
+    answers.signal_bars === 'no' &&
+    answers.activation_device_status !== 'unable_to_activate'
+  ) {
+    const preDepartureSession: DiagnosticSession = {
+      device: { brand, model },
+      provider: {
+        providerId,
+        customName: customProviderName,
+        countryCode: providerInfo.countryCode,
+        countryName: providerCountryLabel,
+      },
+      problem: issue,
+      location,
+      answers: {
+        ...answers,
+        activation_device_status:
+          answers.activation_device_status || 'travel_before_departure',
+      },
+    };
+    return evaluateActivationDecision(
+      preDepartureSession,
+      providerInfo,
+      providerName
+    ).evaluation;
+  }
+
+  // =========================================================================
   // NO SERVICE / NO SIGNAL BRANCH
   // (Customer confirmed No Service/SOS. APN is NEVER used as primary explanation!)
   // =========================================================================

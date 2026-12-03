@@ -345,30 +345,30 @@ export function evaluateActivationDecision(
   ) {
     const triggerNote =
       policy.travelActivationTrigger ||
-      'Many travel eSIM plans remain inactive until the device reaches the destination country and connects to a supported local network. Check your order confirmation for exact validity-start rules.';
+      'Standard daily travel eSIM plans activate when connecting to a supported network at the destination, whereas monthly or annual subscriptions may differ and follow their billing cycle. Check your order confirmation for exact validity-start rules.';
     const steps: DraftStep[] = [
       {
         title: 'Keep the Installed Travel eSIM Profile in Settings (Do Not Delete)',
-        whatToCheck: `Your ${providerName} travel eSIM appears installed before arrival at your destination. Do NOT treat pre-departure status as a failed activation, and ${SAFE_DEFAULT_DELETE_WARNING.toLowerCase()}`,
+        whatToCheck: `Installing your ${providerName} travel eSIM over Wi-Fi at home and activating cellular service at your destination are separate steps. Showing No Service in your home country does NOT by itself prove the eSIM is faulty. Keep the profile installed and ${SAFE_DEFAULT_DELETE_WARNING.charAt(0).toLowerCase() + SAFE_DEFAULT_DELETE_WARNING.slice(1)}`,
         devicePath: simPath,
-        expectedResult: 'Travel eSIM stays safely installed on your phone until arrival.',
-        ifItWorks: 'Ready for automatic or arrival-based activation at destination.',
+        expectedResult: 'Travel eSIM remains safely installed in device SIM settings before departure.',
+        ifItWorks: 'Profile stays preserved for arrival at your destination.',
         ifItDoesNotWork: 'Continue to Step 2.',
       },
       {
-        title: `Verify Activation Trigger & Validity Start in ${providerName} Confirmation`,
-        whatToCheck: `Provider policy (${policy.status.replace('_', ' ')}): ${triggerNote}`,
-        expectedResult: 'Confirmed whether validity starts only at destination arrival or on install.',
-        ifItWorks: 'Clear expectations for when the plan activates.',
+        title: `Verify Activation Trigger & Plan-Type Validity Start (${providerName})`,
+        whatToCheck: `Exact activation trigger and validity start depend on your plan type — standard daily travel plans typically activate at destination arrival, while monthly or annual subscriptions may differ (${policy.status.replace('_', ' ')}: ${triggerNote}).`,
+        expectedResult: 'Confirmed whether validity starts only upon destination arrival or follows a subscription billing cycle.',
+        ifItWorks: 'Clear expectations for when cellular service starts.',
         ifItDoesNotWork: 'Continue to Step 3.',
       },
       {
-        title: `Temporarily Toggle Line OFF Until Arrival (If Not Traveling Yet)`,
-        whatToCheck: `You can keep the line toggled OFF in SIM settings until landing at your destination (without deleting it), then switch the line ON once you arrive so it can register with a supported local network.`,
+        title: 'Keep Travel eSIM Line OFF Until Arrival, Then Enable Line & Data Roaming at Destination',
+        whatToCheck: `Keep this ${providerName} travel eSIM line toggled OFF while still in your home country (without deleting it). Once you arrive at your destination, switch the travel eSIM line ON and enable Data Roaming on this travel eSIM (while keeping Data Roaming OFF on your home primary SIM).`,
         devicePath: simPath,
-        expectedResult: 'eSIM remains intact and connects upon reaching destination coverage.',
-        ifItWorks: 'Activation finishes after landing at destination.',
-        ifItDoesNotWork: `Contact ${providerName} support only if arrival at destination does not initiate service.`,
+        expectedResult: 'Travel eSIM avoids home-country connection attempts now and connects upon enabling line + Data Roaming at the destination.',
+        ifItWorks: 'Travel eSIM registers and connects after landing at your destination.',
+        ifItDoesNotWork: `Contact ${providerName} support only if arrival at the destination with the line ON and Data Roaming ON does not establish service.`,
       },
     ];
 
@@ -380,20 +380,21 @@ export function evaluateActivationDecision(
         evidenceStrength: 'Medium',
         confidence: 'Medium',
         category: 'Activation problem',
-        summaryReason: `Based on your answers, this ${providerName} travel eSIM was installed before reaching your destination country. Many travel eSIMs do not complete activation until your device connects to a supported partner network at the destination—do not assume activation has failed or delete the profile.`,
+        summaryReason: `Installation and destination activation are different stages for this ${providerName} travel eSIM. Showing No Service in your home country does not by itself prove the eSIM is faulty—most travel plans stay inactive until your phone reaches a supported network at your destination (exact trigger and validity start depend on plan type; monthly/annual subscriptions may differ). Keep the profile installed and do not delete it.`,
         whyIdentified: [
-          `User-reported context: Pre-departure / home-country status reported for a travel eSIM (${providerName}).`,
-          `Provider trigger policy (${policy.status.replace('_', ' ')}): ${triggerNote}`,
-          'Signal bars or "Activating..." prompts at home do not confirm a travel eSIM failure before arrival.',
+          `User-reported context: Home-country / pre-departure status reported for a travel eSIM (${providerName}).`,
+          'Installation vs. destination activation: Profile installation over Wi-Fi can succeed before travel even though cellular service does not register at home.',
+          'Showing "No Service", zero signal bars, or "Activating..." in your home country does not by itself prove the eSIM is faulty before reaching your destination.',
+          `Plan-type trigger policy (${policy.status.replace('_', ' ')}): ${triggerNote} Monthly or annual subscriptions may differ from standard daily travel plans.`,
         ],
         solutionSteps: toSequentialSolutionSteps(steps),
         providerSpecificNote: `${recoveryAdvice}`,
         preventionAdvice:
-          'Install travel eSIMs over Wi-Fi before departure, keep the profile installed, and check destination arrival triggers before troubleshooting failure.',
+          'Install travel eSIMs before departure, keep the profile installed with the line OFF until arrival, and enable the line plus Data Roaming only at your destination.',
       },
       troubleshootingPlan: plan,
-      whenToEscalate: `Wait until you reach the destination country unless your ${providerName} order confirmation explicitly states immediate validity should have started at home and shows an error.`,
-      escalationMessage: `I installed my ${providerName} travel eSIM before traveling. Could you confirm whether this package activates only upon arrival at the destination and check my order state?`,
+      whenToEscalate: `Wait until you arrive at your destination country and turn ON the travel eSIM line and Data Roaming—escalate to ${providerName} before departure only if your plan is an active monthly/annual subscription intended to start immediately or shows an explicit setup error.`,
+      escalationMessage: `I installed my ${providerName} travel eSIM in my home country before traveling and it currently shows No Service. Could you confirm my plan type (daily travel trigger vs. monthly/annual subscription) and whether cellular service is expected to start only upon destination arrival?`,
     };
   }
 

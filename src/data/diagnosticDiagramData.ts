@@ -599,6 +599,7 @@ export function extractProviderVerifiedFacts(
 
   if (
     providerInfo.supportDirectory?.networkStatusPage &&
+    evaluation?.id !== 'travel_esim_awaiting_destination' &&
     (session.problem === 'signal_no_internet' ||
       session.problem === 'slow_internet' ||
       session.problem === 'installed_no_signal' ||
@@ -750,7 +751,9 @@ export function extractPossibleCauses(
     evaluation.category === 'Activation problem'
   ) {
     if (evaluation.id === 'travel_esim_awaiting_destination') {
-      causes.push('Many travel eSIMs only complete carrier activation once the device connects to a supported destination network at arrival.');
+      causes.push('Profile installation over Wi-Fi and destination cellular activation are separate stages; many travel eSIMs only activate once connected to a supported network at the destination.');
+      causes.push('Showing No Service in your home country does not by itself prove the travel eSIM is faulty.');
+      causes.push('Exact activation trigger and validity start depend on your plan type (monthly or annual subscriptions may differ from standard daily travel plans).');
       return causes;
     }
     if (
@@ -1138,10 +1141,22 @@ export function buildContextualWarnings(
     });
   }
 
+  if (evaluation.id === 'travel_esim_awaiting_destination') {
+    warnings.push({
+      id: 'caution_predeparture_do_not_delete',
+      severity: 'caution',
+      title: 'Pre-Departure Travel eSIM — Keep Profile Installed & Line OFF Until Arrival',
+      message: `${SAFE_DEFAULT_DELETE_WARNING} Showing No Service at home does not by itself prove a travel eSIM is faulty.`,
+      detail: 'Keep the travel eSIM line toggled OFF until you reach your destination, then turn the line ON and enable Data Roaming on the travel eSIM upon arrival.',
+      stepNumber: findMatchingStepNumber(steps, ['keep the installed', 'do not delete', 'until arrival']),
+    });
+  }
+
   if (
     (session.problem === 'installed_no_signal' ||
       evaluation.category === 'Carrier/network registration problem' ||
       evaluation.category === 'Network coverage problem') &&
+    evaluation.id !== 'travel_esim_awaiting_destination' &&
     warnings.filter((w) => w.severity === 'info').length === 0
   ) {
     warnings.push({
@@ -1583,7 +1598,9 @@ export function buildDiagnosticDiagram(
             : a.carrier_activation_status === 'active'
             ? 'Reported Active in Account'
             : 'Verify Account Status',
-          detail: `Check ${providerName} app/portal for active status, KYC/ID verification, SIM swap, or number port completion.`,
+          detail: isPreDeparture
+            ? `Your ${providerName} plan stays pre-staged until arrival (monthly/annual subscriptions may differ—check order confirmation).`
+            : `Check ${providerName} app/portal for active status, KYC/ID verification, SIM swap, or number port completion.`,
           status: isPending ? 'critical' : a.carrier_activation_status === 'active' ? 'confirmed' : 'attention',
           badge: isPending ? 'Pending' : a.carrier_activation_status === 'active' ? 'Reported Active' : 'Check Portal',
         },
@@ -1608,10 +1625,12 @@ export function buildDiagnosticDiagram(
           title: isMissingProfile
             ? `Install ${providerName} eSIM Profile`
             : isPreDeparture
-            ? 'Activate Upon Arrival'
+            ? 'Keep OFF Until Arrival, Enable at Destination'
             : 'Verify Registration / Coverage',
           detail: isMissingProfile
             ? `Complete profile download via ${providerName} app, QR code, or manual SM-DP+ code.`
+            : isPreDeparture
+            ? 'Keep the profile installed and toggled OFF before travel; switch the line ON and enable Data Roaming at the destination.'
             : `Confirm you are inside ${providerName}'s valid coverage/activation region and verify carrier registration.`,
           status: 'action',
           badge: 'Primary Fix',
@@ -1620,7 +1639,9 @@ export function buildDiagnosticDiagram(
           id: 'act-6',
           stageLabel: '6. Provider Escalation',
           title: `Contact ${providerName} Support`,
-          detail: `Ask ${providerName} to check RSP provisioning / EID binding and confirm their recovery policy before any removal.`,
+          detail: isPreDeparture
+            ? `Wait until destination arrival unless your ${providerName} plan is a monthly/annual subscription expected to start immediately or shows an explicit setup error.`
+            : `Ask ${providerName} to check RSP provisioning / EID binding and confirm their recovery policy before any removal.`,
           status: 'escalation',
         },
       ],
