@@ -72,6 +72,11 @@ export function classifyConnectivityOutcome(
   const testedOfflineInterface = Boolean(options.testedOfflineInterface);
 
   const connectionName = mode === 'mobile_data' ? 'Mobile Data' : 'Wi-Fi';
+  const modeGuidance =
+    mode === 'mobile_data'
+      ? 'Check your active SIM/eSIM data selection, cellular data, applicable roaming settings, and provider service.'
+      : 'Check your Wi-Fi connection, router/internet service, and captive portal sign-in.';
+  const sampleServerCode = failedProbes.find((p) => p.status === 'server_error')?.httpStatus;
 
   let outcome: ConnectivityOutcomeLabel;
   let reachabilityLabel: ConnectivityTestSummary['reachabilityLabel'];
@@ -84,33 +89,44 @@ export function classifyConnectivityOutcome(
   } else if (successCount === totalPlanned) {
     outcome = 'Internet reachable';
     reachabilityLabel = 'Reachable';
-    explanation = `All ${totalPlanned} lightweight test requests succeeded over your active ${connectionName} connection (average ${averageLatencyMs} ms). Your current browser connection can reach external internet servers, though this does not identify which SIM carried traffic or measure full download speed.`;
+    explanation =
+      mode === 'mobile_data'
+        ? `All ${totalPlanned} lightweight test requests succeeded over your active Mobile Data connection (average ${averageLatencyMs} ms). Your browser can reach external internet servers, though this does not identify which SIM carried traffic or measure full download speed.`
+        : `All ${totalPlanned} lightweight test requests succeeded over your active Wi-Fi connection (average ${averageLatencyMs} ms). Your Wi-Fi connection can reach external internet servers, though this does not measure full download speed.`;
+  } else if (serverErrorCount > 0 && timeoutCount === 0 && networkErrorCount === 0) {
+    outcome = 'Test incomplete';
+    reachabilityLabel = 'Incomplete';
+    if (successCount > 0) {
+      explanation = `${successCount} of ${totalPlanned} requests succeeded while ${serverErrorCount} received HTTP ${sampleServerCode ?? 'server'} error responses over ${connectionName} (no timeout or network failures occurred). The test endpoint is responding inconsistently — this does not indicate your connection is unstable.`;
+    } else {
+      explanation = `All ${totalPlanned} requests reached the test server but received HTTP ${sampleServerCode ?? 'server'} error responses over ${connectionName} (no timeout or network failures occurred). This indicates a test-server issue rather than a confirmed failure on your internet connection.`;
+    }
   } else if (successCount > 0) {
     outcome = 'Connection unstable';
     reachabilityLabel = 'Partially reachable';
-    const causeNote =
-      serverErrorCount > 0 && timeoutCount === 0 && networkErrorCount === 0
-        ? `the test server returned HTTP error responses on ${serverErrorCount} request(s)`
-        : timeoutCount > 0
-        ? `${timeoutCount} request(s) timed out`
-        : `${networkErrorCount} request(s) encountered network/DNS errors`;
-    explanation = `${successCount} of ${totalPlanned} requests succeeded and ${failedCount} failed over ${connectionName} (${causeNote}). Data traffic is getting through intermittently, which may happen with weak coverage, congestion, or packet loss.`;
-  } else if (serverErrorCount > 0 && networkErrorCount === 0 && timeoutCount === 0) {
-    outcome = 'Test incomplete';
-    reachabilityLabel = 'Incomplete';
-    const sampleCode = failedProbes.find((p) => p.httpStatus)?.httpStatus;
-    explanation = `The remote test server replied with HTTP ${sampleCode ?? 'error'} responses rather than failing silently, which suggests the endpoint itself had a server-side error rather than a confirmed internet loss on your ${connectionName} connection.`;
+    const parts: string[] = [];
+    if (timeoutCount > 0) parts.push(`${timeoutCount} request(s) timed out`);
+    if (networkErrorCount > 0) parts.push(`${networkErrorCount} request(s) had network/DNS errors`);
+    if (serverErrorCount > 0) parts.push(`${serverErrorCount} request(s) returned HTTP server errors`);
+    explanation = `${successCount} of ${totalPlanned} requests succeeded and ${failedCount} failed over ${connectionName} (${parts.join(', ')}). Traffic is getting through intermittently. ${modeGuidance}`;
   } else {
     outcome = 'No response';
     reachabilityLabel = 'Not reachable';
     if (testedOfflineInterface) {
-      explanation = `Your browser reports the device network interface is offline and all ${totalPlanned} requests received no response. Check that ${connectionName} is turned ON and Airplane Mode is OFF.`;
+      explanation =
+        mode === 'mobile_data'
+          ? `Your browser reports the device network interface is offline and all ${totalPlanned} requests received no response. Check that cellular data and your active SIM/eSIM data selection are ON and Airplane Mode is OFF.`
+          : `Your browser reports the device network interface is offline and all ${totalPlanned} requests received no response. Check your Wi-Fi connection and router/internet service.`;
     } else if (timeoutCount === totalPlanned) {
-      explanation = `All ${totalPlanned} requests timed out waiting for a reply over ${connectionName}. Packets did not complete a round trip in time; check Data Roaming, APN/SIM selection, or captive Wi-Fi sign-in, and do not assume a confirmed carrier outage from this test alone.`;
-    } else if (timeoutCount > 0 || networkErrorCount > 0) {
-      explanation = `None of the ${totalPlanned} requests received a valid internet reply over ${connectionName} (${timeoutCount} timed out, ${networkErrorCount} network/DNS errors${serverErrorCount ? `, ${serverErrorCount} server errors` : ''}). Check device settings or return to eSIM diagnosis — this browser test alone cannot confirm a carrier-wide outage.`;
+      explanation =
+        mode === 'mobile_data'
+          ? `All ${totalPlanned} requests timed out waiting for a reply over Mobile Data. ${modeGuidance} Do not assume a confirmed carrier outage from this test alone.`
+          : `All ${totalPlanned} requests timed out waiting for a reply over Wi-Fi. ${modeGuidance}`;
     } else {
-      explanation = `All ${totalPlanned} requests failed to receive a valid response over ${connectionName}. Return to eSIM diagnosis to check your SIM line, roaming, and APN settings.`;
+      explanation =
+        mode === 'mobile_data'
+          ? `None of the ${totalPlanned} requests received a valid internet reply over Mobile Data (${timeoutCount} timed out, ${networkErrorCount} network/DNS errors${serverErrorCount ? `, ${serverErrorCount} server errors` : ''}). ${modeGuidance} This browser test alone cannot confirm a carrier-wide outage.`
+          : `None of the ${totalPlanned} requests received a valid internet reply over Wi-Fi (${timeoutCount} timed out, ${networkErrorCount} network/DNS errors${serverErrorCount ? `, ${serverErrorCount} server errors` : ''}). ${modeGuidance}`;
     }
   }
 
