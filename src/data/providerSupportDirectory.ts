@@ -189,13 +189,14 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     providerName: 'Optus',
     countryOrRegion: 'Australia',
     countryCode: 'AU',
-    sourceUrl: 'https://www.optus.com.au/support/feedback-complaints',
+    sourceUrl: 'https://www.optus.com.au/support',
     customerCarePhone: [
       {
         number: '133 937',
         label: 'Customer Support (24/7 Within Australia)',
-        callingConditions: 'Available 24/7 inside Australia; toll-free status from non-Optus lines not confirmed.',
-        sourceUrl: 'https://www.optus.com.au/support/feedback-complaints',
+        callingConditions: 'Available 24/7 inside Australia; toll-free status from non-Optus lines depends on your calling plan.',
+        sourceUrl: 'https://www.optus.com.au/support',
+        lastVerifiedDate: '2026-12-03',
         status: 'verified',
       },
     ],
@@ -203,10 +204,10 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+61 2 8082 5678',
         label: 'International / Roaming Support (Outside Australia)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free when called from an active roaming Optus mobile phone.',
-        callingConditions: 'Standard international rates apply if calling from non-Optus phones.',
-        sourceUrl: 'https://www.optus.com.au',
+        isTollFree: false,
+        callingConditions: 'Free when called from a roaming-activated Optus mobile phone; standard international rates apply from non-Optus phones.',
+        sourceUrl: 'https://www.optus.com.au/support',
+        lastVerifiedDate: '2026-12-03',
         status: 'verified',
       },
     ],
@@ -225,7 +226,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialMobileApp: {
       value: 'My Optus (iOS & Android)',
       serviceType: 'Official Mobile App',
-      sourceUrl: 'https://www.optus.com.au/about/network/status',
+      sourceUrl: 'https://www.optus.com.au/support',
       status: 'verified',
     },
     networkStatusPage: {

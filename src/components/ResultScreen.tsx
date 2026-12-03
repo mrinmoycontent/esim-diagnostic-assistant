@@ -78,7 +78,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   const issueMeta =
     ESIM_ISSUES.find((i) => i.id === session.problem) || ESIM_ISSUES[0];
 
-  const planSteps =
+  const rawPlanSteps =
     evaluation.troubleshootingPlan && evaluation.troubleshootingPlan.length > 0
       ? evaluation.troubleshootingPlan
       : evaluation.solutionSteps.map((s) => ({
@@ -92,6 +92,11 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           copyableValue: s.copyableValue,
           copyableLabel: s.copyableLabel,
         }));
+
+  const planSteps = rawPlanSteps.map((step, index) => ({
+    ...step,
+    stepNumber: index + 1,
+  }));
 
   const handleCopy = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
