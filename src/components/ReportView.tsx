@@ -25,6 +25,7 @@ import {
 import { DEVICE_BRANDS } from '../data/deviceData';
 import { getProviderById } from '../data/providerData';
 import { ESIM_ISSUES } from '../data/issuesData';
+import { SAFE_DEFAULT_DELETE_WARNING } from '../data/activationPolicies';
 import { DiagnosticFlowDiagram } from './DiagnosticFlowDiagram';
 import { DiagnosticWarningPanel } from './DiagnosticWarningPanel';
 import { ProviderSupportDirectory } from './ProviderSupportDirectory';
@@ -206,6 +207,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
   }, [evaluation.contextualWarnings]);
 
   const confirmedFacts = evaluation.confirmedFacts || [];
+  const providerVerifiedFacts = evaluation.providerVerifiedFacts || [];
   const possibleCauses = evaluation.possibleCauses || [];
 
   const getSeverityBadgeMeta = (severity?: WarningSeverity) => {
@@ -273,7 +275,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
     if (shouldShowDoNotDeleteWarning || sortedContextualWarnings.length > 0) {
       text += `[WARNINGS & SAFETY ALERTS]\n`;
       if (shouldShowDoNotDeleteWarning) {
-        text += `• [CRITICAL] DO NOT DELETE YOUR eSIM PROFILE: Keep your ${providerDisplayName} eSIM profile installed in device settings unless support explicitly instructs removal after checking their reinstallation policy.\n`;
+        text += `• [CRITICAL] DO NOT DELETE YOUR eSIM PROFILE: ${SAFE_DEFAULT_DELETE_WARNING}${providerMeta.activationPolicy?.reinstallPolicySummary ? ` (${providerMeta.activationPolicy.reinstallPolicySummary})` : ''}\n`;
       }
       sortedContextualWarnings.forEach((w) => {
         text += `• [${w.severity.toUpperCase()}] ${w.title}: ${w.message}${w.detail ? ` (${w.detail})` : ''}\n`;
@@ -307,6 +309,14 @@ export const ReportView: React.FC<ReportViewProps> = ({
     if (confirmedFacts.length > 0) {
       text += `[CONFIRMED FACTS]\n`;
       confirmedFacts.forEach((fact) => {
+        text += `• ${fact}\n`;
+      });
+      text += `\n`;
+    }
+
+    if (providerVerifiedFacts.length > 0) {
+      text += `[PROVIDER-DOCUMENTED POLICIES & REFERENCES]\n`;
+      providerVerifiedFacts.forEach((fact) => {
         text += `• ${fact}\n`;
       });
       text += `\n`;
@@ -352,8 +362,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
     if (providerMeta.supportDirectory) {
       const dir = providerMeta.supportDirectory;
-      const isValidPhoneTollFree = (c: { isTollFree?: boolean; status?: string }) =>
-        Boolean(c.isTollFree && c.status !== 'unverified');
+      const isValidPhoneTollFree = (c: {
+        isTollFree?: boolean;
+        tollFreeScope?: string;
+        status?: string;
+      }) => Boolean(c.isTollFree && c.tollFreeScope === 'universal' && c.status === 'verified');
       text += `[CONTACT YOUR NETWORK PROVIDER]\n`;
       text += `• Provider: ${dir.providerName} (${dir.countryOrRegion})\n`;
       if (dir.customerCarePhone?.length) {
@@ -438,6 +451,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         shouldShowDoNotDeleteWarning,
         sortedContextualWarnings,
         confirmedFacts,
+        providerVerifiedFacts,
         possibleCauses,
         planSteps,
         isHomeDomesticSession,
@@ -647,8 +661,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
               <DiagnosticWarningPanel
                 severity="critical"
                 title="DO NOT DELETE YOUR eSIM PROFILE"
-                message={`Keep your ${providerDisplayName} eSIM profile installed in device settings. Deleting an eSIM often permanently invalidates single-use QR codes and can interrupt activation or carrier troubleshooting.`}
-                detail={`Only remove or reinstall an eSIM if ${providerDisplayName} support explicitly instructs you to and you have verified their reinstallation/reissue policy.`}
+                message={SAFE_DEFAULT_DELETE_WARNING}
+                detail={
+                  providerMeta.activationPolicy?.reinstallPolicySummary ||
+                  `Only remove or reinstall an eSIM if ${providerDisplayName} support explicitly instructs you to and you have verified their reinstallation/reissue policy.`
+                }
                 compact
               />
             )}
@@ -769,6 +786,31 @@ export const ReportView: React.FC<ReportViewProps> = ({
                   </ul>
                 </div>
               )}
+            </div>
+          )}
+
+          {providerVerifiedFacts.length > 0 && (
+            <div className="print-avoid-break bg-blue-50/50 rounded-xl p-4 border border-blue-200">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Info className="w-4 h-4 text-blue-700 shrink-0" />
+                <h3 className="text-xs font-bold text-blue-950 uppercase tracking-wider">
+                  Provider-Documented Policies &amp; References
+                </h3>
+              </div>
+              <p className="text-[11px] text-blue-900 mb-2">
+                Official timeframes, recovery rules, APN notes, and roaming rules verified (or explicitly flagged as unpublished) for {providerDisplayName}.
+              </p>
+              <ul className="space-y-1.5">
+                {providerVerifiedFacts.map((fact, idx) => (
+                  <li
+                    key={idx}
+                    className="text-xs text-slate-800 flex items-start gap-2"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0 mt-1.5" />
+                    <span>{fact}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>

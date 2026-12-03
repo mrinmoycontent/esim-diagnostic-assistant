@@ -114,8 +114,11 @@ const renderPhoneList = (
     <ul className="space-y-2.5">
       {contacts.map((item, idx) => {
         const telHref = `tel:${item.number.replace(/[^+\d*#]/g, '')}`;
-        const status = item.status || 'verified';
-        const showTollFree = item.isTollFree === true && status !== 'unverified';
+        const status = item.status || 'unverified';
+        const showTollFree =
+          item.isTollFree === true &&
+          item.tollFreeScope === 'universal' &&
+          status === 'verified';
         return (
           <li key={idx} className="text-xs">
             <div className="flex flex-wrap items-center gap-1.5">

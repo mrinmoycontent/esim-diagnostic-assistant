@@ -9,6 +9,11 @@ import {
 import { getProviderById } from './providerData';
 import { ESIM_ISSUES } from './issuesData';
 import { DEVICE_BRANDS } from './deviceData';
+import {
+  getActivationPolicyByProviderId,
+  getTimingRuleForProcess,
+  SAFE_DEFAULT_DELETE_WARNING,
+} from './activationPolicies';
 
 export type DiagramNodeStatus =
   | 'confirmed'
@@ -46,6 +51,7 @@ export interface EnrichedDiagnosticInsights {
   diagramType: DiagnosticFlowType;
   severity: WarningSeverity;
   confirmedFacts: string[];
+  providerVerifiedFacts: string[];
   possibleCauses: string[];
   contextualWarnings: DiagnosticWarningItem[];
 }
@@ -120,7 +126,9 @@ export function resolveDiagnosticFlowType(
   if (
     issue === 'wont_activate' ||
     evaluation.category === 'Activation problem' ||
-    evaluation.id === 'carrier_activation_pending'
+    evaluation.id === 'carrier_activation_pending' ||
+    evaluation.id.startsWith('activation_') ||
+    evaluation.id === 'travel_esim_awaiting_destination'
   ) {
     return 'activation_failure';
   }
@@ -308,17 +316,53 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
   }
 
   if (a.carrier_activation_status === 'active') {
-    facts.push(`You reported the line shows Active in your ${providerName} account.`);
+    facts.push(`User-reported account state: Line shows Active in your ${providerName} account.`);
   } else if (a.carrier_activation_status === 'pending') {
-    facts.push(`You reported service status is Pending or incomplete with ${providerName}.`);
+    facts.push(`User-reported account state: Service status is Pending or incomplete with ${providerName}.`);
   } else if (a.carrier_activation_status === 'not_sure') {
-    facts.push(`Provider activation status in your ${providerName} account has not yet been verified.`);
+    facts.push(`User-reported account state: Provider activation status with ${providerName} is not yet verified.`);
+  }
+
+  if (a.activation_order_type) {
+    const orderMap: Record<string, string> = {
+      new_service: 'New eSIM order / newly activated plan',
+      sim_swap: 'Existing number transferred from physical SIM or another phone',
+      number_port: 'Mobile number port-in from another carrier',
+      travel_esim: 'Prepaid travel / destination eSIM',
+      not_sure: 'Order type not specified',
+    };
+    facts.push(`User-reported activation process: ${orderMap[a.activation_order_type] || a.activation_order_type}.`);
+  }
+
+  if (a.activation_elapsed_time) {
+    const elapsedMap: Record<string, string> = {
+      under_30_mins: 'Less than 30 minutes elapsed since activation started',
+      '30_to_120_mins': '30 minutes to 2 hours elapsed since activation started',
+      '2_to_4_hours': '2 to 4 hours elapsed since activation started',
+      '4_to_24_hours': '4 to 24 hours elapsed since activation started',
+      over_24_hours: 'More than 24 hours elapsed since activation started',
+      not_sure: 'Elapsed wait time unknown',
+    };
+    facts.push(`User-reported wait time: ${elapsedMap[a.activation_elapsed_time] || a.activation_elapsed_time}.`);
+  }
+
+  if (a.activation_device_status) {
+    const deviceStateMap: Record<string, string> = {
+      stuck_activating: 'Device shows "Activating..." or spinning setup status',
+      waiting_activation: 'Device shows "Waiting for Activation" / incomplete prompt',
+      unable_to_activate: 'Device displayed an "Unable to Activate eSIM" or activation failure alert',
+      no_service_sos: 'Profile shows installed/on, with No Service / SOS Only',
+      signal_bars_inactive: 'Signal bars are present, but line / service still appears inactive',
+      travel_before_departure: 'Travel eSIM installed at home before departure',
+      other_or_unknown: 'Specific device activation indicator not confirmed',
+    };
+    facts.push(`Device-reported indicator: ${deviceStateMap[a.activation_device_status] || a.activation_device_status}.`);
   }
 
   if (a.restarted_device === 'yes') {
-    facts.push('You have already restarted the device.');
+    facts.push('User-reported action: You have already restarted the device.');
   } else if (a.restarted_device === 'no') {
-    facts.push('The device has not been restarted yet.');
+    facts.push('User-reported action: The device has not been restarted yet.');
   }
 
   if (a.plan_voice_capability === 'data_only') {
@@ -347,6 +391,109 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     facts.push('Issue scope reported: occurs across multiple locations.');
   } else if (a.location_scope === 'just_landed') {
     facts.push('Issue scope reported: recently arrived at the destination airport.');
+  }
+
+  return facts;
+}
+
+/**
+ * Extracts verified or explicitly unverified provider-documented policies (timings, triggers,
+ * recovery rules, APN separation, and roaming requirements) strictly from local verified metadata,
+ * never mixing user-reported answers or unconfirmed guesses.
+ */
+export function extractProviderVerifiedFacts(
+  session: DiagnosticSession,
+  _evaluation?: Pick<DiagnosticEvaluation, 'id' | 'category' | 'title'>
+): string[] {
+  const providerId = session.provider.providerId || 'other';
+  const providerInfo = getProviderById(providerId);
+  const providerName = getProviderName(session);
+  const a = session.answers || {};
+  const facts: string[] = [];
+
+  if (providerId === 'other' || providerId === 'unknown') {
+    facts.push(
+      `${providerName}: Custom or unlisted provider — official activation timeframes, eSIM recovery policies, and APN strings are unverified and must be checked in your order confirmation.`
+    );
+    return facts;
+  }
+
+  const policy = getActivationPolicyByProviderId(providerId);
+  if (policy) {
+    const processType =
+      a.activation_order_type === 'number_port'
+        ? 'number_port'
+        : a.activation_order_type === 'sim_swap'
+        ? 'sim_swap'
+        : a.activation_order_type === 'travel_esim' || providerInfo.regionCategory === 'travel'
+        ? 'travel_esim'
+        : 'new_service';
+
+    const { label: processLabel, rule: timingRule } = getTimingRuleForProcess(policy, processType);
+    const timingStatusLabel =
+      timingRule.status === 'verified'
+        ? 'Verified official documentation'
+        : timingRule.status === 'partially_verified'
+        ? 'Partially verified'
+        : 'Unpublished / not verified in official provider docs';
+
+    facts.push(
+      `Provider activation timing (${processLabel} — ${timingStatusLabel}): ${timingRule.timeframeLabel}${timingRule.sourceUrl ? ` (${timingRule.sourceUrl})` : ''}`
+    );
+
+    if (policy.travelActivationTrigger) {
+      facts.push(`Travel activation trigger: ${policy.travelActivationTrigger}`);
+    }
+
+    const recoveryStatusLabel =
+      policy.status === 'verified'
+        ? 'Verified policy'
+        : policy.status === 'partially_verified'
+        ? 'Partially verified policy'
+        : 'Policy unverified';
+    facts.push(
+      `Profile recovery & deletion rule (${recoveryStatusLabel}): ${policy.reinstallPolicySummary}`
+    );
+  }
+
+  const apnRecord = providerInfo.apnRecord;
+  if (providerInfo.apnStatus === 'verified' && providerInfo.defaultApn) {
+    facts.push(
+      `Verified smartphone APN (${providerName}): "${providerInfo.defaultApn}"${providerInfo.apnNote ? ` (${providerInfo.apnNote})` : ''}${apnRecord?.sourceUrl ? ` (${apnRecord.sourceUrl})` : ''}.`
+    );
+  } else if (providerInfo.apnStatus === 'partially_verified' && providerInfo.defaultApn) {
+    facts.push(
+      `Partially verified APN reference (${providerName}): "${providerInfo.defaultApn}"${providerInfo.apnNote ? ` — ${providerInfo.apnNote}` : ''}. Keep automatic carrier settings unless instructed otherwise.`
+    );
+  } else if (providerInfo.apnStatus === 'automatic') {
+    facts.push(
+      `APN configuration (${providerName}): Automatic via carrier settings${providerInfo.apnNote ? ` (${providerInfo.apnNote})` : ''}.`
+    );
+  } else {
+    facts.push(
+      `APN configuration (${providerName}): Specific manual smartphone APN string is unverified — keep device defaults or check official ${providerName} support pages.`
+    );
+  }
+
+  if (providerInfo.roamingProfile) {
+    const roam = providerInfo.roamingProfile;
+    if (providerInfo.regionCategory === 'travel') {
+      facts.push(
+        `Travel roaming requirement (${providerName}): ${roam.internationalRoamingSummary}`
+      );
+    } else {
+      facts.push(
+        `Domestic vs. international roaming (${providerName}): ${roam.domesticRequiresDataRoaming ? 'Domestic Data Roaming may be required by carrier policy.' : 'Keep Data Roaming OFF domestically in your home country.'} ${roam.internationalRoamingSummary}`
+      );
+      if (roam.nationalRoamingNote) {
+        facts.push(`National roaming note (${providerName}): ${roam.nationalRoamingNote}`);
+      }
+      if (providerInfo.volteRequired) {
+        facts.push(
+          `Network technology (${providerName}): VoLTE / 4G/5G calling is required where legacy 3G networks have been retired.`
+        );
+      }
+    }
   }
 
   return facts;
@@ -456,10 +603,33 @@ export function extractPossibleCauses(
 
   if (
     evaluation.id === 'carrier_activation_pending' ||
-    evaluation.id === 'qr_activation_pending'
+    evaluation.id === 'qr_activation_pending' ||
+    evaluation.id === 'activation_account_active_device_incomplete' ||
+    evaluation.id === 'activation_no_service_registration' ||
+    evaluation.id === 'activation_signal_bars_not_provisioned' ||
+    evaluation.id === 'activation_error_device_rejected' ||
+    evaluation.id === 'travel_esim_awaiting_destination' ||
+    evaluation.category === 'Activation problem'
   ) {
-    causes.push(`Backend provisioning or SIM swap activation with ${providerName} may still be in progress or awaiting account verification.`);
-    causes.push('Device may require a fresh network registration handshake after provider activation completes.');
+    if (evaluation.id === 'travel_esim_awaiting_destination') {
+      causes.push('Many travel eSIMs only complete carrier activation once the device connects to a supported destination network at arrival.');
+      return causes;
+    }
+    if (
+      evaluation.id === 'activation_account_active_device_incomplete' ||
+      evaluation.id === 'activation_no_service_registration' ||
+      evaluation.id === 'activation_signal_bars_not_provisioned'
+    ) {
+      causes.push(`You reported ${providerName} shows Active, but handset registration / backend SIM provisioning is not yet confirmed complete on the radio network.`);
+      causes.push('Possible delayed SIM swap push, incomplete handset handshake, local signal/tower block, or eSIM line toggle OFF.');
+      return causes;
+    }
+    if (evaluation.id === 'activation_error_device_rejected') {
+      causes.push('Handset or carrier RSP server rejected the activation handshake (could be carrier lock, expired/consumed reservation, or interrupted Wi-Fi sync).');
+      return causes;
+    }
+    causes.push(`Backend provisioning, ID/KYC check, SIM swap, or port-in with ${providerName} may still be in progress.`);
+    causes.push('Device may require a fresh cellular registration handshake once provider activation completes.');
     return causes;
   }
 
@@ -636,7 +806,10 @@ export function buildContextualWarnings(
         a.profile_matches_order === 'yes'
           ? `Because the ${providerName} profile for this order is already installed, do NOT delete it and do NOT try to reinstall it by rescanning the QR code unless ${providerName}'s reinstallation policy has been checked and support confirms it.`
           : 'An eSIM profile is already listed in your phone settings. Verify whether it belongs to this exact order before attempting another installation or deleting anything.',
-      detail: `Deleting an active or partially provisioned eSIM often invalidates single-use QR codes permanently; check ${providerName}'s reinstallation policy first.`,
+      detail: `${SAFE_DEFAULT_DELETE_WARNING} ${
+        getActivationPolicyByProviderId(providerInfo.id)?.reinstallPolicySummary ||
+        `Check ${providerName}'s reinstallation policy first.`
+      }`,
       stepNumber: findMatchingStepNumber(steps, ['verify whether', 'identity', 'listed', 'profile', 'toggle', 'reinstallation policy']),
     });
   }
@@ -1148,17 +1321,35 @@ export function buildDiagnosticDiagram(
   // =========================================================================
   if (flowType === 'activation_failure') {
     const isPending = a.carrier_activation_status === 'pending';
+    const isMissingProfile = a.esim_installed === 'no';
+    const isPreDeparture =
+      evaluation.id === 'travel_esim_awaiting_destination' ||
+      a.activation_device_status === 'travel_before_departure';
+    const isActiveSyncLag =
+      evaluation.id === 'activation_account_active_device_incomplete' ||
+      evaluation.id === 'activation_no_service_registration' ||
+      evaluation.id === 'activation_signal_bars_not_provisioned';
     return {
       flowType: 'activation_failure',
       flowTitle: 'eSIM Activation & Provisioning Flow',
-      flowSubtitle: `Isolates backend carrier provisioning from device sync on ${deviceLabel} (${providerName})`,
-      branchBadge: isPending
-        ? 'Provider Activation Pending / Incomplete'
+      flowSubtitle: `Isolates profile presence, provider order stage, and handset sync on ${deviceLabel} (${providerName})`,
+      branchBadge: isMissingProfile
+        ? 'Profile Not Yet Installed'
+        : isPreDeparture
+        ? 'Pre-Departure — Waiting for Destination Signal'
+        : isActiveSyncLag
+        ? 'Account Reported Active — Handset Sync Unconfirmed'
+        : isPending
+        ? 'Provider Order Pending / Incomplete'
         : 'Activation Status Requires Verification',
       branchTone: 'caution',
-      branchExplanation: isPending
-        ? `Your ${providerName} account indicates the service is still pending or incomplete. Activation cannot complete until backend provisioning finishes.`
-        : `The eSIM profile is awaiting network authorization from ${providerName}. Keep the profile installed while verifying account status.`,
+      branchExplanation: isMissingProfile
+        ? `No ${providerName} eSIM profile was confirmed in device settings. Download the profile first before expecting carrier activation.`
+        : isPreDeparture
+        ? `Travel eSIMs often stay idle until landing at your destination. Avoid deleting the installed profile before travel.`
+        : isPending
+        ? `Your ${providerName} account indicates the service is still pending or incomplete. Activation cannot finish until backend provisioning completes.`
+        : `Account state and device registration need verification together (${SAFE_DEFAULT_DELETE_WARNING}).`,
       nodes: [
         {
           id: 'act-1',
@@ -1169,45 +1360,65 @@ export function buildDiagnosticDiagram(
         },
         {
           id: 'act-2',
-          stageLabel: '2. Profile Installation Check',
-          title: a.esim_installed === 'yes' ? 'Profile Listed in Settings' : 'Confirm Profile Installed',
-          detail:
-            a.esim_installed === 'yes'
-              ? 'Profile is present on the device. Do NOT delete the eSIM while activation is pending.'
-              : 'Verify the eSIM profile appears in Cellular / SIM Manager settings and is switched ON.',
-          status: a.esim_installed === 'yes' ? 'confirmed' : 'attention',
+          stageLabel: '2. Profile Installation & Match',
+          title: isMissingProfile
+            ? 'Profile Missing in SIM Settings'
+            : a.profile_matches_order === 'no'
+            ? 'Listed SIM Is Different Order'
+            : 'Profile Listed in Settings',
+          detail: isMissingProfile
+            ? `Open SIM settings and complete installation of the ${providerName} eSIM profile first.`
+            : a.profile_matches_order === 'no'
+            ? `Do not activate an old profile; add the new ${providerName} order first.`
+            : `Profile is present on device and enabled: ${a.esim_enabled === 'yes' ? 'ON' : 'verify ON'}. ${SAFE_DEFAULT_DELETE_WARNING}`,
+          status: isMissingProfile || a.profile_matches_order === 'no' ? 'critical' : 'confirmed',
         },
         {
           id: 'act-3',
-          stageLabel: '3. Provider Provisioning Status',
-          title: isPending ? 'Order / Line Pending' : 'Verify Account Status',
-          detail: `Check ${providerName} app/portal for active status, ID verification, or SIM swap completion.`,
-          status: isPending ? 'critical' : 'attention',
-          badge: isPending ? 'Pending' : 'Check Portal',
+          stageLabel: '3. Provider Provisioning Stage',
+          title: isPending
+            ? 'Order / Port / Swap Pending'
+            : a.carrier_activation_status === 'active'
+            ? 'Reported Active in Account'
+            : 'Verify Account Status',
+          detail: `Check ${providerName} app/portal for active status, KYC/ID verification, SIM swap, or number port completion.`,
+          status: isPending ? 'critical' : a.carrier_activation_status === 'active' ? 'confirmed' : 'attention',
+          badge: isPending ? 'Pending' : a.carrier_activation_status === 'active' ? 'Reported Active' : 'Check Portal',
         },
         {
           id: 'act-4',
           stageLabel: '4. Device Sync & Handshake',
-          title: a.restarted_device === 'yes' ? 'Keep Wi-Fi Connected & Re-sync' : 'Wi-Fi + Full Device Restart',
-          detail:
-            a.restarted_device === 'yes'
-              ? 'Device was already restarted; maintain stable Wi-Fi and toggle Airplane Mode after confirming active portal status.'
-              : 'Maintain stable Wi-Fi and power-cycle the phone for 30–60 seconds to re-initiate carrier registration.',
+          title: isPreDeparture
+            ? 'Wait Until Destination Arrival'
+            : a.restarted_device === 'yes'
+            ? 'Verify Line Toggle & Wi-Fi Sync'
+            : 'Ensure Line ON & Restart Device',
+          detail: isPreDeparture
+            ? 'Keep the profile saved until your phone reaches a covered destination partner tower.'
+            : a.restarted_device === 'yes'
+            ? 'Device was already restarted; confirm the eSIM line toggle is ON and keep Wi-Fi available for activation handshake.'
+            : 'Ensure the eSIM line is switched ON and power-cycle the phone to re-initiate carrier registration.',
           status: 'action',
         },
         {
           id: 'act-5',
-          stageLabel: '5. Recommended Solution',
-          title: 'Confirm Active Line & Coverage Zone',
-          detail: `Verify service shows Active in ${providerName} and confirm you are within the plan's valid activation/coverage region.`,
+          stageLabel: '5. Recommended Next Step',
+          title: isMissingProfile
+            ? `Install ${providerName} eSIM Profile`
+            : isPreDeparture
+            ? 'Activate Upon Arrival'
+            : 'Verify Registration / Coverage',
+          detail: isMissingProfile
+            ? `Complete profile download via ${providerName} app, QR code, or manual SM-DP+ code.`
+            : `Confirm you are inside ${providerName}'s valid coverage/activation region and verify carrier registration.`,
           status: 'action',
           badge: 'Primary Fix',
         },
         {
           id: 'act-6',
           stageLabel: '6. Provider Escalation',
-          title: `Request Provisioning Check (${providerName})`,
-          detail: `Contact ${providerName} support to refresh backend activation and verify SIM provisioning on your account.`,
+          title: `Contact ${providerName} Support`,
+          detail: `Ask ${providerName} to check RSP provisioning / EID binding and confirm their recovery policy before any removal.`,
           status: 'escalation',
         },
       ],
@@ -1502,6 +1713,7 @@ export function buildEnrichedDiagnosticInsights(
   const diagramType = resolveDiagnosticFlowType(session, evaluation);
   const severity = resolveDiagnosticSeverity(session, evaluation);
   const confirmedFacts = extractConfirmedFacts(session);
+  const providerVerifiedFacts = extractProviderVerifiedFacts(session, evaluation);
   const possibleCauses = extractPossibleCauses(session, evaluation);
   const contextualWarnings = buildContextualWarnings(session, evaluation, steps);
 
@@ -1509,6 +1721,7 @@ export function buildEnrichedDiagnosticInsights(
     diagramType,
     severity,
     confirmedFacts,
+    providerVerifiedFacts,
     possibleCauses,
     contextualWarnings,
   };

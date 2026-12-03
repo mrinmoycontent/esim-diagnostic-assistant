@@ -59,11 +59,15 @@ export interface VerifiedDataItem<T = string> {
   callingConditions?: string;
 }
 
+export type TollFreeScope = 'universal' | 'conditional' | 'none';
+
 export interface ProviderPhoneContact {
   number: string;
   label?: string;
-  /** True ONLY when officially confirmed as toll-free for this exact calling situation */
+  /** True ONLY when status === 'verified' AND toll-free treatment is officially verified as universal for this stated calling situation */
   isTollFree?: boolean;
+  /** Explicitly separates universal toll-free from conditional subscriber/roaming/network benefits */
+  tollFreeScope?: TollFreeScope;
   tollFreeNote?: string;
   serviceType?: string;
   sourceUrl?: string;
@@ -152,6 +156,46 @@ export type EsimProviderId =
   | 'unknown'
   | string;
 
+export type ActivationProcessType =
+  | 'new_service'
+  | 'number_port'
+  | 'sim_swap'
+  | 'travel_esim'
+  | 'unknown';
+
+export type ProfileRecoveryModel =
+  | 'app_restore'
+  | 'replacement_required'
+  | 'redownload_or_app'
+  | 'store_or_support'
+  | 'unknown';
+
+export interface ActivationTimingRule {
+  timeframeLabel: string;
+  thresholdMinutes?: number;
+  status: VerificationStatus;
+  sourceUrl?: string;
+}
+
+export interface ProviderActivationPolicy {
+  providerId: string;
+  countryCode: ProviderCountryCode;
+  serviceType: string;
+  activationMethod: string;
+  downloadRequirements: string;
+  newServiceTiming: ActivationTimingRule;
+  portingTiming: ActivationTimingRule;
+  simSwapTiming: ActivationTimingRule;
+  travelActivationTrigger?: string;
+  requiresDestinationArrival?: boolean | 'varies_by_plan';
+  profileRecoveryModel: ProfileRecoveryModel;
+  reinstallPolicySummary: string;
+  lockoutOrFeeNote?: string;
+  sourceUrl?: string;
+  status: VerificationStatus;
+  lastVerifiedDate: string;
+}
+
 export interface EsimProviderOption {
   id: EsimProviderId;
   providerName: string;
@@ -173,6 +217,7 @@ export interface EsimProviderOption {
   apnStatus?: VerificationStatus | 'automatic';
   apnNote?: string;
   apnRecord?: VerifiedDataItem<string>;
+  activationPolicy?: ProviderActivationPolicy;
   esimSupportStatus?: VerificationStatus | 'partial';
   requiresDataRoaming: boolean;
   roamingProfile?: {
@@ -312,6 +357,7 @@ export interface DiagnosticEvaluation {
   summaryReason: string;
   whyIdentified: string[];
   confirmedFacts?: string[];
+  providerVerifiedFacts?: string[];
   possibleCauses?: string[];
   contextualWarnings?: DiagnosticWarningItem[];
   diagramType?: DiagnosticFlowType;

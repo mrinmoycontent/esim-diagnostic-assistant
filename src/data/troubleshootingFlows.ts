@@ -8,6 +8,7 @@ import {
   TroubleshootingStep,
 } from '../types';
 import { getProviderById } from './providerData';
+import { evaluateActivationDecision } from './activationDecisionEngine';
 
 export interface TroubleshootingResult {
   troubleshootingPlan: TroubleshootingStep[];
@@ -865,86 +866,14 @@ export function generateTroubleshootingPlan(
 
   // --------------------------------------------------------------------------
   // FLOW 4: "Cannot activate / stuck on activating" (wont_activate)
+  // Uses the shared activation decision engine so steps & escalation match rules 1:1.
   // --------------------------------------------------------------------------
   if (issue === 'wont_activate' || evaluation.category === 'Activation problem') {
-    const steps: DraftTroubleshootingStep[] = [];
-
-    if (answers.esim_enabled === 'no') {
-      steps.push({
-        title: 'Switch the Installed eSIM Line Toggle ON',
-        whatToCheck: 'Open SIM settings and make sure the installed eSIM line toggle is switched ON without deleting the profile.',
-        devicePath: getDeviceSpecificPath(brand, 'sim_manager'),
-        expectedResult: 'eSIM line is enabled and ready to complete activation.',
-        ifItWorks: 'Line activates and displays carrier service.',
-        ifItDoesNotWork: 'Continue to Step 2.',
-      });
-    }
-
-    if (answers.wifi_stable_during_install !== 'yes') {
-      steps.push({
-        title: 'Maintain Connection Over Stable Wi-Fi',
-        whatToCheck: 'Keep your phone connected to reliable Wi-Fi. An "Activating" status indicates your device is completing profile initialization or awaiting network authorization.',
-        expectedResult: 'Status transitions from activating to active service with carrier signal indicators.',
-        ifItWorks: 'Activation completed and service is active.',
-        ifItDoesNotWork: 'If line remains in an activating or inactive state, continue to Step 2.',
-      });
-    }
-
-    if (answers.restarted_device !== 'yes') {
-      steps.push({
-        title: 'Restart Phone to Refresh SIM Profile',
-        whatToCheck: 'Power off your phone completely, wait 30–60 seconds, and turn it back on to refresh the SIM profile state and initiate a new network registration attempt.',
-        expectedResult: 'Phone re-initializes all SIM profiles upon boot.',
-        ifItWorks: 'eSIM line initialized and active.',
-        ifItDoesNotWork: 'If line is still in an activating or inactive state, continue to Step 3.',
-      });
-    } else {
-      steps.push({
-        title: 'Toggle Airplane Mode to Re-trigger Activation Handshake',
-        whatToCheck: 'Keep Wi-Fi connected, turn Airplane Mode ON for 15 seconds, then OFF to request a fresh network registration.',
-        devicePath: getDeviceSpecificPath(brand, 'airplane_mode'),
-        expectedResult: 'Modem initiates a fresh registration handshake.',
-        ifItWorks: 'eSIM completes activation and displays signal.',
-        ifItDoesNotWork: 'Continue to Step 2.',
-      });
-    }
-
-    if (
-      isAbroad &&
-      (answers.roaming_enabled === 'no' || answers.data_roaming_on === 'no')
-    ) {
-      steps.push({
-        title: 'Enable Data Roaming on Travel eSIM',
-        whatToCheck: 'If you are already at your international destination, ensure Data Roaming is turned ON for this eSIM so it can complete partner network registration.',
-        devicePath: getDeviceSpecificPath(brand, 'data_roaming'),
-        expectedResult: 'Device attaches to a supported local partner network.',
-        ifItWorks: 'Activation completes at destination.',
-        ifItDoesNotWork: 'Continue to Step 3.',
-      });
-    }
-
-    if (answers.carrier_activation_status !== 'active') {
-      steps.push({
-        title: 'Verify Account & Line Activation in Provider Portal',
-        whatToCheck: `Check your ${providerName} account portal or mobile app (${providerInfo.activationMethod}) to confirm your service status is active and no additional registration or ID steps are pending.`,
-        expectedResult: 'Provider portal confirms service is active and ready.',
-        ifItWorks: 'Service verified active in portal. Toggle Airplane Mode to finalize connection.',
-        ifItDoesNotWork: 'If line remains inactive or unresolved, continue to Step 4.',
-      });
-    }
-
-    steps.push({
-      title: `Escalate to ${providerName} Support (Do Not Delete Profile)`,
-      whatToCheck: `Contact ${providerName} support to refresh backend provisioning. Do NOT delete or reinstall the eSIM without checking ${providerName}'s reinstallation policy first.`,
-      expectedResult: 'Provider refreshes provisioning and completes line activation.',
-      ifItWorks: 'Activation completes.',
-      ifItDoesNotWork: 'Provider support will assist with backend SIM provisioning.',
-    });
-
+    const decision = evaluateActivationDecision(session, providerInfo, providerName);
     return {
-      troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
-      whenToEscalate: `Escalate to ${providerName} support if the eSIM profile is installed, device network sync has been refreshed, and the line still has not activated. Check ${providerName}'s reinstallation policy before removing any profile.`,
-      escalationMessage: `My eSIM profile is installed on my device, but activation has not completed. Please check the line status, verify network provisioning is active on my account, and confirm your reinstallation policy before I remove anything.`,
+      troubleshootingPlan: decision.troubleshootingPlan,
+      whenToEscalate: decision.whenToEscalate,
+      escalationMessage: decision.escalationMessage,
     };
   }
 

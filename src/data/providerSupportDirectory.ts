@@ -6,7 +6,7 @@ import {
   VerifiedDataItem,
 } from '../types';
 
-export const DIRECTORY_LAST_VERIFIED = '2026-12-02';
+export const DIRECTORY_LAST_VERIFIED = '2026-12-03';
 
 interface RawContactField {
   value: string;
@@ -50,6 +50,14 @@ function makeItem(
       lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
     };
   }
+  const effectiveStatus =
+    field.status === 'verified' &&
+    defaultServiceType !== 'Official Support Website' &&
+    defaultServiceType !== 'Official Mobile App' &&
+    isGenericRootUrl(field.sourceUrl)
+      ? 'unverified'
+      : field.status;
+
   return {
     country: base.countryOrRegion,
     countryCode: base.countryCode,
@@ -57,11 +65,23 @@ function makeItem(
     serviceType: field.serviceType || defaultServiceType,
     value: field.value,
     sourceUrl: field.sourceUrl,
-    status: field.status,
+    status: effectiveStatus,
     lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
     restrictions: field.restrictions,
     callingConditions: field.callingConditions,
   };
+}
+
+function isGenericRootUrl(url?: string): boolean {
+  if (!url) return true;
+  return /^https?:\/\/[^/]+\/?$/i.test(url.trim());
+}
+
+function isSharedSupportHubUrl(url?: string): boolean {
+  if (!url) return false;
+  return /^https?:\/\/[^/]+\/(en\/)?(support|english|help)(\/wireless|\/phones-and-devices\/esim|\/sim\/esim|\/device-support\/esim)?\/?$/i.test(
+    url.trim()
+  );
 }
 
 function normalizePhoneContacts(
@@ -69,14 +89,36 @@ function normalizePhoneContacts(
   defaultSourceUrl: string
 ): ProviderPhoneContact[] | undefined {
   if (!contacts || contacts.length === 0) return undefined;
-  return contacts.map((c) => ({
-    ...c,
-    // Strictly never expose isTollFree unless both explicitly confirmed AND item status is verified/partially_verified
-    isTollFree: c.status === 'unverified' ? false : Boolean(c.isTollFree),
-    sourceUrl: c.sourceUrl || (c.status === 'unverified' ? undefined : defaultSourceUrl),
-    status: c.status || 'verified',
-    lastVerifiedDate: c.lastVerifiedDate || DIRECTORY_LAST_VERIFIED,
-  }));
+  return contacts.map((c) => {
+    const rawStatus = c.status || 'unverified';
+    const resolvedSourceUrl =
+      c.sourceUrl && !isGenericRootUrl(c.sourceUrl)
+        ? c.sourceUrl
+        : !isGenericRootUrl(defaultSourceUrl) && rawStatus !== 'unverified'
+        ? defaultSourceUrl
+        : c.sourceUrl;
+    // Generic root domain homepages cannot certify a phone contact; shared support hubs copied onto phone lists are partially_verified
+    const effectiveStatus =
+      rawStatus === 'verified' && isGenericRootUrl(resolvedSourceUrl)
+        ? 'unverified'
+        : rawStatus === 'verified' && isSharedSupportHubUrl(resolvedSourceUrl)
+        ? 'partially_verified'
+        : rawStatus;
+    const isUniversalTollFree =
+      effectiveStatus === 'verified' &&
+      c.tollFreeScope === 'universal' &&
+      Boolean(c.isTollFree);
+
+    return {
+      ...c,
+      isTollFree: isUniversalTollFree,
+      tollFreeScope: c.tollFreeScope || (c.isTollFree ? 'conditional' : 'none'),
+      tollFreeNote: isUniversalTollFree ? c.tollFreeNote : undefined,
+      sourceUrl: effectiveStatus === 'unverified' ? undefined : resolvedSourceUrl,
+      status: effectiveStatus,
+      lastVerifiedDate: c.lastVerifiedDate || DIRECTORY_LAST_VERIFIED,
+    };
+  });
 }
 
 function buildDirectoryRecord(input: RawDirectoryInput): ProviderSupportDirectoryRecord {
@@ -151,8 +193,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+61 439 125 109',
         label: 'International Roaming Support (From Overseas)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free when called from a Telstra mobile service while roaming.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Calling from a non-Telstra phone overseas may incur international call rates.',
         sourceUrl: 'https://www.telstra.com.au/support',
         status: 'partially_verified',
@@ -340,8 +383,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '2534',
         label: 'From an ALDI Mobile service',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free from an ALDI Mobile service.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Mon–Sun, 8:00 AM–9:00 PM AET.',
         sourceUrl: 'https://www.aldimobile.com.au/',
         status: 'verified',
@@ -584,8 +628,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+91 70188 99999',
         label: 'Dedicated International Roaming Helpline (Call & WhatsApp)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free when called directly from an active Jio International Roaming SIM.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Calling from non-Jio lines may incur international rates.',
         sourceUrl: 'https://www.jio.com/',
         status: 'verified',
@@ -628,8 +673,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '198',
         label: 'Complaints Helpline (From Airtel mobile)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free on airtel.in for complaints.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Call from an Airtel India mobile number.',
         sourceUrl: 'https://www.airtel.in/',
         status: 'verified',
@@ -654,8 +700,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+91-9910099100',
         label: '24x7 International Roaming Helpline (Call & WhatsApp)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free when accessed from an Airtel roaming connection abroad.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Calling from a non-Airtel line abroad may incur international call fees.',
         sourceUrl: 'https://www.airtel.in/',
         status: 'verified',
@@ -703,8 +750,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '199',
         label: 'General Helpline & Requests (From Vi mobile)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free for complaints/requests on myvi.in.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Dial from a Vi mobile number.',
         sourceUrl: 'https://www.myvi.in/',
         status: 'verified',
@@ -721,8 +769,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+91 9885098850',
         label: 'International Roaming Helpline (From Abroad)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free when called from a Vi mobile on active international roaming.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Standard rates apply from non-Vi numbers.',
         sourceUrl: 'https://www.myvi.in/',
         status: 'verified',
@@ -780,8 +829,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '1-800-331-0500',
         label: 'Domestic Wireless Support',
-        isTollFree: true,
-        tollFreeNote: 'US 800 toll-free wireless support line.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Within the US.',
         sourceUrl: 'https://www.att.com/',
         status: 'partially_verified',
@@ -792,8 +842,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+1-314-925-6925',
         label: 'AT&T International Roaming Support',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free from an AT&T cell phone while roaming abroad.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Typically 5:00 AM–1:00 AM CT daily; non-AT&T phones may incur international charges.',
         sourceUrl: 'https://www.att.com/',
         status: 'verified',
@@ -828,15 +879,18 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '611',
+        callingConditions: 'Dial 611 directly from a T-Mobile wireless device within the US; verify roaming terms before dialing abroad.',
         label: 'From a T-Mobile device (Within the US)',
         sourceUrl: 'https://www.t-mobile.com/support',
         status: 'verified',
       },
       {
         number: '1-800-937-8997',
+        callingConditions: "US 800 free/toll-free (conditional) support line on t-mobile.com.",
         label: 'Standard US Customer Service',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed US 800 toll-free support line on t-mobile.com.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.t-mobile.com/support',
         status: 'verified',
       },
@@ -844,8 +898,11 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     internationalRoamingSupport: [
       {
         number: '+1-505-998-3793',
+        callingConditions: "Free of roaming, airtime, or long-distance charges from a T-Mobile handset abroad.",
         label: 'International Roaming Support (From Abroad)',
-        isTollFree: true,
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         tollFreeNote: 'Confirmed free of roaming, airtime, or long-distance charges from a T-Mobile handset abroad.',
         sourceUrl: 'https://www.t-mobile.com/support',
         status: 'verified',
@@ -874,15 +931,18 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '*611',
+        callingConditions: 'Dial *611 directly from a Verizon wireless device within the US; standard roaming terms apply outside the US.',
         label: 'From a Verizon mobile device (Within the US)',
         sourceUrl: 'https://www.verizon.com/support/',
         status: 'verified',
       },
       {
         number: '1-800-922-0204',
+        callingConditions: "US 800 free/toll-free (conditional) wireless support line on verizon.com.",
         label: 'Standard US Customer Service',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed US 800 toll-free wireless support line on verizon.com.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.verizon.com/support/',
         status: 'verified',
       },
@@ -929,12 +989,14 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '150',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'From an EE phone (Within UK — per directory summary)',
         status: 'partially_verified',
         restrictions: 'Cited via MoneySuperMarket UK directory; verify call terms on ee.co.uk.',
       },
       {
         number: '0800 956 6000',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'From non-EE UK phones (per directory summary)',
         isTollFree: false,
         status: 'partially_verified',
@@ -985,17 +1047,21 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '202',
+        callingConditions: "Free from an O2 mobile on o2.co.uk.",
         label: 'Pay Monthly (From an O2 mobile)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free from an O2 mobile on o2.co.uk.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.o2.co.uk/',
         status: 'verified',
       },
       {
         number: '4445',
+        callingConditions: "Free from an O2 mobile on o2.co.uk.",
         label: 'Pay As You Go (From an O2 mobile)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free from an O2 mobile on o2.co.uk.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.o2.co.uk/',
         status: 'verified',
       },
@@ -1049,9 +1115,11 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '191',
+        callingConditions: "Free from a Vodafone UK mobile.",
         label: 'From a Vodafone UK mobile',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free from a Vodafone UK mobile.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.vodafone.co.uk/',
         status: 'verified',
       },
@@ -1098,9 +1166,11 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '333',
+        callingConditions: "Free from Three phones on eligible/Advanced plans.",
         label: 'From a Three mobile (Pay Monthly / Advanced plans)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free from Three phones on eligible/Advanced plans.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.three.co.uk/',
         status: 'verified',
       },
@@ -1159,17 +1229,21 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '611',
+        callingConditions: "Free/toll-free (conditional) within Canada from a Rogers device.",
         label: 'From a Rogers mobile device (Within Canada)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free within Canada from a Rogers device.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.rogers.com/',
         status: 'verified',
       },
       {
         number: '1-888-764-3771',
+        callingConditions: "Free/toll-free (conditional) within Canada on rogers.com.",
         label: 'General Support (Within Canada)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free within Canada on rogers.com.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.rogers.com/',
         status: 'verified',
       },
@@ -1178,8 +1252,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+1-514-734-7699',
         label: 'International Roaming Support (From Abroad)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed typically free of charge when called directly from your Rogers device while roaming.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Standard long-distance charges apply from non-Rogers phones.',
         sourceUrl: 'https://www.rogers.com/',
         status: 'verified',
@@ -1208,6 +1283,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '611',
+        callingConditions: 'Dial 611 directly from a Bell mobile device within Canada.',
         label: 'From a Bell mobile device (Within Canada)',
         sourceUrl: 'https://support.bell.ca',
         status: 'partially_verified',
@@ -1217,8 +1293,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+1-514-420-7748',
         label: 'International Roaming Support (From Abroad)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free when called from a Bell mobile device while roaming.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Calling from non-Bell phones may incur international rates.',
         sourceUrl: 'https://support.bell.ca',
         status: 'verified',
@@ -1247,9 +1324,11 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '*611',
+        callingConditions: "Free call from a TELUS mobile while roaming.",
         label: 'From a TELUS mobile device (Domestic & Roaming)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free call from a TELUS mobile device.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.telus.com/en/support',
         status: 'verified',
       },
@@ -1257,9 +1336,11 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     internationalRoamingSupport: [
       {
         number: '*611',
+        callingConditions: "Free call from a TELUS mobile while roaming.",
         label: 'From a TELUS mobile while roaming abroad',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free call from a TELUS mobile while roaming.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.telus.com/en/support',
         status: 'verified',
       },
@@ -1304,9 +1385,11 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       },
       {
         number: '1800 482 2800',
+        callingConditions: "Singapore 1800 free/toll-free (conditional) line on singtel.com.",
         label: 'hi! Prepaid Support (Within Singapore)',
-        isTollFree: true,
-        tollFreeNote: 'Singapore 1800 toll-free line on singtel.com.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.singtel.com/',
         status: 'verified',
       },
@@ -1350,15 +1433,18 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '1633',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'General / HubCare (Within Singapore)',
         sourceUrl: 'https://www.starhub.com/',
         status: 'verified',
       },
       {
         number: '9850 0000',
+        callingConditions: "Free/toll-free (conditional) for prepaid enquiries inside Singapore on starhub.com.",
         label: 'Prepaid Enquiries (Within Singapore)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free for prepaid enquiries inside Singapore on starhub.com.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.starhub.com/',
         status: 'verified',
       },
@@ -1402,15 +1488,18 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '1627',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'Postpaid Support (Within Singapore)',
         sourceUrl: 'https://www.m1.com.sg/',
         status: 'verified',
       },
       {
         number: '1693',
+        callingConditions: "Prepaid free/toll-free (conditional) hotline in Singapore on m1.com.sg.",
         label: 'Prepaid Support (Within Singapore)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed prepaid toll-free hotline in Singapore on m1.com.sg.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.m1.com.sg/',
         status: 'verified',
       },
@@ -1457,23 +1546,28 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '*123',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'From a Spark mobile (Within NZ)',
         sourceUrl: 'https://www.spark.co.nz',
         status: 'verified',
       },
       {
         number: '0800 800 123',
+        callingConditions: "NZ 0800 domestic freephone number (charges may vary from mobiles or abroad).",
         label: 'General Support (Within NZ)',
-        isTollFree: true,
-        tollFreeNote: 'NZ 0800 freephone number.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.spark.co.nz',
         status: 'verified',
       },
       {
         number: '0800 22 55 98',
+        callingConditions: "NZ 0800 domestic freephone number (charges may vary from mobiles or abroad).",
         label: 'Faults (24/7 Within NZ)',
-        isTollFree: true,
-        tollFreeNote: 'NZ 0800 freephone number.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.spark.co.nz',
         status: 'verified',
       },
@@ -1482,8 +1576,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+64 3 371 0866',
         label: 'International Roaming Helpdesk',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free when called from a Spark mobile while overseas.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'International call charges apply if calling from non-Spark phones.',
         sourceUrl: 'https://www.spark.co.nz',
         status: 'verified',
@@ -1525,9 +1620,11 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '0800 800 021',
+        callingConditions: "NZ 0800 domestic freephone number (charges may vary from mobiles or abroad).",
         label: 'Within New Zealand',
-        isTollFree: true,
-        tollFreeNote: 'NZ 0800 freephone number.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://one.nz',
         status: 'verified',
       },
@@ -1535,9 +1632,11 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     internationalRoamingSupport: [
       {
         number: '777',
+        callingConditions: "Free from a One NZ mobile on supported partner networks (888 for Business).",
         label: 'Residential Customer Care while roaming on supported networks',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free from a One NZ mobile on supported partner networks (888 for Business).',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://one.nz',
         status: 'verified',
       },
@@ -1591,15 +1690,18 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '200',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'From a 2degrees mobile',
         sourceUrl: 'https://www.2degrees.nz',
         status: 'verified',
       },
       {
         number: '0800 022 022',
+        callingConditions: "NZ 0800 domestic freephone number (charges may vary from mobiles or abroad).",
         label: 'Within NZ (Landline / other phones)',
-        isTollFree: true,
-        tollFreeNote: 'NZ 0800 freephone number.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.2degrees.nz',
         status: 'verified',
       },
@@ -1658,6 +1760,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '101',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'Customer Care (Within UAE)',
         sourceUrl: 'https://www.eand.ae',
         status: 'verified',
@@ -1667,8 +1770,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '*145*8002300#',
         label: 'USSD Free Callback Request while roaming abroad',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free callback USSD request on eand.ae.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Dial USSD code from your active e& SIM while roaming to receive an advisor callback.',
         sourceUrl: 'https://www.eand.ae',
         status: 'verified',
@@ -1711,6 +1815,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '155',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'From a du mobile (Within UAE)',
         sourceUrl: 'https://www.du.ae',
         status: 'verified',
@@ -1764,6 +1869,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '2202',
+        callingConditions: "Calling charges depend on originating service, plan, and country.",
         label: 'Mobile shortcode (From Telekom DE mobile)',
         sourceUrl: 'https://www.telekom.de',
         status: 'verified',
@@ -1771,8 +1877,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '0800 330 1000',
         label: 'Within Germany (Does not work from abroad)',
-        isTollFree: true,
-        tollFreeNote: 'Domestic German 0800 toll-free line.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'German 0800 numbers cannot be reached from abroad.',
         status: 'partially_verified',
       },
@@ -1817,8 +1924,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+49 172 12 220',
         label: 'General Roaming Hotline (From Abroad)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free from Vodafone connections within EU roaming.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Outside the EU, standard roaming/international charges apply.',
         sourceUrl: 'https://www.vodafone.de',
         status: 'verified',
@@ -1883,6 +1991,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '3900',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'Within France (Mon–Sat 8 AM–8 PM — third-party directory)',
         status: 'partially_verified',
       },
@@ -1926,6 +2035,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '1023',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'Within France (Third-party directory)',
         status: 'partially_verified',
       },
@@ -1997,8 +2107,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '3244',
         label: 'Within France',
-        isTollFree: true,
-        tollFreeNote: 'Free from a Free Mobile / Freebox line (daily 8 AM–9 PM).',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Local call charges apply from non-Free networks.',
         sourceUrl: 'https://www.free.fr',
         status: 'verified',
@@ -2040,17 +2151,21 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '15770',
+        callingConditions: "Free/toll-free (conditional) from DOCOMO lines inside Japan.",
         label: 'English Support (From DOCOMO mobile in Japan)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free from DOCOMO lines inside Japan.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.docomo.ne.jp/english/',
         status: 'verified',
       },
       {
         number: '0120-005-250',
+        callingConditions: "Japan 0120 free/toll-free (conditional) line.",
         label: 'English / General Inquiries (From Japanese phones)',
-        isTollFree: true,
-        tollFreeNote: 'Japan 0120 toll-free line.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.docomo.ne.jp/english/',
         status: 'verified',
       },
@@ -2059,8 +2174,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+81-3-6832-6600',
         label: 'International Support (From Overseas)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free from a DOCOMO phone overseas.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Calling from non-DOCOMO lines incurs international call charges.',
         sourceUrl: 'https://www.docomo.ne.jp/english/',
         status: 'verified',
@@ -2149,9 +2265,11 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '080-252-5011',
+        callingConditions: "Korea 080 free/toll-free (conditional) line on tworld.co.kr.",
         label: 'English / Foreign Customer Support (Within Korea)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed Korea 080 toll-free line on tworld.co.kr.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.tworld.co.kr',
         status: 'verified',
       },
@@ -2182,12 +2300,14 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '080-448-0100',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'From a KT mobile phone (Third-party foreign guide)',
         isTollFree: false,
         status: 'partially_verified',
       },
       {
         number: '1588-3440',
+        callingConditions: "Verify exact calling hours and call charges on the official provider support page.",
         label: 'Foreigner Dedicated Line (Third-party foreign guide)',
         status: 'partially_verified',
       },
@@ -2218,17 +2338,21 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     customerCarePhone: [
       {
         number: '114',
+        callingConditions: "Free/toll-free (conditional) from LG U+ mobile on lguplus.com.",
         label: 'From an LG U+ mobile (Within Korea)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed toll-free from LG U+ mobile on lguplus.com.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.lguplus.com',
         status: 'verified',
       },
       {
         number: '080-851-1004',
+        callingConditions: "Korea 080 free/toll-free (conditional) line on lguplus.com.",
         label: 'From non-U+ phones (Within Korea)',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed Korea 080 toll-free line on lguplus.com.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         sourceUrl: 'https://www.lguplus.com',
         status: 'verified',
       },
@@ -2237,8 +2361,9 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
       {
         number: '+82-10-3998-1004',
         label: 'Traveler / eSIM Support Line',
-        isTollFree: true,
-        tollFreeNote: 'Confirmed free when called from an LG U+ mobile phone on lguplus.com.',
+        isTollFree: false,
+
+        tollFreeScope: 'conditional',
         callingConditions: 'Standard rates may apply from non-U+ lines.',
         sourceUrl: 'https://www.lguplus.com',
         status: 'verified',
@@ -2293,7 +2418,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     providerName: 'Holafly',
     countryOrRegion: 'Global / Travel eSIM',
     countryCode: 'GLOBAL',
-    sourceUrl: 'https://holafly.com',
+    sourceUrl: 'https://esim.holafly.com/help-center/',
     verificationNote: 'Digital-first travel eSIM provider; 24/7 support via WhatsApp, web chat, and email.',
     officialSupportWebsite: {
       value: 'https://esim.holafly.com/help-center/',
@@ -2326,7 +2451,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     providerName: 'Saily',
     countryOrRegion: 'Global / Travel eSIM',
     countryCode: 'GLOBAL',
-    sourceUrl: 'https://saily.com',
+    sourceUrl: 'https://support.saily.com',
     verificationNote: 'Confirmed on saily.com: Saily does not offer phone or WhatsApp support; all help is via 24/7 in-app live chat and Help Center tickets.',
     officialSupportWebsite: {
       value: 'https://support.saily.com',
@@ -2347,7 +2472,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     providerName: 'Nomad eSIM',
     countryOrRegion: 'Global / Travel eSIM',
     countryCode: 'GLOBAL',
-    sourceUrl: 'https://getnomad.app',
+    sourceUrl: 'https://help.getnomad.app/',
     verificationNote: 'Support is handled via 24/7 Live Chat in the Nomad app/website and Help Center web tickets (no public phone or WhatsApp helpline verified).',
     officialSupportWebsite: {
       value: 'https://help.getnomad.app/',
