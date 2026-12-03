@@ -201,7 +201,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       'other_issue',
     ],
     options: [
-      { id: 'unlocked', label: 'Yes, Factory Unlocked / No SIM restrictions', sublabel: 'Works with any carrier worldwide', indicator: 'positive' },
+      { id: 'unlocked', label: 'Yes, Carrier-Unlocked (Works with any carrier)', sublabel: 'Device accepts eSIM/SIM lines from other networks', indicator: 'positive' },
       { id: 'locked', label: 'No, Phone is Network/Carrier Locked', sublabel: 'Tied to a specific home network contract', indicator: 'negative' },
       { id: 'not_sure', label: 'Not Sure / How do I check?', sublabel: 'Bought from carrier or second hand', indicator: 'neutral' },
     ],
@@ -478,14 +478,19 @@ export function getQuestionsForIssue(
   );
   const base = filtered.length > 0 ? filtered : DIAGNOSTIC_QUESTIONS;
 
+  // Never ask installation-dependent questions if the user confirmed the eSIM profile is NOT installed
+  const profileMissing = answers.esim_installed === 'no';
+  const relevantQuestions = profileMissing
+    ? base.filter(
+        (q) =>
+          q.id !== 'profile_matches_order' &&
+          q.id !== 'esim_enabled' &&
+          q.id !== 'esim_selected_for_data'
+      )
+    : base;
+
   if (issue === 'wont_activate') {
-    const profileMissing = answers.esim_installed === 'no';
-    const filteredActivation = base.filter((q) =>
-      profileMissing
-        ? q.id !== 'profile_matches_order' && q.id !== 'esim_enabled'
-        : true
-    );
-    return [...filteredActivation].sort((a, b) => {
+    return [...relevantQuestions].sort((a, b) => {
       const idxA = ACTIVATION_QUESTION_ORDER.indexOf(a.id);
       const idxB = ACTIVATION_QUESTION_ORDER.indexOf(b.id);
       const rankA = idxA === -1 ? 999 : idxA;
@@ -494,5 +499,5 @@ export function getQuestionsForIssue(
     });
   }
 
-  return base;
+  return relevantQuestions;
 }

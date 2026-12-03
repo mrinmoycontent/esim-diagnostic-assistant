@@ -388,18 +388,26 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             title={providerMeta.apnNote || undefined}
           >
             <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
-              APN (
-              {hasVerifiedApn
-                ? 'Verified'
-                : hasPartiallyVerifiedApn
-                ? 'Partially Verified'
-                : providerMeta.apnStatus === 'automatic'
-                ? 'Automatic'
-                : 'Unverified'}
-              )
+              {session.problem === 'cant_install' ||
+              session.problem === 'qr_code_error' ||
+              session.problem === 'wont_activate'
+                ? 'APN (Data Only)'
+                : `APN (${
+                    hasVerifiedApn
+                      ? 'Verified'
+                      : hasPartiallyVerifiedApn
+                      ? 'Partially Verified'
+                      : providerMeta.apnStatus === 'automatic'
+                      ? 'Automatic'
+                      : 'Unverified'
+                  })`}
             </span>
             <strong className="text-slate-900 block font-semibold truncate font-mono">
-              {hasVerifiedApn
+              {session.problem === 'cant_install' ||
+              session.problem === 'qr_code_error' ||
+              session.problem === 'wont_activate'
+                ? 'Not used for activation'
+                : hasVerifiedApn
                 ? providerMeta.defaultApn
                 : hasPartiallyVerifiedApn
                 ? `${providerMeta.defaultApn} (Varies)`

@@ -260,15 +260,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
     text += `• eSIM Provider: ${providerFullDisplayName}\n`;
     text += `• Host / Core Network: ${providerMeta.hostNetwork || 'Standard Carrier'}\n`;
     text += `• Provider Type: ${providerMeta.providerType}\n`;
-    text += `• APN Status: ${
-      hasVerifiedApn
-        ? `${providerMeta.defaultApn} (Verified)`
-        : hasPartiallyVerifiedApn
-        ? `${providerMeta.defaultApn} (Partially verified${providerMeta.apnNote ? ` — ${providerMeta.apnNote}` : ''})`
-        : providerMeta.apnStatus === 'automatic'
-        ? 'Automatic carrier settings (Verify in provider portal)'
-        : 'Unverified — Keep automatic defaults / check provider welcome email'
-    }\n`;
+    text += `• APN Status: ${getApnSummaryLabel()}\n`;
     text += `• Location Context: ${getLocationLabel()}\n`;
     text += `• Reported Symptom: ${issueMeta.title}\n\n`;
 
@@ -420,14 +412,25 @@ export const ReportView: React.FC<ReportViewProps> = ({
     window.print();
   };
 
-  const getApnSummaryLabel = () =>
-    hasVerifiedApn
-      ? `${providerMeta.defaultApn} (Verified)`
-      : hasPartiallyVerifiedApn
-      ? `${providerMeta.defaultApn} (Partially verified${providerMeta.apnNote ? ` — ${providerMeta.apnNote}` : ''})`
-      : providerMeta.apnStatus === 'automatic'
-      ? 'Automatic carrier settings (Verify in provider portal)'
-      : 'Unverified — Keep automatic defaults / check provider welcome email';
+  const getApnSummaryLabel = () => {
+    if (
+      session.problem === 'cant_install' ||
+      session.problem === 'qr_code_error' ||
+      session.problem === 'wont_activate'
+    ) {
+      return 'Not used for profile installation or activation (mobile data routing only)';
+    }
+    if (hasVerifiedApn) {
+      return `${providerMeta.defaultApn} (Verified)`;
+    }
+    if (hasPartiallyVerifiedApn) {
+      return `${providerMeta.defaultApn} (Partially verified${providerMeta.apnNote ? ` — ${providerMeta.apnNote}` : ''})`;
+    }
+    if (providerMeta.apnStatus === 'automatic') {
+      return 'Automatic carrier settings (Verify in provider portal)';
+    }
+    return 'Unverified — Keep automatic defaults / check provider welcome email';
+  };
 
   const handleDownloadPdf = () => {
     if (generatingPdfRef.current) return;
