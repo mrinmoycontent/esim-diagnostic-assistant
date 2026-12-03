@@ -416,8 +416,12 @@ function evaluateDiagnosisInternal(
 
   // =========================================================================
   // PRIORITY 2: VOICE / SMS SPECIFIC ISSUE BRANCH
+  // (Skipped when confirmed signal_bars === 'no' so No Service / SOS runs first)
   // =========================================================================
-  if (issue === 'calls_dont_work' || issue === 'sms_doesnt_work') {
+  if (
+    (issue === 'calls_dont_work' || issue === 'sms_doesnt_work') &&
+    answers.signal_bars !== 'no'
+  ) {
     const dualSimVoiceInstruction =
       brand === 'apple'
         ? `Keep your ${providerName} eSIM selected under Settings > Cellular (or Mobile Service) > Cellular Data for mobile data. If you have another physical SIM or eSIM with voice and carrier SMS, set Settings > Cellular (or Mobile Service) > Default Voice Line for outgoing voice calls. To switch lines for carrier SMS/MMS inside an existing Messages conversation: open the conversation in Messages, tap the current phone number displayed near the top, and select the other number (for a new conversation, select the number before sending). Separately, use Settings > Apps > Messages > Send & Receive (or Settings > Messages > Send & Receive) only to manage iMessage send-and-receive identities (Apple ID / activated numbers), not general SMS/MMS line selection.`
@@ -1226,6 +1230,12 @@ function evaluateDiagnosisInternal(
   if (isDataInternetBranch) {
     // 1. Mobile Data enabled
     if (answers.mobile_data_turned_on === 'no') {
+      const signalWhy =
+        answers.signal_bars === 'yes'
+          ? 'Although signal bars are visible, cellular IP data transmission is blocked while the master Mobile Data toggle is OFF.'
+          : answers.signal_bars === 'no'
+          ? 'You also reported No Service / SOS (no signal bars), so after switching master Mobile Data ON you will still need cellular signal registration.'
+          : 'Signal bar visibility on this eSIM was reported as Not Sure / unconfirmed; regardless of tower signal, no cellular internet traffic can transmit while the master Mobile Data toggle is OFF.';
       return {
         id: 'master_mobile_data_disabled',
         title: 'Master Mobile Data Toggle is Switched OFF',
@@ -1235,7 +1245,7 @@ function evaluateDiagnosisInternal(
         summaryReason: `Cellular mobile data is disabled at the master system level on your ${model || 'device'}. No internet traffic can transmit over any cellular line until this master toggle is enabled.`,
         whyIdentified: [
           'You indicated Cellular / Mobile Data is turned OFF in device settings.',
-          'Signal bars connect to the tower for network presence, but all IP data transmission is blocked by the master toggle.',
+          signalWhy,
         ],
         solutionSteps: [
           {
@@ -1256,7 +1266,7 @@ function evaluateDiagnosisInternal(
               'Swipe down Control Center or Quick Settings and verify the cellular data antenna icon is active.',
           },
         ],
-        providerSpecificNote: `${providerName} requires master cellular data to be active.`,
+        providerSpecificNote: `General device setting prerequisite (not ${providerName}-specific): Master Cellular / Mobile Data must be switched ON in device settings before any cellular internet traffic can work.`,
         preventionAdvice:
           'Keep cellular data active when away from trusted Wi-Fi networks.',
       };
@@ -1971,17 +1981,23 @@ function evaluateDiagnosisInternal(
         : 'carrier-lock status has not yet been verified';
     const lockPrefix =
       answers.carrier_locked === 'unlocked' ? 'active, unlocked ' : 'enabled ';
+    const statusUrl =
+      providerInfo.supportDirectory?.networkStatusPage || providerInfo.supportWebsite;
+    const isCallsOrSmsNoService =
+      issue === 'sms_doesnt_work' || issue === 'calls_dont_work';
     return {
       id: 'domestic_network_registration_failed',
-      title: 'Cellular Network Registration & Tower Availability Issue',
+      title: 'No Service / SOS — Cellular Network Registration & Tower Availability Issue',
       evidenceStrength: 'High',
       confidence: 'High',
       category: 'Carrier/network registration problem',
-      summaryReason: `Your ${model || 'device'} has an ${lockPrefix}${providerName} eSIM line, but the phone's mobile network connection cannot complete network registration with local ${providerInfo.hostNetwork || providerName} network towers.`,
+      summaryReason: `Your ${model || 'device'} displays No Service / SOS with an ${lockPrefix}${providerName} eSIM line, so the phone cannot complete network registration with local ${providerInfo.hostNetwork || providerName} network towers${isCallsOrSmsNoService ? ' (blocking carrier SMS and calls until cellular service is restored)' : ''}.`,
       whyIdentified: [
-        `You are using ${providerName} (${providerInfo.hostNetwork || 'authorized network'}).`,
+        `You confirmed No Service / SOS (zero signal bars) as the immediate network status on ${providerName} (${providerInfo.hostNetwork || 'authorized network'}).`,
         `eSIM profile is installed, line is enabled, ${lockNote}, and service status is ${answers.carrier_activation_status === 'active' ? 'marked Active' : 'being verified'}.`,
-        'Status bar displays "No Service", "SOS", or zero signal bars across multiple locations.',
+        isCallsOrSmsNoService
+          ? 'While the device shows No Service / SOS, carrier SMS and calls cannot send or receive until tower registration succeeds.'
+          : 'Status bar displays "No Service", "SOS", or zero signal bars.',
       ],
       solutionSteps: renumberSolutionSteps([
         {
@@ -2006,8 +2022,8 @@ function evaluateDiagnosisInternal(
           : []),
         {
           title: `Check ${providerName} Network Status`,
-          instruction: providerInfo.supportWebsite
-            ? `Visit ${providerInfo.supportWebsite} to check for local cell tower maintenance or unplanned network outages in your area.`
+          instruction: statusUrl
+            ? `Visit ${statusUrl} to check for local cell tower maintenance or unplanned network outages in your area (outage status cannot be confirmed offline).`
             : `Check ${providerName} service status for reported network outages.`,
         },
         {

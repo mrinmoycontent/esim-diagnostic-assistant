@@ -144,11 +144,16 @@ export function resolveDiagnosticFlowType(
     return 'roaming_configuration_failure';
   }
 
+  const isVoiceSmsWithoutSignalDrop =
+    (issue === 'calls_dont_work' || issue === 'sms_doesnt_work') &&
+    answers.signal_bars !== 'no';
+
   // 6. No Service / SOS
   if (
     issue === 'installed_no_signal' ||
-    evaluation.category === 'Network coverage problem' ||
-    evaluation.category === 'Carrier/network registration problem' ||
+    (!isVoiceSmsWithoutSignalDrop &&
+      (evaluation.category === 'Network coverage problem' ||
+        evaluation.category === 'Carrier/network registration problem')) ||
     evaluation.id === 'domestic_network_registration_failed' ||
     evaluation.id === 'local_deadzone_signal_drop' ||
     evaluation.id === 'manual_network_search_required' ||
@@ -305,6 +310,8 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
       );
     } else if (a.signal_bars === 'no') {
       facts.push('Device displays No Service, SOS Only, or zero signal bars.');
+    } else if (a.signal_bars === 'not_sure') {
+      facts.push('Signal bar visibility on this eSIM was reported as Not Sure / unconfirmed (only Wi-Fi indicator or unclear status bar).');
     }
   }
 
@@ -321,6 +328,8 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
       facts.push('This eSIM is assigned as the active Mobile Data line.');
     } else if (a.esim_selected_for_data === 'no') {
       facts.push('Another SIM (not this eSIM) is currently selected for Mobile Data.');
+    } else if (a.esim_selected_for_data === 'not_sure') {
+      facts.push('Active Mobile Data SIM selection has not yet been confirmed.');
     }
   }
 
@@ -583,7 +592,9 @@ export function extractProviderVerifiedFacts(
     (session.problem === 'signal_no_internet' ||
       session.problem === 'slow_internet' ||
       session.problem === 'installed_no_signal' ||
-      session.problem === 'other_issue')
+      session.problem === 'other_issue' ||
+      evaluation?.category === 'Carrier/network registration problem' ||
+      evaluation?.category === 'Network coverage problem')
   ) {
     facts.push(
       `Official outage / status page (${providerName}): ${providerInfo.supportDirectory.networkStatusPage} (outage status cannot be confirmed offline).`
@@ -784,6 +795,23 @@ export function extractPossibleCauses(
     causes.push(
       'If another SIM/eSIM provides voice and carrier SMS, Default Voice Line, in-thread Messages number selection, or iMessage Send & Receive identities may need adjustment.'
     );
+    return causes;
+  }
+
+  if (evaluation.id === 'master_mobile_data_disabled') {
+    causes.push('The device master Mobile / Cellular Data toggle is switched OFF, blocking all cellular internet traffic.');
+    if (a.signal_bars !== 'yes') {
+      causes.push('Cellular signal bar visibility on this eSIM has not yet been confirmed.');
+    }
+    if (a.esim_selected_for_data !== 'yes') {
+      causes.push('Whether this eSIM is assigned as the active Mobile Data line has not yet been confirmed.');
+    }
+    if (a.apn_configured === 'no' || a.apn_configured === 'not_sure') {
+      causes.push('APN configuration remains unverified and may need checking once Mobile Data is switched ON.');
+    }
+    if (a.location_scope === 'specific_spot') {
+      causes.push('Because issues were reported in a specific indoor or remote spot, localized signal attenuation may also need checking outdoors once Mobile Data is enabled.');
+    }
     return causes;
   }
 
@@ -1039,7 +1067,10 @@ export function buildContextualWarnings(
         : hasPartiallyVerifiedApn
         ? `Manual APN editing is optional and depends on your ${providerName} plan or device type (${providerInfo.apnNote || `commonly "${providerInfo.defaultApn}"`}). Verify in official ${providerName} docs before altering carrier defaults.`
         : `Manual APN editing is optional and only available when permitted by your device and carrier bundle. ${providerName}'s manual APN is unverified / carrier-managed — keep automatic carrier defaults unless official ${providerName} support specifies an APN.`,
-      detail: 'Signal bars alone show radio reception, not active data routing. If the APN menu is locked by your carrier profile, check SIM line selection, remaining balance, and support guidance first.',
+      detail:
+        a.signal_bars === 'yes'
+          ? 'Signal bars alone show radio reception, not active data routing. If the APN menu is locked by your carrier profile, check SIM line selection, remaining balance, and support guidance first.'
+          : 'If the APN menu is locked by your carrier profile, check master Mobile Data, SIM line selection, signal availability, remaining balance, and support guidance first.',
       stepNumber: findMatchingStepNumber(steps, ['apn', 'access point']),
     });
   }
@@ -1642,7 +1673,7 @@ export function buildDiagnosticDiagram(
         ? 'The eSIM line toggle is switched OFF, so the modem is not attempting tower registration.'
         : isSpecificSpot
         ? 'No Service is reported only in a specific indoor, basement, or remote area — localized signal shielding is a likely explanation pending an outdoor comparison test (APN edits do not fix No Service).'
-        : `Your ${deviceLabel} shows No Service/SOS across locations despite an enabled ${providerName} eSIM. APN edits do not fix No Service; radio registration and carrier status must be checked first.`,
+        : `Your ${deviceLabel} shows No Service/SOS${a.location_scope === 'everywhere' ? ' across locations' : ''} despite an enabled ${providerName} eSIM. APN edits do not fix No Service; radio registration and carrier status must be checked first.`,
       nodes: [
         {
           id: 'nosig-1',
@@ -1734,21 +1765,25 @@ export function buildDiagnosticDiagram(
       : 'Data Session & Gateway Verification',
     branchTone: dataOff || wrongSim ? 'caution' : 'info',
     branchExplanation: dataOff
-      ? 'Signal is available, but the master Cellular/Mobile Data toggle is switched OFF.'
+      ? a.signal_bars === 'yes'
+        ? 'Signal is available, but the master Cellular/Mobile Data toggle is switched OFF.'
+        : 'The master Cellular / Mobile Data toggle is switched OFF (signal bar visibility is unconfirmed / needs verification once Mobile Data is enabled).'
       : wrongSim
-      ? 'Signal is available, but another SIM line is currently assigned as the active Mobile Data SIM.'
+      ? a.signal_bars === 'yes'
+        ? 'Signal is available, but another SIM line is currently assigned as the active Mobile Data SIM.'
+        : 'Another SIM line is currently assigned as the active Mobile Data SIM.'
       : verifiedApnLabel
-      ? `Signal bars confirm radio reception on ${deviceLabel} (not active data routing); this flow checks data assignment, APN ("${verifiedApnLabel}"), and plan balance.`
+      ? `${a.signal_bars === 'yes' ? 'Signal bars confirm radio reception on ' + deviceLabel + ' (not active data routing); t' : 'T'}his flow checks data assignment, APN ("${verifiedApnLabel}"), and plan balance.`
       : partialApnLabel
-      ? `Signal bars confirm radio reception on ${deviceLabel} (not active data routing); this flow checks data assignment, plan-specific APN guidance, and balance.`
-      : `Signal bars confirm radio reception on ${deviceLabel} (not active data routing); this flow checks data assignment, automatic carrier APN, and plan balance.`,
+      ? `${a.signal_bars === 'yes' ? 'Signal bars confirm radio reception on ' + deviceLabel + ' (not active data routing); t' : 'T'}his flow checks data assignment, plan-specific APN guidance, and balance.`
+      : `${a.signal_bars === 'yes' ? 'Signal bars confirm radio reception on ' + deviceLabel + ' (not active data routing); t' : 'T'}his flow checks data assignment, automatic carrier APN, and plan balance.`,
     nodes: [
       {
         id: 'data-1',
         stageLabel: '1. Reported Symptom',
         title: symptomTitle,
-        detail: `Signal status: ${a.signal_bars === 'yes' ? 'Signal bars visible (radio only)' : 'Verify signal indicator'} | Provider: ${providerName}.`,
-        status: 'confirmed',
+        detail: `Signal status: ${a.signal_bars === 'yes' ? 'Signal bars visible (radio only)' : a.signal_bars === 'no' ? 'No Service / SOS' : 'Not sure / unconfirmed'} | Provider: ${providerName}.`,
+        status: a.signal_bars === 'yes' ? 'confirmed' : a.signal_bars === 'no' ? 'critical' : 'attention',
       },
       {
         id: 'data-2',
@@ -1757,12 +1792,16 @@ export function buildDiagnosticDiagram(
           ? 'Mobile Data Switch OFF'
           : wrongSim
           ? 'Incorrect Data SIM Selected'
-          : 'Data Switch & SIM Verified',
+          : a.esim_selected_for_data === 'yes'
+          ? 'Data Switch & SIM Verified'
+          : 'Mobile Data ON (Verify Data Line)',
         detail: dataOff
           ? 'Enable master Cellular / Mobile Data switch in device settings.'
           : wrongSim
           ? `Assign ${providerName} eSIM as the active Mobile Data line in SIM Manager.`
-          : 'Master Mobile Data is ON and eSIM is assigned for data.',
+          : a.esim_selected_for_data === 'yes'
+          ? 'Master Mobile Data is ON and eSIM is assigned for data.'
+          : `Master Mobile Data is ON; verify ${providerName} eSIM is assigned as the active Mobile Data line.`,
         status: dataOff || wrongSim ? 'critical' : 'confirmed',
       },
       {

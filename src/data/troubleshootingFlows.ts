@@ -546,7 +546,16 @@ export function generateTroubleshootingPlan(
   // --------------------------------------------------------------------------
   // FLOW 1: "eSIM installed but no signal" (installed_no_signal / no_signal)
   // --------------------------------------------------------------------------
-  if (issue === 'installed_no_signal' || evaluation.category === 'Carrier/network registration problem' || evaluation.category === 'Network coverage problem') {
+  const isVoiceSmsWithoutSignalDrop =
+    (issue === 'calls_dont_work' || issue === 'sms_doesnt_work') &&
+    answers.signal_bars !== 'no';
+
+  if (
+    issue === 'installed_no_signal' ||
+    (!isVoiceSmsWithoutSignalDrop &&
+      (evaluation.category === 'Carrier/network registration problem' ||
+        evaluation.category === 'Network coverage problem'))
+  ) {
     const steps: DraftTroubleshootingStep[] = [];
 
     if (answers.esim_enabled === 'no') {
@@ -671,10 +680,17 @@ export function generateTroubleshootingPlan(
         : 'my account activation status needs verification';
     const lockSummary = describeCarrierLockForEscalation(answers.carrier_locked);
 
+    const symptomEscalationPhrase =
+      issue === 'sms_doesnt_work'
+        ? 'No Service/SOS (blocking SMS)'
+        : issue === 'calls_dont_work'
+        ? 'No Service/SOS (blocking voice calls)'
+        : 'No Service/connection issues';
+
     return {
       troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
       whenToEscalate: `Escalate to ${providerName} support if outdoor testing, restarting/reconnecting, checking available network operators, and ruling out outages do not resolve the issue with an active, enabled eSIM line.`,
-      escalationMessage: `${lineSummary}, ${activationSummary}, and ${lockSummary}, but I am experiencing No Service/connection issues. Please check or refresh my mobile service.`,
+      escalationMessage: `${lineSummary}, ${activationSummary}, and ${lockSummary}, but I am experiencing ${symptomEscalationPhrase}. Please check or refresh my mobile service.`,
     };
   }
 
@@ -810,13 +826,18 @@ export function generateTroubleshootingPlan(
     const dataStatusUrl =
       providerInfo.supportDirectory?.networkStatusPage || providerInfo.supportWebsite;
 
+    const hasConfirmedSignalBars = answers.signal_bars === 'yes';
+    const signalPrefix = hasConfirmedSignalBars
+      ? 'Signal bars only confirm tower reception — not active internet routing or plan allowance. '
+      : '';
+
     steps.push(
       {
         title: 'Check Provider Data Balance & Status Page (Outage Not Confirmed)',
         whatToCheck:
           answers.carrier_activation_status === 'active'
-            ? `Signal bars only confirm tower reception — not active internet routing or plan allowance. Log in to your ${providerName} app or customer portal over Wi-Fi to confirm remaining high-speed balance and check ${dataStatusUrl ? `the official status page (${dataStatusUrl})` : 'the official status page'} (outages cannot be confirmed offline).`
-            : `Signal bars only confirm tower reception — not active internet routing or plan allowance. Log in to your ${providerName} app or customer portal over Wi-Fi to confirm active service status, remaining high-speed balance, and ${dataStatusUrl ? `official status notices (${dataStatusUrl})` : 'official status notices'}.`,
+            ? `${signalPrefix}Log in to your ${providerName} app or customer portal over Wi-Fi to confirm remaining high-speed balance and check ${dataStatusUrl ? `the official status page (${dataStatusUrl})` : 'the official status page'} (outages cannot be confirmed offline).`
+            : `${signalPrefix}Log in to your ${providerName} app or customer portal over Wi-Fi to confirm active service status, remaining high-speed balance, and ${dataStatusUrl ? `official status notices (${dataStatusUrl})` : 'official status notices'}.`,
         expectedResult: 'Account shows active remaining data balance, valid plan dates, and no reported local outage.',
         ifItWorks: 'If data plan was exhausted, top up data to resume internet access.',
         ifItDoesNotWork: `Continue to Step ${steps.length + 2} to contact ${providerName} support.`,
@@ -830,12 +851,37 @@ export function generateTroubleshootingPlan(
       }
     );
 
+    const isDataSetupVerified =
+      hasConfirmedSignalBars &&
+      answers.mobile_data_turned_on === 'yes' &&
+      answers.esim_selected_for_data === 'yes';
+
+    const apnConfirmedClause =
+      answers.apn_configured === 'yes' && hasVerifiedApn
+        ? `, and the APN is set to "${defaultApn}"`
+        : answers.apn_configured === 'yes'
+        ? ', and APN settings match official guidance'
+        : '';
+
+    const unconfirmedSignalsClause = hasConfirmedSignalBars
+      ? 'signal bars are visible'
+      : answers.signal_bars === 'no'
+      ? 'No Service / SOS is reported'
+      : 'signal bar visibility is unconfirmed';
+
+    const dataStateClause =
+      answers.mobile_data_turned_on === 'no'
+        ? 'master Mobile Data is currently OFF'
+        : answers.esim_selected_for_data === 'no'
+        ? 'another SIM is currently selected for Mobile Data'
+        : 'Mobile Data settings need verification';
+
     return {
       troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
-      whenToEscalate: `Escalate to ${providerName} support if Mobile Data, Active Data Line, Data Roaming (if required), and official APN settings are checked, signal bars are visible, yet data packets fail to route.`,
-      escalationMessage: hasVerifiedApn
-        ? `My eSIM shows signal bars, Mobile Data and Roaming settings match my location, and the APN is set to "${defaultApn}", but no data/internet traffic is routing. Please check my data balance, service provisioning, and packet gateway routing.`
-        : `My eSIM shows signal bars and Mobile Data and Roaming settings match my location, but no data/internet traffic is routing. Please verify my plan balance, automatic/official APN settings, and packet gateway routing.`,
+      whenToEscalate: `Escalate to ${providerName} support if Mobile Data is ON, the eSIM is assigned as the active Mobile Data line, Data Roaming (if required) and official APN settings are checked, signal is present, yet data fails or remains severely restricted.`,
+      escalationMessage: isDataSetupVerified
+        ? `My eSIM shows signal bars, Mobile Data and Roaming settings match my location${apnConfirmedClause}, but mobile internet is failing or severely throttled. Please verify my plan balance, service provisioning, and packet gateway routing.`
+        : `I am troubleshooting ${providerName} mobile data (${unconfirmedSignalsClause}; ${dataStateClause}${apnConfirmedClause}). If turning Mobile Data ON, confirming the active data SIM, and checking official APN guidance do not restore normal speeds, please check my plan balance, line provisioning, and packet gateway routing.`,
     };
   }
 
