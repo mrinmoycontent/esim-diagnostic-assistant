@@ -12,6 +12,7 @@ import { ReportView } from './components/ReportView';
 import { DebugSessionPanel } from './components/DebugSessionPanel';
 import { ClarificationDialog } from './components/ClarificationDialog';
 import { TravelModeDashboard } from './components/travel/TravelModeDashboard';
+import { InternetConnectivityTest } from './components/InternetConnectivityTest';
 
 import {
   AppStep,
@@ -168,6 +169,7 @@ export default function App() {
   const [isClarificationOpen, setIsClarificationOpen] = useState<boolean>(false);
 
   const [reportTimestamp, setReportTimestamp] = useState<string>('');
+  const [connectivityOrigin, setConnectivityOrigin] = useState<'home' | 'result'>('home');
 
   const clearDiagnosticSessionState = useCallback(
     (nextStep: AppStep = 'home') => {
@@ -179,6 +181,7 @@ export default function App() {
       setValidationError(null);
       setIsClarificationOpen(false);
       setReportTimestamp('');
+      setConnectivityOrigin('home');
     },
     []
   );
@@ -245,6 +248,23 @@ export default function App() {
     setValidationError(null);
     setIsClarificationOpen(false);
     setCurrentStep('travel');
+  };
+
+  // Open Internet Connectivity Test (transient in-memory state only)
+  const handleOpenConnectivityTest = (origin: 'home' | 'result' = 'home') => {
+    setValidationError(null);
+    setIsClarificationOpen(false);
+    setConnectivityOrigin(origin);
+    setCurrentStep('connectivity_test');
+  };
+
+  // Return from Internet Connectivity Test to diagnosis result or start diagnosis
+  const handleReturnFromConnectivityTest = () => {
+    if (connectivityOrigin === 'result' && evaluation) {
+      setCurrentStep('result');
+    } else {
+      handleStart();
+    }
   };
 
   // Handle brand selection
@@ -663,6 +683,15 @@ export default function App() {
           <HomeScreen
             onStart={handleStart}
             onOpenTravelMode={handleOpenTravelMode}
+            onOpenConnectivityTest={() => handleOpenConnectivityTest('home')}
+          />
+        )}
+
+        {currentStep === 'connectivity_test' && (
+          <InternetConnectivityTest
+            hasActiveDiagnosis={Boolean(evaluation && connectivityOrigin === 'result')}
+            onReturnToDiagnosis={handleReturnFromConnectivityTest}
+            onBackToHome={handleReset}
           />
         )}
 
@@ -724,6 +753,7 @@ export default function App() {
             evaluation={evaluation}
             onTryAgain={handleTryAgain}
             onEditAnswers={handleEditAnswers}
+            onOpenConnectivityTest={() => handleOpenConnectivityTest('result')}
             onOpenReport={() => {
               setReportTimestamp(formatReportTimestamp(new Date()));
               setCurrentStep('report');
