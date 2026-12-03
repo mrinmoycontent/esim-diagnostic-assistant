@@ -697,3 +697,62 @@ test('Rogers Pixel 9 domestic Canada regression scenario: Medium confidence, no 
     'Rogers data-connectivity PDF must not display activation timing policies'
   );
 });
+
+test('Release regression fixtures Case A (AT&T S24 Ultra) and Case C (Telstra iPhone 15 Pro) enforce device isolation, Medium confidence, and recovery policy accuracy', () => {
+  // Case A: AT&T, Samsung Galaxy S24 Ultra, unlocked, domestic US, new activation, installed, Active, explicit activation error
+  const caseA: DiagnosticSession = {
+    device: { brand: 'samsung', model: 'Galaxy S24 Ultra' },
+    provider: { providerId: 'att_us', countryCode: 'US', countryName: 'United States' },
+    problem: 'wont_activate',
+    location: 'home_country',
+    answers: {
+      esim_installed: 'yes',
+      profile_matches_order: 'yes',
+      esim_enabled: 'yes',
+      carrier_locked: 'unlocked',
+      carrier_activation_status: 'active',
+      activation_order_type: 'new_service',
+      activation_elapsed_time: '30_to_120_mins',
+      activation_device_status: 'unable_to_activate',
+      is_traveling_abroad: 'home_country',
+      restarted_device: 'no',
+    },
+  };
+  const evalA = evaluateDiagnosis(caseA);
+  assert.equal(evalA.id, 'activation_error_device_rejected');
+  assert.equal(evalA.confidence, 'Medium');
+  assert.equal(evalA.evidenceStrength, 'Medium');
+  assert.equal(/No SIM restrictions|Settings > Cellular|Settings -> Cellular/i.test(JSON.stringify(evalA)), false);
+  assert.match((evalA.providerVerifiedFacts || []).join(' '), /Manage my SIM|Get a new eSIM/i);
+
+  // Case C: Telstra, iPhone 15 Pro, domestic AU, installed, Active, activation error & provisioning uncertainty
+  const caseC: DiagnosticSession = {
+    device: { brand: 'apple', model: 'iPhone 15 Pro' },
+    provider: { providerId: 'telstra', countryCode: 'AU', countryName: 'Australia' },
+    problem: 'wont_activate',
+    location: 'home_country',
+    answers: {
+      esim_installed: 'yes',
+      profile_matches_order: 'yes',
+      esim_enabled: 'yes',
+      carrier_locked: 'unlocked',
+      carrier_activation_status: 'active',
+      activation_order_type: 'new_service',
+      activation_elapsed_time: '4_to_24_hours',
+      activation_device_status: 'unable_to_activate',
+      is_traveling_abroad: 'home_country',
+      restarted_device: 'yes',
+    },
+  };
+  const evalC = evaluateDiagnosis(caseC);
+  assert.equal(evalC.id, 'activation_error_device_rejected');
+  assert.equal(evalC.confidence, 'Medium');
+  assert.equal(evalC.evidenceStrength, 'Medium');
+  assert.match((evalC.providerVerifiedFacts || []).join(' '), /My Telstra app/i);
+  assert.match((evalC.providerVerifiedFacts || []).join(' '), /Do not delete an installed eSIM profile|restore eSIM/i);
+  assert.equal(
+    (evalC.troubleshootingPlan || []).some((s) => /^Keep Wi-Fi Connected and Restart Device/i.test(s.title)),
+    false,
+    'Telstra Case C must not repeat device restart when restarted_device=yes'
+  );
+});

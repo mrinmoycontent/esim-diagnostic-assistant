@@ -307,7 +307,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
       providerInfo.roamingProfile?.domesticPolicy === 'conditional_domestic_extended'
     ) {
       facts.push(
-        `Data Roaming is switched ON for this eSIM (supports ${providerName}'s domestic extended/partner coverage without paid international roaming).`
+        `Data Roaming is switched ON for this eSIM (supports ${providerName}${providerName.endsWith('s') ? "'" : "'s"} domestic extended/partner coverage without paid international roaming).`
       );
     } else {
       facts.push('Data Roaming is switched ON for this eSIM.');
@@ -977,9 +977,10 @@ export function buildContextualWarnings(
   }
 
   if (
-    evaluation.category === 'APN/configuration problem' ||
-    evaluation.category === 'Mobile data configuration problem' ||
-    session.problem === 'signal_no_internet'
+    a.apn_configured !== 'yes' &&
+    (evaluation.category === 'APN/configuration problem' ||
+      evaluation.category === 'Mobile data configuration problem' ||
+      session.problem === 'signal_no_internet')
   ) {
     const hasVerifiedApn =
       providerInfo.apnStatus === 'verified' && Boolean(providerInfo.defaultApn);
@@ -1384,6 +1385,9 @@ export function buildDiagnosticDiagram(
     const isPreDeparture =
       evaluation.id === 'travel_esim_awaiting_destination' ||
       a.activation_device_status === 'travel_before_departure';
+    const isDeviceError =
+      evaluation.id === 'activation_error_device_rejected' ||
+      a.activation_device_status === 'unable_to_activate';
     const isActiveSyncLag =
       evaluation.id === 'activation_account_active_device_incomplete' ||
       evaluation.id === 'activation_no_service_registration' ||
@@ -1396,6 +1400,8 @@ export function buildDiagnosticDiagram(
         ? 'Profile Not Yet Installed'
         : isPreDeparture
         ? 'Pre-Departure — Waiting for Destination Signal'
+        : isDeviceError
+        ? 'Explicit Device Error ("Unable to Activate eSIM")'
         : isActiveSyncLag
         ? 'Account Reported Active — Handset Sync Unconfirmed'
         : isPending
@@ -1406,6 +1412,8 @@ export function buildDiagnosticDiagram(
         ? `No ${providerName} eSIM profile was confirmed in device settings. Download the profile first before expecting carrier activation.`
         : isPreDeparture
         ? `Travel eSIMs often stay idle until landing at your destination. Avoid deleting the installed profile before travel.`
+        : isDeviceError
+        ? `Your device displayed an explicit activation rejection ("Unable to Activate eSIM"). Keep the profile installed and check provisioning/recovery rules with ${providerName} (${SAFE_DEFAULT_DELETE_WARNING}).`
         : isPending
         ? `Your ${providerName} account indicates the service is still pending or incomplete. Activation cannot finish until backend provisioning completes.`
         : `Account state and device registration need verification together (${SAFE_DEFAULT_DELETE_WARNING}).`,

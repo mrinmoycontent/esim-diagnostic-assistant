@@ -776,16 +776,25 @@ export function generateTroubleshootingPlan(
     const dataStatusUrl =
       providerInfo.supportDirectory?.networkStatusPage || providerInfo.supportWebsite;
 
-    steps.push({
-      title: 'Check Provider Data Balance & Status Page (Outage Not Confirmed)',
-      whatToCheck:
-        answers.carrier_activation_status === 'active'
-          ? `Signal bars only confirm tower reception — not active internet routing or plan allowance. Log in to your ${providerName} app or customer portal over Wi-Fi to confirm remaining high-speed balance and check ${dataStatusUrl ? `the official status page (${dataStatusUrl})` : 'the official status page'} (outages cannot be confirmed offline).`
-          : `Signal bars only confirm tower reception — not active internet routing or plan allowance. Log in to your ${providerName} app or customer portal over Wi-Fi to confirm active service status, remaining high-speed balance, and ${dataStatusUrl ? `official status notices (${dataStatusUrl})` : 'official status notices'}.`,
-      expectedResult: 'Account shows active remaining data balance, valid plan dates, and no reported local outage.',
-      ifItWorks: 'If data plan was exhausted, top up data to resume internet access.',
-      ifItDoesNotWork: `Escalate to ${providerName} support for a data gateway / provisioning refresh.`,
-    });
+    steps.push(
+      {
+        title: 'Check Provider Data Balance & Status Page (Outage Not Confirmed)',
+        whatToCheck:
+          answers.carrier_activation_status === 'active'
+            ? `Signal bars only confirm tower reception — not active internet routing or plan allowance. Log in to your ${providerName} app or customer portal over Wi-Fi to confirm remaining high-speed balance and check ${dataStatusUrl ? `the official status page (${dataStatusUrl})` : 'the official status page'} (outages cannot be confirmed offline).`
+            : `Signal bars only confirm tower reception — not active internet routing or plan allowance. Log in to your ${providerName} app or customer portal over Wi-Fi to confirm active service status, remaining high-speed balance, and ${dataStatusUrl ? `official status notices (${dataStatusUrl})` : 'official status notices'}.`,
+        expectedResult: 'Account shows active remaining data balance, valid plan dates, and no reported local outage.',
+        ifItWorks: 'If data plan was exhausted, top up data to resume internet access.',
+        ifItDoesNotWork: `Continue to Step ${steps.length + 2} to contact ${providerName} support.`,
+      },
+      {
+        title: `Contact ${providerName} Support for Account & Data Gateway Check`,
+        whatToCheck: `Share this diagnostic summary with ${providerName} customer support so an agent can verify line provisioning, data gateway routing, and partner/extended coverage entitlements.`,
+        expectedResult: 'Provider resolves any backend provisioning block or data routing issue.',
+        ifItWorks: 'Mobile data routing resumes cleanly.',
+        ifItDoesNotWork: `Follow ${providerName} support’s escalation instructions for technical provisioning review.`,
+      }
+    );
 
     return {
       troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
