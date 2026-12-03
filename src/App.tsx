@@ -401,18 +401,19 @@ export default function App() {
   };
 
   const handleNextQuestion = () => {
+    const currentQuestion = activeQuestions[questionIndex];
+    if (!currentQuestion || session.answers[currentQuestion.id] === undefined) {
+      setValidationError(
+        'Please select an answer to the current question before continuing.'
+      );
+      return;
+    }
+
     setValidationError(null);
     if (questionIndex < activeQuestions.length - 1) {
       setQuestionIndex((prev) => prev + 1);
     } else {
       handleCalculateDiagnosis();
-    }
-  };
-
-  const handleJumpToQuestion = (index: number) => {
-    setValidationError(null);
-    if (index >= 0 && index < activeQuestions.length) {
-      setQuestionIndex(index);
     }
   };
 
@@ -764,7 +765,6 @@ export default function App() {
             onAnswer={handleAnswerQuestion}
             onPrevQuestion={handlePrevQuestion}
             onNextQuestion={handleNextQuestion}
-            onJumpToQuestion={handleJumpToQuestion}
             onSubmitDiagnosis={handleCalculateDiagnosis}
             validationError={validationError}
           />
