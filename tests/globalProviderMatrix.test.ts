@@ -4,6 +4,7 @@ import zlib from 'node:zlib';
 import { ESIM_PROVIDERS, getProviderById } from '../src/data/providerData';
 import {
   getActivationPolicyByProviderId,
+  PROVIDER_ACTIVATION_POLICIES,
   SAFE_DEFAULT_DELETE_WARNING,
 } from '../src/data/activationPolicies';
 import { PROVIDER_SUPPORT_DIRECTORY } from '../src/data/providerSupportDirectory';
@@ -138,11 +139,59 @@ test('wont_activate questionnaire excludes irrelevant data/APN/roaming/voice tog
   assert.ok(!idsMissing.includes('profile_matches_order'));
   assert.ok(!idsMissing.includes('esim_enabled'));
 
-  // Zero universal 15-60 minute claim in questions
+  // Zero universal 15-60 minute claim or iPhone-only carrier lock wording in universal question options
   assert.ok(!JSON.stringify(DIAGNOSTIC_QUESTIONS).includes('15-60 minutes'));
+  const carrierLockQ = DIAGNOSTIC_QUESTIONS.find((q) => q.id === 'carrier_locked');
+  assert.ok(carrierLockQ);
+  assert.equal(
+    carrierLockQ.options.some((o) => /No SIM restrictions/i.test(o.label)),
+    false,
+    'Universal carrier_locked option label must not force iPhone-only "No SIM restrictions" terminology onto Android users'
+  );
 });
 
-test('52-provider x 8-issue global diagnostic matrix enforces accuracy, safety, APN, roaming, and sequential numbering', () => {
+test('All 9 issues skip installation-dependent questions when esim_installed=no and isolate Android vs Apple unlock terminology', () => {
+  const allIssues: IssueType[] = [
+    'cant_install',
+    'qr_code_error',
+    'wont_activate',
+    'installed_no_signal',
+    'signal_no_internet',
+    'slow_internet',
+    'calls_dont_work',
+    'sms_doesnt_work',
+    'other_issue',
+  ];
+
+  for (const issue of allIssues) {
+    const qsMissing = getQuestionsForIssue(issue, { esim_installed: 'no' }).map((q) => q.id);
+    assert.ok(!qsMissing.includes('profile_matches_order'), `${issue} leaked profile_matches_order when not installed`);
+    assert.ok(!qsMissing.includes('esim_enabled'), `${issue} leaked esim_enabled when not installed`);
+    assert.ok(!qsMissing.includes('esim_selected_for_data'), `${issue} leaked esim_selected_for_data when not installed`);
+  }
+
+  for (const brand of ['samsung', 'google', 'other'] as const) {
+    const model = brand === 'samsung' ? 'Galaxy S24' : brand === 'google' ? 'Pixel 8' : 'Android Device';
+    for (const issue of allIssues) {
+      const res = evaluateDiagnosis({
+        device: { brand, model },
+        provider: { providerId: 'telstra', countryCode: 'AU', countryName: 'Australia' },
+        problem: issue,
+        location: 'home_country',
+        answers: makeMatrixAnswers('telstra', issue, {
+          carrier_locked: brand === 'samsung' ? 'locked' : 'unlocked',
+        }),
+      });
+      assert.equal(
+        /No SIM restrictions/i.test(JSON.stringify(res)),
+        false,
+        `${brand} evaluation for ${issue} leaked iPhone-only "No SIM restrictions" wording`
+      );
+    }
+  }
+});
+
+test('52-provider x 9-issue global diagnostic matrix enforces accuracy, safety, APN, roaming, and sequential numbering', () => {
   const coreIssues: IssueType[] = [
     'wont_activate',
     'cant_install',
@@ -152,6 +201,7 @@ test('52-provider x 8-issue global diagnostic matrix enforces accuracy, safety, 
     'slow_internet',
     'calls_dont_work',
     'sms_doesnt_work',
+    'other_issue',
   ];
 
   for (const provider of ESIM_PROVIDERS) {
@@ -388,7 +438,49 @@ test('All support directory contacts and PDF exports obey strict toll-free, non-
         );
       }
     }
+
+    for (const [field, item] of Object.entries({
+      website: record.officialSupportWebsiteItem,
+      email: record.officialSupportEmailItem,
+      whatsapp: record.officialWhatsAppItem,
+      app: record.officialMobileAppItem,
+      statusPage: record.networkStatusPageItem,
+      complaints: record.complaintsEscalationItem,
+    })) {
+      if (item && item.status === 'verified') {
+        assert.equal(
+          !item.sourceUrl || genericRootUrl.test(item.sourceUrl),
+          false,
+          `${id}.${field}: verified directory field cannot rely on generic root URL ${item.sourceUrl}`
+        );
+      }
+    }
   }
+
+  for (const [id, policy] of Object.entries(PROVIDER_ACTIVATION_POLICIES)) {
+    if (policy.status === 'verified') {
+      assert.equal(
+        !policy.sourceUrl || genericRootUrl.test(policy.sourceUrl),
+        false,
+        `${id}: verified activation policy cannot rely solely on generic root URL ${policy.sourceUrl}`
+      );
+    }
+  }
+
+  // User-reported voice entitlement must not overstate High confidence/evidence
+  const voiceEval = evaluateDiagnosis({
+    device: { brand: 'samsung', model: 'Galaxy S24' },
+    provider: { providerId: 'telstra', countryCode: 'AU', countryName: 'Australia' },
+    problem: 'calls_dont_work',
+    location: 'home_country',
+    answers: makeMatrixAnswers('telstra', 'calls_dont_work', {
+      plan_voice_capability: 'voice_included',
+      volte_status: 'yes',
+    }),
+  });
+  assert.equal(voiceEval.id, 'voice_plan_routing_or_barring_issue');
+  assert.equal(voiceEval.confidence, 'Medium');
+  assert.equal(voiceEval.evidenceStrength, 'Medium');
 
   // Verify Diagnostic Report PDF & Help Guide PDF contain consistent safe deletion wording & separated provider policies
   const session: DiagnosticSession = {

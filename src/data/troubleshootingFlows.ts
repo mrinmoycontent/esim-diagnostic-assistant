@@ -256,7 +256,10 @@ export function generateTroubleshootingPlan(
         title: 'Verify Carrier Lock Status in Device Settings',
         whatToCheck: 'Check whether your phone is locked to your original carrier.',
         devicePath: getDeviceSpecificPath(brand, 'carrier_lock'),
-        expectedResult: 'Unlocked devices display "No SIM restrictions" (iPhone) or accept third-party SIMs.',
+        expectedResult:
+          brand === 'apple'
+            ? 'Unlocked iPhones display "No SIM restrictions" under Carrier Lock.'
+            : 'Device confirms unlocked network status or accepts third-party carrier SIMs without a SIM-lock prompt.',
         ifItWorks: 'If unlocked, retry eSIM setup.',
         ifItDoesNotWork: 'If carrier-locked, continue to Step 2.',
       },
@@ -264,7 +267,10 @@ export function generateTroubleshootingPlan(
         title: 'Request an Official Network Unlock From Your Original Carrier',
         whatToCheck: `Contact the carrier from whom the device was purchased to request a SIM unlock before attempting to install ${providerName} eSIM profiles.`,
         expectedResult: 'Original carrier removes the SIM lock restriction.',
-        ifItWorks: `Once Carrier Lock shows "No SIM restrictions", proceed with ${providerName} eSIM setup.`,
+        ifItWorks:
+          brand === 'apple'
+            ? `Once Carrier Lock shows "No SIM restrictions", proceed with ${providerName} eSIM setup.`
+            : `Once carrier unlock is confirmed, proceed with ${providerName} eSIM setup.`,
         ifItDoesNotWork: 'Use an unlocked secondary device or portable hotspot until the unlock is completed.',
       },
     ];
@@ -467,9 +473,15 @@ export function generateTroubleshootingPlan(
     if (answers.carrier_locked !== 'unlocked') {
       steps.push({
         title: 'Verify Device Carrier / Network Lock Status',
-        whatToCheck: 'Confirm your phone is factory unlocked ("No SIM restrictions") and accepts third-party eSIM profiles.',
+        whatToCheck:
+          brand === 'apple'
+            ? 'Confirm your iPhone displays "No SIM restrictions" under Carrier Lock so it accepts third-party eSIM profiles.'
+            : 'Confirm your device is carrier-unlocked and accepts third-party eSIM profiles.',
         devicePath: getDeviceSpecificPath(brand, 'carrier_lock'),
-        expectedResult: 'Device displays "No SIM restrictions" or unlocked status.',
+        expectedResult:
+          brand === 'apple'
+            ? 'Device displays "No SIM restrictions" under Carrier Lock.'
+            : 'Device confirms carrier-unlocked status without a network lock restriction.',
         ifItWorks: 'Carrier lock is not blocking installation. Continue to Step 2.',
         ifItDoesNotWork: 'Contact your original carrier to unlock the device before retrying eSIM installation.',
       });
@@ -803,7 +815,10 @@ export function generateTroubleshootingPlan(
         title: 'Verify Device Carrier / Network Lock Status',
         whatToCheck: 'Confirm your phone is network-unlocked and not restricted by a contract with a previous telecom provider.',
         devicePath: getDeviceSpecificPath(brand, 'carrier_lock'),
-        expectedResult: 'Device displays "No SIM restrictions" (iPhone) or accepts third-party carrier SIMs without a network unlock code prompt.',
+        expectedResult:
+          brand === 'apple'
+            ? 'Device displays "No SIM restrictions" under Carrier Lock.'
+            : 'Device confirms unlocked status or accepts third-party carrier SIMs without a network unlock code prompt.',
         ifItWorks: 'Device is fully carrier-unlocked. Continue to Step 3.',
         ifItDoesNotWork: 'If device is carrier-locked, contact your original network provider to request an official carrier unlock before installing an eSIM.',
       });

@@ -50,13 +50,26 @@ function makeItem(
       lastVerifiedDate: DIRECTORY_LAST_VERIFIED,
     };
   }
-  const effectiveStatus =
-    field.status === 'verified' &&
-    defaultServiceType !== 'Official Support Website' &&
-    defaultServiceType !== 'Official Mobile App' &&
+  let effectiveStatus = field.status;
+  if (
+    effectiveStatus === 'verified' &&
+    defaultServiceType === 'Official Support Website' &&
+    isGenericRootUrl(field.value)
+  ) {
+    effectiveStatus = 'partially_verified';
+  } else if (
+    effectiveStatus === 'verified' &&
+    defaultServiceType === 'Official Mobile App' &&
     isGenericRootUrl(field.sourceUrl)
-      ? 'unverified'
-      : field.status;
+  ) {
+    effectiveStatus = 'partially_verified';
+  } else if (
+    effectiveStatus === 'verified' &&
+    defaultServiceType !== 'Official Support Website' &&
+    isGenericRootUrl(field.sourceUrl)
+  ) {
+    effectiveStatus = 'unverified';
+  }
 
   return {
     country: base.countryOrRegion,
@@ -362,7 +375,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialSupportWebsite: {
       value: 'https://boost.com.au/pages/help',
       serviceType: 'Official Support Website',
-      sourceUrl: 'https://www.boost.com.au/',
+      sourceUrl: 'https://boost.com.au/pages/help',
       status: 'verified',
     },
     officialMobileApp: {
@@ -401,7 +414,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialSupportWebsite: {
       value: 'https://www.aldimobile.com.au/pages/help',
       serviceType: 'Official Support Website',
-      sourceUrl: 'https://www.aldimobile.com.au/',
+      sourceUrl: 'https://www.aldimobile.com.au/pages/help',
       status: 'verified',
     },
     officialMobileApp: {
@@ -430,7 +443,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialSupportWebsite: {
       value: 'https://www.belong.com.au/help',
       serviceType: 'Official Support Website',
-      sourceUrl: 'https://www.belong.com.au/',
+      sourceUrl: 'https://www.belong.com.au/help',
       status: 'verified',
     },
     officialMobileApp: {
@@ -466,7 +479,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialSupportWebsite: {
       value: 'https://www.amaysim.com.au/help',
       serviceType: 'Official Support Website',
-      sourceUrl: 'https://www.amaysim.com.au/',
+      sourceUrl: 'https://www.amaysim.com.au/help',
       status: 'verified',
     },
     officialMobileApp: {
@@ -502,7 +515,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialSupportWebsite: {
       value: 'https://felixmobile.com.au/help/',
       serviceType: 'Official Support Website',
-      sourceUrl: 'https://felixmobile.com.au/',
+      sourceUrl: 'https://felixmobile.com.au/help/',
       status: 'verified',
     },
     officialMobileApp: {
@@ -551,7 +564,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialSupportWebsite: {
       value: 'https://www.tpg.com.au/support',
       serviceType: 'Official Support Website',
-      sourceUrl: 'https://www.tpg.com.au/',
+      sourceUrl: 'https://www.tpg.com.au/support',
       status: 'verified',
     },
     networkStatusPage: {
@@ -2423,7 +2436,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialSupportWebsite: {
       value: 'https://esim.holafly.com/help-center/',
       serviceType: 'Official Support Website',
-      sourceUrl: 'https://holafly.com',
+      sourceUrl: 'https://esim.holafly.com/help-center/',
       status: 'verified',
     },
     officialSupportEmail: {
@@ -2456,7 +2469,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialSupportWebsite: {
       value: 'https://support.saily.com',
       serviceType: 'Official Support Website',
-      sourceUrl: 'https://saily.com',
+      sourceUrl: 'https://support.saily.com',
       status: 'verified',
     },
     officialMobileApp: {
@@ -2477,7 +2490,7 @@ export const PROVIDER_SUPPORT_DIRECTORY: Record<string, ProviderSupportDirectory
     officialSupportWebsite: {
       value: 'https://help.getnomad.app/',
       serviceType: 'Official Support Website',
-      sourceUrl: 'https://getnomad.app',
+      sourceUrl: 'https://help.getnomad.app/',
       status: 'verified',
     },
     officialMobileApp: {

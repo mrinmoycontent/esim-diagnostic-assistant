@@ -560,15 +560,15 @@ function evaluateDiagnosisInternal(
       };
     }
 
-    // 2D. Voice Plan Active with Calls Failing
+    // 2D. Voice Plan Active with Calls Failing (User-reported entitlement — never claimed as provider-verified)
     if (answers.plan_voice_capability === 'voice_included') {
       return {
         id: 'voice_plan_routing_or_barring_issue',
         title: `Voice Service Routing & Account Provisioning Check (${providerName})`,
-        evidenceStrength: 'High',
-        confidence: 'High',
+        evidenceStrength: 'Medium',
+        confidence: 'Medium',
         category: 'Carrier/network registration problem',
-        summaryReason: `Based on your answers, your ${providerName} eSIM plan includes voice/SMS and VoLTE is active, but voice calls or SMS are not completing. This may be caused by Dual-SIM voice line selection, Messages/iMessage line settings, or carrier account provisioning / call barring.`,
+        summaryReason: `Based on your answer, your ${providerName} eSIM package is reported to include voice/SMS and VoLTE is active, yet voice calls or SMS are not completing. Package entitlements remain user-reported rather than provider-verified; this may reflect Dual-SIM voice/Messages line selection, package terms, or carrier-side call/SMS barring.`,
         whyIdentified: [
           `User-reported package type: You indicated your ${providerName} plan includes voice minutes and SMS.`,
           'VoLTE is reported as enabled on the device.',
@@ -953,11 +953,14 @@ function evaluateDiagnosisInternal(
           ...(answers.carrier_locked !== 'unlocked'
             ? [
                 {
-                  title: 'Verify Device Carrier Lock Status ("No SIM restrictions")',
+                  title:
+                    brand === 'apple'
+                      ? 'Verify Device Carrier Lock Status ("No SIM restrictions")'
+                      : 'Verify Device Carrier Lock Status',
                   instruction:
                     brand === 'apple'
                       ? 'Open Settings > General > About > Carrier Lock and confirm it shows "No SIM restrictions".'
-                      : 'Verify with your original carrier that the device is factory unlocked.',
+                      : 'Verify in Android settings or with your original carrier that the device is carrier-unlocked.',
                 },
               ]
             : []),
@@ -1130,8 +1133,8 @@ function evaluateDiagnosisInternal(
     return {
       id: 'general_cant_install_profile',
       title: 'eSIM Profile Installation Issue',
-      evidenceStrength: 'High',
-      confidence: 'High',
+      evidenceStrength: 'Medium',
+      confidence: 'Medium',
       category: 'Installation problem',
       summaryReason: `Your ${model || 'device'} was unable to complete the eSIM profile installation for ${providerName}.`,
       whyIdentified: [
@@ -1650,7 +1653,11 @@ function evaluateDiagnosisInternal(
                 {
                   title: 'Test an Alternate Authorized Roaming Partner Network',
                   instruction:
-                    'Go to Settings > Network Selection > Turn OFF Automatic, and test another partner operator authorized by your roaming plan.',
+                    brand === 'apple'
+                      ? 'Go to Settings > Cellular > Network Selection > Turn OFF Automatic, and test another partner operator authorized by your roaming plan.'
+                      : brand === 'samsung'
+                      ? 'Go to Settings > Connections > Mobile networks > Network operators > Turn OFF Select automatically, and test another authorized partner.'
+                      : 'Go to Settings > Network & internet > SIMs > Tap your eSIM > Turn OFF Automatically select network, and test an authorized partner.',
                   pathBadge: getManualNetworkPath(),
                 },
               ]
@@ -1728,7 +1735,9 @@ function evaluateDiagnosisInternal(
                 instruction:
                   brand === 'apple'
                     ? 'Settings > Cellular > Cellular Data > Select your eSIM profile.'
-                    : 'Settings > Connections > SIM manager > Mobile data > Select your eSIM.',
+                    : brand === 'samsung'
+                    ? 'Settings > Connections > SIM manager > Preferred SIMs > Mobile data > Select your eSIM.'
+                    : 'Settings > Network & internet > SIMs > Select your eSIM > Enable "Mobile data".',
                 pathBadge: getSimPath(),
               },
             ]

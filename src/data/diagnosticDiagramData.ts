@@ -252,7 +252,11 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
   }
 
   if (a.carrier_locked === 'unlocked') {
-    facts.push('You reported the device is carrier-unlocked ("No SIM restrictions").');
+    facts.push(
+      session.device.brand === 'apple'
+        ? 'User-reported lock state: Device is carrier-unlocked ("No SIM restrictions").'
+        : 'User-reported lock state: Device is carrier-unlocked (not network-locked).'
+    );
   } else if (a.carrier_locked === 'locked') {
     facts.push('You reported the device is carrier-locked to another network.');
   } else if (a.carrier_locked === 'not_sure') {
@@ -456,44 +460,58 @@ export function extractProviderVerifiedFacts(
     );
   }
 
+  const isInstallOrActivationIssue =
+    session.problem === 'cant_install' ||
+    session.problem === 'qr_code_error' ||
+    session.problem === 'wont_activate';
+  const isVoiceOrSmsIssue =
+    session.problem === 'calls_dont_work' || session.problem === 'sms_doesnt_work';
+
   const apnRecord = providerInfo.apnRecord;
-  if (providerInfo.apnStatus === 'verified' && providerInfo.defaultApn) {
+  if (isInstallOrActivationIssue) {
     facts.push(
-      `Verified smartphone APN (${providerName}): "${providerInfo.defaultApn}"${providerInfo.apnNote ? ` (${providerInfo.apnNote})` : ''}${apnRecord?.sourceUrl ? ` (${apnRecord.sourceUrl})` : ''}.`
+      `APN applicability (${providerName}): Manual APN settings are not used for eSIM profile download or carrier activation and apply only to data routing after activation.`
     );
-  } else if (providerInfo.apnStatus === 'partially_verified' && providerInfo.defaultApn) {
-    facts.push(
-      `Partially verified APN reference (${providerName}): "${providerInfo.defaultApn}"${providerInfo.apnNote ? ` — ${providerInfo.apnNote}` : ''}. Keep automatic carrier settings unless instructed otherwise.`
-    );
-  } else if (providerInfo.apnStatus === 'automatic') {
-    facts.push(
-      `APN configuration (${providerName}): Automatic via carrier settings${providerInfo.apnNote ? ` (${providerInfo.apnNote})` : ''}.`
-    );
-  } else {
-    facts.push(
-      `APN configuration (${providerName}): Specific manual smartphone APN string is unverified — keep device defaults or check official ${providerName} support pages.`
-    );
+  } else if (!isVoiceOrSmsIssue) {
+    if (providerInfo.apnStatus === 'verified' && providerInfo.defaultApn) {
+      facts.push(
+        `Verified smartphone APN (${providerName}): "${providerInfo.defaultApn}"${providerInfo.apnNote ? ` (${providerInfo.apnNote})` : ''}${apnRecord?.sourceUrl ? ` (${apnRecord.sourceUrl})` : ''}.`
+      );
+    } else if (providerInfo.apnStatus === 'partially_verified' && providerInfo.defaultApn) {
+      facts.push(
+        `Partially verified APN reference (${providerName}): "${providerInfo.defaultApn}"${providerInfo.apnNote ? ` — ${providerInfo.apnNote}` : ''}. Keep automatic carrier settings unless instructed otherwise.`
+      );
+    } else if (providerInfo.apnStatus === 'automatic') {
+      facts.push(
+        `APN configuration (${providerName}): Automatic via carrier settings${providerInfo.apnNote ? ` (${providerInfo.apnNote})` : ''}.`
+      );
+    } else {
+      facts.push(
+        `APN configuration (${providerName}): Specific manual smartphone APN string is unverified — keep device defaults or check official ${providerName} support pages.`
+      );
+    }
   }
 
-  if (providerInfo.roamingProfile) {
+  if (providerInfo.roamingProfile && (!isInstallOrActivationIssue || providerInfo.regionCategory === 'travel')) {
     const roam = providerInfo.roamingProfile;
     if (providerInfo.regionCategory === 'travel') {
       facts.push(
         `Travel roaming requirement (${providerName}): ${roam.internationalRoamingSummary}`
       );
-    } else {
+    } else if (!isVoiceOrSmsIssue || session.location === 'international') {
       facts.push(
         `Domestic vs. international roaming (${providerName}): ${roam.domesticRequiresDataRoaming ? 'Domestic Data Roaming may be required by carrier policy.' : 'Keep Data Roaming OFF domestically in your home country.'} ${roam.internationalRoamingSummary}`
       );
       if (roam.nationalRoamingNote) {
         facts.push(`National roaming note (${providerName}): ${roam.nationalRoamingNote}`);
       }
-      if (providerInfo.volteRequired) {
-        facts.push(
-          `Network technology (${providerName}): VoLTE / 4G/5G calling is required where legacy 3G networks have been retired.`
-        );
-      }
     }
+  }
+
+  if (providerInfo.volteRequired && (isVoiceOrSmsIssue || !isInstallOrActivationIssue)) {
+    facts.push(
+      `Network technology (${providerName}): VoLTE / 4G/5G calling is required where legacy 3G networks have been retired.`
+    );
   }
 
   return facts;
@@ -1235,7 +1253,9 @@ export function buildDiagnosticDiagram(
           stageLabel: '6. Carrier / Provider Escalation',
           title: isLocked ? 'Original Carrier + Provider Support' : `${providerName} SIM Replacement`,
           detail: isLocked
-            ? `Once unlocked ("No SIM restrictions"), contact ${providerName} if a fresh QR code is needed.`
+            ? session.device.brand === 'apple'
+              ? `Once unlocked ("No SIM restrictions"), contact ${providerName} if a fresh QR code is needed.`
+              : `Once unlocked by the original carrier, contact ${providerName} if a fresh QR code is needed.`
             : `Contact ${providerName} to convert your eSIM order to a physical SIM or discuss refund/exchange options.`,
           status: 'escalation',
         },
