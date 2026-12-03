@@ -9,6 +9,7 @@ import {
 import { getProviderById } from './providerData';
 import { ESIM_ISSUES } from './issuesData';
 import { DEVICE_BRANDS } from './deviceData';
+import { getQuestionsForIssue } from './questionsData';
 import {
   getActivationPolicyByProviderId,
   getTimingRuleForProcess,
@@ -221,127 +222,155 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     providerInfo.regionCategory === 'travel' ||
     providerInfo.providerType === 'travel_esim';
   const symptomTitle = getSymptomTitle(session);
+  const activeQuestionIds = new Set(
+    getQuestionsForIssue(session.problem, a).map((q) => q.id)
+  );
+  const isApplicable = (questionId: string) => activeQuestionIds.has(questionId);
 
   facts.push(`Reported symptom: ${symptomTitle}.`);
   facts.push(`Device & provider selected: ${deviceLabel} with ${providerName}.`);
 
-  if (a.esim_installed === 'yes') {
-    facts.push(
-      'An eSIM profile is currently listed in your device SIM settings (note: listing alone does not confirm whether it matches the current order or is active on the network).'
-    );
-  } else if (a.esim_installed === 'no') {
-    facts.push('No eSIM profile for this service is currently listed in device SIM settings.');
-  } else if (a.esim_installed === 'not_sure') {
-    facts.push('Whether an eSIM profile is currently listed in SIM settings has not been confirmed.');
-  }
-
-  if (a.profile_matches_order === 'yes') {
-    facts.push('You confirmed the listed eSIM profile matches your current order.');
-  } else if (a.profile_matches_order === 'no') {
-    facts.push('You confirmed the listed eSIM profile belongs to an older or different SIM, not this order.');
-  } else if (a.profile_matches_order === 'not_sure') {
-    facts.push('It has not yet been confirmed whether the listed eSIM profile matches this current order.');
-  } else if (a.esim_installed === 'yes' && (session.problem === 'qr_code_error' || session.problem === 'cant_install')) {
-    facts.push('Profile identity (whether the listed eSIM belongs to this exact order or an older SIM) has not yet been verified.');
-  }
-
-  if (a.esim_enabled === 'yes') {
-    facts.push('The eSIM line toggle is reported as switched ON.');
-  } else if (a.esim_enabled === 'no') {
-    facts.push('The eSIM line toggle is reported as switched OFF.');
-  }
-
-  if (a.carrier_locked === 'unlocked') {
-    facts.push(
-      session.device.brand === 'apple'
-        ? 'User-reported lock state: Device is carrier-unlocked ("No SIM restrictions").'
-        : 'User-reported lock state: Device is carrier-unlocked (not network-locked).'
-    );
-  } else if (a.carrier_locked === 'locked') {
-    facts.push('You reported the device is carrier-locked to another network.');
-  } else if (a.carrier_locked === 'not_sure') {
-    facts.push('Device carrier-lock status has not been confirmed.');
-  }
-
-  if (a.wifi_stable_during_install === 'yes') {
-    facts.push('You reported a stable Wi-Fi connection was available during setup.');
-  } else if (a.wifi_stable_during_install === 'no') {
-    facts.push('You reported weak, unstable, or no Wi-Fi during the installation attempt.');
-  } else if (a.wifi_stable_during_install === 'not_sure') {
-    facts.push('Installation was attempted on cellular data/tethering rather than confirmed stable Wi-Fi.');
-  }
-
-  if (a.qr_error_symptom === 'no_detect') {
-    facts.push('QR scan response reported: camera cannot detect or read the QR code.');
-  } else if (a.qr_error_symptom === 'already_used') {
-    facts.push('QR scan response reported: "Code no longer valid" or "Already used".');
-  } else if (a.qr_error_symptom === 'carrier_error') {
-    facts.push('QR scan response reported: "Unable to activate eSIM" or carrier rejection error.');
-  } else if (a.qr_error_symptom === 'manual_needed') {
-    facts.push('You indicated manual SM-DP+ activation code entry is needed.');
-  }
-
-  if (a.signal_bars === 'yes') {
-    facts.push(
-      'Signal bars / carrier indicator are visible on the device (confirms radio reception, not necessarily active data routing or plan allowance).'
-    );
-  } else if (a.signal_bars === 'no') {
-    facts.push('Device displays No Service, SOS Only, or zero signal bars.');
-  }
-
-  if (a.mobile_data_turned_on === 'yes') {
-    facts.push('Master Mobile / Cellular Data toggle is switched ON.');
-  } else if (a.mobile_data_turned_on === 'no') {
-    facts.push('Master Mobile / Cellular Data toggle is switched OFF.');
-  }
-
-  if (a.esim_selected_for_data === 'yes') {
-    facts.push('This eSIM is assigned as the active Mobile Data line.');
-  } else if (a.esim_selected_for_data === 'no') {
-    facts.push('Another SIM (not this eSIM) is currently selected for Mobile Data.');
-  }
-
-  if (a.roaming_enabled === 'yes' || a.data_roaming_on === 'yes') {
-    if (
-      session.location === 'home_country' &&
-      providerInfo.roamingProfile?.domesticPolicy === 'conditional_domestic_extended'
-    ) {
+  if (isApplicable('esim_installed')) {
+    if (a.esim_installed === 'yes') {
       facts.push(
-        `Data Roaming is switched ON for this eSIM (supports ${providerName}${providerName.endsWith('s') ? "'" : "'s"} domestic extended/partner coverage without paid international roaming).`
+        'An eSIM profile is currently listed in your device SIM settings (note: listing alone does not confirm whether it matches the current order or is active on the network).'
       );
-    } else {
-      facts.push('Data Roaming is switched ON for this eSIM.');
+    } else if (a.esim_installed === 'no') {
+      facts.push('No eSIM profile for this service is currently listed in device SIM settings.');
+    } else if (a.esim_installed === 'not_sure') {
+      facts.push('Whether an eSIM profile is currently listed in SIM settings has not been confirmed.');
     }
-  } else if (a.roaming_enabled === 'no' || a.data_roaming_on === 'no') {
-    facts.push(
-      session.location === 'home_country' &&
+  }
+
+  if (isApplicable('profile_matches_order')) {
+    if (a.profile_matches_order === 'yes') {
+      facts.push('You confirmed the listed eSIM profile matches your current order.');
+    } else if (a.profile_matches_order === 'no') {
+      facts.push('You confirmed the listed eSIM profile belongs to an older or different SIM, not this order.');
+    } else if (a.profile_matches_order === 'not_sure') {
+      facts.push('It has not yet been confirmed whether the listed eSIM profile matches this current order.');
+    } else if (a.esim_installed === 'yes' && (session.problem === 'qr_code_error' || session.problem === 'cant_install')) {
+      facts.push('Profile identity (whether the listed eSIM belongs to this exact order or an older SIM) has not yet been verified.');
+    }
+  }
+
+  if (isApplicable('esim_enabled')) {
+    if (a.esim_enabled === 'yes') {
+      facts.push('The eSIM line toggle is reported as switched ON.');
+    } else if (a.esim_enabled === 'no') {
+      facts.push('The eSIM line toggle is reported as switched OFF.');
+    }
+  }
+
+  if (isApplicable('carrier_locked')) {
+    if (a.carrier_locked === 'unlocked') {
+      facts.push(
+        session.device.brand === 'apple'
+          ? 'User-reported lock state: Device is carrier-unlocked ("No SIM restrictions").'
+          : 'User-reported lock state: Device is carrier-unlocked (not network-locked).'
+      );
+    } else if (a.carrier_locked === 'locked') {
+      facts.push('You reported the device is carrier-locked to another network.');
+    } else if (a.carrier_locked === 'not_sure') {
+      facts.push('Device carrier-lock status has not been confirmed.');
+    }
+  }
+
+  if (isApplicable('wifi_stable_during_install')) {
+    if (a.wifi_stable_during_install === 'yes') {
+      facts.push('You reported a stable Wi-Fi connection was available during setup.');
+    } else if (a.wifi_stable_during_install === 'no') {
+      facts.push('You reported weak, unstable, or no Wi-Fi during the installation attempt.');
+    } else if (a.wifi_stable_during_install === 'not_sure') {
+      facts.push('Installation was attempted on cellular data/tethering rather than confirmed stable Wi-Fi.');
+    }
+  }
+
+  if (isApplicable('qr_error_symptom')) {
+    if (a.qr_error_symptom === 'no_detect') {
+      facts.push('QR scan response reported: camera cannot detect or read the QR code.');
+    } else if (a.qr_error_symptom === 'already_used') {
+      facts.push('QR scan response reported: "Code no longer valid" or "Already used".');
+    } else if (a.qr_error_symptom === 'carrier_error') {
+      facts.push('QR scan response reported: "Unable to activate eSIM" or carrier rejection error.');
+    } else if (a.qr_error_symptom === 'manual_needed') {
+      facts.push('You indicated manual SM-DP+ activation code entry is needed.');
+    }
+  }
+
+  if (isApplicable('signal_bars')) {
+    if (a.signal_bars === 'yes') {
+      facts.push(
+        'Signal bars / carrier indicator are visible on the device (confirms radio reception, not necessarily active data routing or plan allowance).'
+      );
+    } else if (a.signal_bars === 'no') {
+      facts.push('Device displays No Service, SOS Only, or zero signal bars.');
+    }
+  }
+
+  if (isApplicable('mobile_data_turned_on')) {
+    if (a.mobile_data_turned_on === 'yes') {
+      facts.push('Master Mobile / Cellular Data toggle is switched ON.');
+    } else if (a.mobile_data_turned_on === 'no') {
+      facts.push('Master Mobile / Cellular Data toggle is switched OFF.');
+    }
+  }
+
+  if (isApplicable('esim_selected_for_data')) {
+    if (a.esim_selected_for_data === 'yes') {
+      facts.push('This eSIM is assigned as the active Mobile Data line.');
+    } else if (a.esim_selected_for_data === 'no') {
+      facts.push('Another SIM (not this eSIM) is currently selected for Mobile Data.');
+    }
+  }
+
+  if (isApplicable('roaming_enabled')) {
+    if (a.roaming_enabled === 'yes' || a.data_roaming_on === 'yes') {
+      if (
+        session.location === 'home_country' &&
         providerInfo.roamingProfile?.domesticPolicy === 'conditional_domestic_extended'
-        ? `Data Roaming is switched OFF for this eSIM (works on native ${providerName} towers, but must be ON for domestic Extended/partner zones).`
-        : session.location === 'home_country' &&
-          !isTravelEsim &&
-          providerInfo.roamingProfile?.domesticPolicy === 'off_at_home'
-        ? 'Data Roaming is switched OFF for this eSIM (standard on native domestic home-country towers).'
-        : 'Data Roaming is switched OFF for this eSIM.'
-    );
+      ) {
+        facts.push(
+          `Data Roaming is switched ON for this eSIM (supports ${providerName}${providerName.endsWith('s') ? "'" : "'s"} domestic extended/partner coverage without paid international roaming).`
+        );
+      } else {
+        facts.push('Data Roaming is switched ON for this eSIM.');
+      }
+    } else if (a.roaming_enabled === 'no' || a.data_roaming_on === 'no') {
+      facts.push(
+        session.location === 'home_country' &&
+          providerInfo.roamingProfile?.domesticPolicy === 'conditional_domestic_extended'
+          ? `Data Roaming is switched OFF for this eSIM (works on native ${providerName} towers, but must be ON for domestic Extended/partner zones).`
+          : session.location === 'home_country' &&
+            !isTravelEsim &&
+            providerInfo.roamingProfile?.domesticPolicy === 'off_at_home'
+          ? 'Data Roaming is switched OFF for this eSIM (standard on native domestic home-country towers).'
+          : 'Data Roaming is switched OFF for this eSIM.'
+      );
+    }
   }
 
-  if (a.apn_configured === 'yes') {
-    facts.push('APN settings were reported as matching provider instructions or carrier defaults.');
-  } else if (a.apn_configured === 'no') {
-    facts.push('APN field was reported blank or not manually configured.');
-  } else if (a.apn_configured === 'not_sure') {
-    facts.push('APN configuration has not yet been verified.');
+  if (isApplicable('apn_configured')) {
+    if (a.apn_configured === 'yes') {
+      facts.push('APN settings were reported as matching provider instructions or carrier defaults.');
+    } else if (a.apn_configured === 'no') {
+      facts.push('APN field was reported blank or not manually configured.');
+    } else if (a.apn_configured === 'not_sure') {
+      facts.push('APN configuration has not yet been verified.');
+    }
   }
 
-  if (a.carrier_activation_status === 'active') {
-    facts.push(`User-reported account state: Line shows Active in your ${providerName} account.`);
-  } else if (a.carrier_activation_status === 'pending') {
-    facts.push(`User-reported account state: Service status is Pending or incomplete with ${providerName}.`);
-  } else if (a.carrier_activation_status === 'not_sure') {
-    facts.push(`User-reported account state: Provider activation status with ${providerName} is not yet verified.`);
+  if (isApplicable('carrier_activation_status')) {
+    if (a.carrier_activation_status === 'active') {
+      facts.push(`User-reported account state: Line shows Active in your ${providerName} account.`);
+    } else if (a.carrier_activation_status === 'pending') {
+      facts.push(`User-reported account state: Service status is Pending or incomplete with ${providerName}.`);
+    } else if (a.carrier_activation_status === 'not_sure') {
+      facts.push(`User-reported account state: Provider activation status with ${providerName} is not yet verified.`);
+    }
   }
 
-  if (a.activation_order_type) {
+  if (isApplicable('activation_order_type') && a.activation_order_type) {
     const orderMap: Record<string, string> = {
       new_service: 'New eSIM order / newly activated plan',
       sim_swap: 'Existing number transferred from physical SIM or another phone',
@@ -352,7 +381,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     facts.push(`User-reported activation process: ${orderMap[a.activation_order_type] || a.activation_order_type}.`);
   }
 
-  if (a.activation_elapsed_time) {
+  if (isApplicable('activation_elapsed_time') && a.activation_elapsed_time) {
     const elapsedMap: Record<string, string> = {
       under_30_mins: 'Less than 30 minutes elapsed since activation started',
       '30_to_120_mins': '30 minutes to 2 hours elapsed since activation started',
@@ -364,7 +393,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     facts.push(`User-reported wait time: ${elapsedMap[a.activation_elapsed_time] || a.activation_elapsed_time}.`);
   }
 
-  if (a.activation_device_status) {
+  if (isApplicable('activation_device_status') && a.activation_device_status) {
     const deviceStateMap: Record<string, string> = {
       stuck_activating: 'Device shows "Activating..." or spinning setup status',
       waiting_activation: 'Device shows "Waiting for Activation" / incomplete prompt',
@@ -377,38 +406,52 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     facts.push(`Device-reported indicator: ${deviceStateMap[a.activation_device_status] || a.activation_device_status}.`);
   }
 
-  if (a.restarted_device === 'yes') {
-    facts.push('User-reported action: You have already restarted the device.');
-  } else if (a.restarted_device === 'no') {
-    facts.push('User-reported action: The device has not been restarted yet.');
+  if (isApplicable('restarted_device')) {
+    if (a.restarted_device === 'yes') {
+      facts.push('User-reported action: You have already restarted the device.');
+    } else if (a.restarted_device === 'no') {
+      facts.push('User-reported action: The device has not been restarted yet.');
+    }
   }
 
-  if (a.plan_voice_capability === 'data_only') {
-    facts.push('User-reported plan type: Data-Only package (not independently verified by provider records).');
-  } else if (a.plan_voice_capability === 'voice_included') {
-    facts.push('User-reported plan type: Reported to include voice minutes and SMS (not independently verified by provider records).');
-  } else if (a.plan_voice_capability === 'not_sure') {
-    facts.push('Plan voice/SMS inclusions were reported as unconfirmed.');
+  if (isApplicable('plan_voice_capability')) {
+    if (a.plan_voice_capability === 'data_only') {
+      facts.push('User-reported plan type: Data-Only package (not independently verified by provider records).');
+    } else if (a.plan_voice_capability === 'voice_included') {
+      facts.push('User-reported plan type: Reported to include voice minutes and SMS (not independently verified by provider records).');
+    } else if (a.plan_voice_capability === 'not_sure') {
+      facts.push('Plan voice/SMS inclusions were reported as unconfirmed.');
+    }
   }
 
-  if (a.volte_status === 'no') {
-    facts.push('VoLTE / 4G Voice Calling is reported as switched OFF.');
-  } else if (a.volte_status === 'yes') {
-    facts.push('VoLTE / 4G Voice Calling is reported as switched ON.');
+  if (isApplicable('volte_status')) {
+    if (a.volte_status === 'no') {
+      facts.push('VoLTE / 4G Voice Calling is reported as switched OFF.');
+    } else if (a.volte_status === 'yes') {
+      facts.push('VoLTE / 4G Voice Calling is reported as switched ON.');
+    }
   }
 
-  if (session.location === 'international' || a.is_traveling_abroad === 'international') {
+  if (
+    session.location === 'international' ||
+    (isApplicable('is_traveling_abroad') && a.is_traveling_abroad === 'international')
+  ) {
     facts.push('Current location context: traveling internationally abroad.');
-  } else if (session.location === 'home_country' || a.is_traveling_abroad === 'home_country') {
+  } else if (
+    session.location === 'home_country' ||
+    (isApplicable('is_traveling_abroad') && a.is_traveling_abroad === 'home_country')
+  ) {
     facts.push('Current location context: in provider home country (domestic).');
   }
 
-  if (a.location_scope === 'specific_spot') {
-    facts.push('Issue scope reported: occurs only in a specific indoor, basement, or remote spot.');
-  } else if (a.location_scope === 'everywhere') {
-    facts.push('Issue scope reported: occurs across multiple locations.');
-  } else if (a.location_scope === 'just_landed') {
-    facts.push('Issue scope reported: recently arrived at the destination airport.');
+  if (isApplicable('location_scope')) {
+    if (a.location_scope === 'specific_spot') {
+      facts.push('Issue scope reported: occurs only in a specific indoor, basement, or remote spot.');
+    } else if (a.location_scope === 'everywhere') {
+      facts.push('Issue scope reported: occurs across multiple locations.');
+    } else if (a.location_scope === 'just_landed') {
+      facts.push('Issue scope reported: recently arrived at the destination airport.');
+    }
   }
 
   return facts;
@@ -702,8 +745,8 @@ export function extractPossibleCauses(
   }
 
   if (evaluation.category === 'Network coverage problem') {
-    causes.push('Physical building attenuation (concrete, basement, subterranean walls) or rural terrain blocking radio signals.');
-    causes.push('Possible temporary local tower maintenance if signal does not return outdoors.');
+    causes.push('Likely localized indoor building attenuation (concrete, basement, subterranean walls) or remote terrain — compare signal outdoors or near a window to confirm.');
+    causes.push('If No Service persists outdoors, check device restart, manual network selection, carrier lock status, and official provider status.');
     return causes;
   }
 
@@ -1592,13 +1635,13 @@ export function buildDiagnosticDiagram(
       branchBadge: lineOff
         ? 'eSIM Line Disabled in Settings'
         : isSpecificSpot
-        ? 'Location-Specific Signal Deadzone'
+        ? 'Likely Location-Specific Signal Drop (Test Outdoors)'
         : 'Network Registration / Tower Availability Check',
       branchTone: lineOff ? 'critical' : 'caution',
       branchExplanation: lineOff
         ? 'The eSIM line toggle is switched OFF, so the modem is not attempting tower registration.'
         : isSpecificSpot
-        ? 'No Service occurs only in a specific indoor, basement, or remote area — pointing to physical radio signal attenuation rather than APN settings.'
+        ? 'No Service is reported only in a specific indoor, basement, or remote area — localized signal shielding is a likely explanation pending an outdoor comparison test (APN edits do not fix No Service).'
         : `Your ${deviceLabel} shows No Service/SOS across locations despite an enabled ${providerName} eSIM. APN edits do not fix No Service; radio registration and carrier status must be checked first.`,
       nodes: [
         {
@@ -1612,11 +1655,17 @@ export function buildDiagnosticDiagram(
         {
           id: 'nosig-2',
           stageLabel: '2. eSIM Line & Device Status',
-          title: lineOff ? 'eSIM Line Toggle is OFF' : 'eSIM Enabled & Unlocked',
+          title: lineOff
+            ? 'eSIM Line Toggle is OFF'
+            : a.carrier_locked === 'unlocked'
+            ? 'eSIM Enabled & Unlocked'
+            : a.carrier_locked === 'locked'
+            ? 'Carrier-Locked Device Reported'
+            : 'eSIM Enabled (Verify Carrier Lock)',
           detail: lineOff
             ? 'Turn ON the eSIM line switch immediately in Cellular / SIM Manager.'
-            : `Profile listed: ${a.esim_installed === 'yes' ? 'Yes' : 'Check'}; Carrier lock: ${a.carrier_locked === 'unlocked' ? 'Unlocked' : 'Check'}.`,
-          status: lineOff ? 'critical' : 'confirmed',
+            : `Profile listed: ${a.esim_installed === 'yes' ? 'Yes' : 'Check'}; Carrier lock: ${a.carrier_locked === 'unlocked' ? 'Unlocked' : a.carrier_locked === 'locked' ? 'Locked' : 'Not yet verified'}.`,
+          status: lineOff || a.carrier_locked === 'locked' ? 'critical' : a.carrier_locked === 'unlocked' ? 'confirmed' : 'attention',
         },
         {
           id: 'nosig-3',
