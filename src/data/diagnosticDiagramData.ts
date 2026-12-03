@@ -503,29 +503,39 @@ export function extractProviderVerifiedFacts(
   }
 
   const policy = getActivationPolicyByProviderId(providerId);
+  const alreadyInstalledAndActive =
+    a.esim_installed === 'yes' &&
+    a.profile_matches_order === 'yes' &&
+    a.carrier_activation_status === 'active';
+  const isTravelActivation =
+    providerInfo.regionCategory === 'travel' ||
+    a.activation_order_type === 'travel_esim';
+
   if (policy && isActivationRelevant) {
-    const processType =
-      a.activation_order_type === 'number_port'
-        ? 'number_port'
-        : a.activation_order_type === 'sim_swap'
-        ? 'sim_swap'
-        : a.activation_order_type === 'travel_esim' || providerInfo.regionCategory === 'travel'
-        ? 'travel_esim'
-        : 'new_service';
+    if (!alreadyInstalledAndActive) {
+      const processType =
+        a.activation_order_type === 'number_port'
+          ? 'number_port'
+          : a.activation_order_type === 'sim_swap'
+          ? 'sim_swap'
+          : a.activation_order_type === 'travel_esim' || providerInfo.regionCategory === 'travel'
+          ? 'travel_esim'
+          : 'new_service';
 
-    const { label: processLabel, rule: timingRule } = getTimingRuleForProcess(policy, processType);
-    const timingStatusLabel =
-      timingRule.status === 'verified'
-        ? 'Verified official documentation'
-        : timingRule.status === 'partially_verified'
-        ? 'Partially verified'
-        : 'Unpublished / not verified in official provider docs';
+      const { label: processLabel, rule: timingRule } = getTimingRuleForProcess(policy, processType);
+      const timingStatusLabel =
+        timingRule.status === 'verified'
+          ? 'Verified official documentation'
+          : timingRule.status === 'partially_verified'
+          ? 'Partially verified'
+          : 'Unpublished / not verified in official provider docs';
 
-    facts.push(
-      `Provider activation timing (${processLabel} — ${timingStatusLabel}): ${timingRule.timeframeLabel}${timingRule.sourceUrl ? ` (${timingRule.sourceUrl})` : ''}`
-    );
+      facts.push(
+        `Provider activation timing (${processLabel} — ${timingStatusLabel}): ${timingRule.timeframeLabel}${timingRule.sourceUrl ? ` (${timingRule.sourceUrl})` : ''}`
+      );
+    }
 
-    if (policy.travelActivationTrigger) {
+    if (policy.travelActivationTrigger && isTravelActivation) {
       facts.push(`Travel activation trigger: ${policy.travelActivationTrigger}`);
     }
 
@@ -635,6 +645,23 @@ export function extractPossibleCauses(
   }
 
   if (evaluation.id === 'qr_profile_already_installed_check_activation') {
+    if (a.carrier_activation_status === 'active') {
+      causes.push(
+        `The ${providerName} eSIM for this order is already installed on your phone${
+          a.qr_error_symptom === 'already_used'
+            ? ', so rescanning the single-use QR code returns "Code no longer valid / Already used" because the token was already redeemed (this does not by itself mean the installed eSIM has failed).'
+            : ', so rescanning the QR code is unnecessary and does not mean the installed eSIM has failed.'
+        }`
+      );
+      causes.push(
+        'The existing installed eSIM line toggle, Mobile Data / voice SIM selection, or cellular network registration may simply need verification.'
+      );
+      causes.push(
+        `Only if the installed eSIM line itself fails to connect despite an Active account would ${providerName} need to inspect the existing profile and network registration.`
+      );
+      return causes;
+    }
+
     causes.push(
       `The ${providerName} eSIM for this order is already on your phone, so attempting to rescan the QR code is unnecessary and may fail optically or return a single-use token warning.`
     );
@@ -1019,6 +1046,13 @@ export function buildContextualWarnings(
 
   // ---------------- BLUE – INFORMATION WARNINGS ----------------
 
+  const alreadyInstalledAndActive =
+    a.esim_installed === 'yes' &&
+    a.profile_matches_order === 'yes' &&
+    a.carrier_activation_status === 'active';
+  const isTravelActivationOrder =
+    isTravelEsim || a.activation_order_type === 'travel_esim';
+
   if (
     session.problem === 'qr_code_error' ||
     session.problem === 'cant_install'
@@ -1035,7 +1069,7 @@ export function buildContextualWarnings(
         detail: `${providerName} supported setup methods: ${providerInfo.activationMethod}.`,
         stepNumber: findMatchingStepNumber(steps, ['manual', 'sm-dp', 'alternative', 'scan']),
       });
-    } else {
+    } else if (!alreadyInstalledAndActive) {
       warnings.push({
         id: 'info_activation_timing',
         severity: 'info',
@@ -1076,14 +1110,19 @@ export function buildContextualWarnings(
   }
 
   if (
-    session.problem === 'wont_activate' ||
-    evaluation.category === 'Activation problem'
+    (session.problem === 'wont_activate' ||
+      (evaluation.category === 'Activation problem' &&
+        session.problem !== 'qr_code_error' &&
+        session.problem !== 'cant_install')) &&
+    !alreadyInstalledAndActive
   ) {
     warnings.push({
       id: 'info_activation_timing_general',
       severity: 'info',
       title: 'Provider-Dependent Activation Timing',
-      message: `Activation timing depends on ${providerName}'s provisioning servers and, for travel eSIMs, may not complete until the device connects to a supported network at the destination.`,
+      message: isTravelActivationOrder
+        ? `Activation timing depends on ${providerName}'s provisioning servers and travel eSIMs may not complete activation until the device connects to a supported network at the destination.`
+        : `Activation timing depends on ${providerName}'s provisioning servers (${providerInfo.activationMethod}).`,
       stepNumber: findMatchingStepNumber(steps, ['wi-fi', 'portal', 'activation', 'restart']),
     });
   }
@@ -1181,9 +1220,12 @@ export function buildDiagnosticDiagram(
         ? 'info'
         : 'caution';
 
+    const isAccountActive = a.carrier_activation_status === 'active';
     const branchExplanation =
       isInstalled && matchesOrder
-        ? `Your ${deviceLabel} already lists the ${providerName} profile for this order. The flow bypasses QR re-scanning and checks provider activation status instead.`
+        ? isAccountActive
+          ? `Your ${deviceLabel} already lists the ${providerName} profile for this order and your account is Active. Rescanning the single-use QR code is unnecessary; verify the existing line is enabled and test cellular service.`
+          : `Your ${deviceLabel} already lists the ${providerName} profile for this order. The flow bypasses QR re-scanning and checks provider activation status instead.`
         : isInstalled
         ? `An eSIM profile is listed on your ${deviceLabel}, so the flow first checks whether it matches your current ${providerName} order before using alternative QR or manual SM-DP+ methods.`
         : `No eSIM profile is listed yet on your ${deviceLabel}. The flow treats this as a new eSIM awaiting installation and separates camera scanning checks from profile download failures.`;
@@ -1197,8 +1239,9 @@ export function buildDiagnosticDiagram(
       branchExplanation,
       profileStateComparison: {
         activeState,
-        alreadyInstalledLabel:
-          'Profile already listed in SIM settings: verify order match & provider activation status — do NOT reinstall if same order.',
+        alreadyInstalledLabel: isAccountActive
+          ? 'Profile already listed in SIM settings and account Active: verify existing line toggle ON & test service — do NOT delete or rescan.'
+          : 'Profile already listed in SIM settings: verify order match & provider activation status — do NOT reinstall if same order.',
         awaitingInstallationLabel:
           'New eSIM awaiting installation: resolve optical QR scan (second screen / Photos long-press) or use manual SM-DP+ details.',
       },
@@ -1252,25 +1295,38 @@ export function buildDiagnosticDiagram(
           stageLabel: '4. QR Scanning or Activation Checks',
           title:
             isInstalled && matchesOrder
-              ? 'Provider Activation Status Check'
+              ? isAccountActive
+                ? 'Existing Line & Service Check'
+                : 'Provider Activation Status Check'
               : isCameraNoDetect
               ? 'Alternative QR Scan & Manual SM-DP+'
               : 'Token & Network Handshake Check',
           detail:
             isInstalled && matchesOrder
-              ? `Check ${providerName} app/portal to confirm line provisioning is Active before requesting any replacement QR.`
+              ? isAccountActive
+                ? 'Confirm the existing eSIM line toggle is ON and test whether cellular service works ("Already used" does not mean the installed profile failed).'
+                : `Check ${providerName} app/portal to confirm line provisioning is Active before requesting any replacement QR.`
               : isCameraNoDetect
               ? `Separate optical scan failure from download failure: display QR on a second screen, use Settings > Add eSIM (or iOS Photos long-press), or enter SM-DP+ manually if supplied by ${providerName}.`
               : `Confirm stable Wi-Fi (no VPN), check whether the QR code was already redeemed, and inspect ${providerName} order status.`,
-          status: isAlreadyUsed || isCarrierError ? 'critical' : 'action',
-          badge: isInstalled && matchesOrder ? 'Check Activation' : isCameraNoDetect ? 'Alt Scan / Manual' : 'Verify Token',
+          status: (isAlreadyUsed && !(isInstalled && matchesOrder && isAccountActive)) || isCarrierError ? 'critical' : 'action',
+          badge:
+            isInstalled && matchesOrder
+              ? isAccountActive
+                ? 'Test Existing Line'
+                : 'Check Activation'
+              : isCameraNoDetect
+              ? 'Alt Scan / Manual'
+              : 'Verify Token',
         },
         {
           id: 'qr-5-solution',
           stageLabel: '5. Recommended Solution',
           title:
             isInstalled && matchesOrder
-              ? 'Keep Profile & Complete Activation'
+              ? isAccountActive
+                ? 'Keep Profile & Test Cellular Service'
+                : 'Keep Profile & Complete Activation'
               : isInstalled && !differentSim
               ? 'Match First, Then Alt Scan or Activate'
               : isAlreadyUsed
@@ -1278,7 +1334,9 @@ export function buildDiagnosticDiagram(
               : 'Install via Alt QR or Manual SM-DP+',
           detail:
             isInstalled && matchesOrder
-              ? `Do not delete or reinstall the eSIM. Confirm the line toggle is ON and verify activation with ${providerName}.`
+              ? isAccountActive
+                ? 'Do not delete or reinstall the eSIM. Confirm the installed line toggle is ON and verify cellular service connects.'
+                : `Do not delete or reinstall the eSIM. Confirm the line toggle is ON and verify activation with ${providerName}.`
               : isInstalled && !differentSim
               ? `If ICCID matches your order, do NOT reinstall—verify ${providerName} activation. If different SIM, use alternative QR scan or manual SM-DP+ entry.`
               : isAlreadyUsed
@@ -1291,7 +1349,10 @@ export function buildDiagnosticDiagram(
           id: 'qr-6-escalation',
           stageLabel: '6. Provider Escalation (If Necessary)',
           title: `Contact ${providerName} Support`,
-          detail: `Only after checking activation status in the ${providerName} app/portal, ask support to confirm line provisioning or reissue a replacement QR code if required.`,
+          detail:
+            isInstalled && matchesOrder && isAccountActive
+              ? `Escalate to ${providerName} only if the installed line itself fails to provide service; ask support to verify your existing profile and network registration.`
+              : `Only after checking activation status in the ${providerName} app/portal, ask support to confirm line provisioning or reissue a replacement QR code if required.`,
           status: 'escalation',
           badge: 'If Unresolved',
         },

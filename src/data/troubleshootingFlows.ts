@@ -307,6 +307,54 @@ export function generateTroubleshootingPlan(
     // Case 1: Profile IS already installed and matches the current order
     if (isInstalled && matchesOrder) {
       const steps: DraftTroubleshootingStep[] = [];
+      const isAccountActive = answers.carrier_activation_status === 'active';
+
+      if (isAccountActive) {
+        steps.push({
+          title: `Verify Existing ${providerName} Line Is Enabled & Test Cellular Service (Do Not Delete)`,
+          whatToCheck: `Your matching ${providerName} eSIM is already installed and your account is Active, so you do not need to scan the QR code again — ${
+            isAlreadyUsed
+              ? 'a "Code no longer valid / Already used" response simply reflects that the single-use QR token was already redeemed and does not by itself mean your installed eSIM has failed.'
+              : 'rescanning the QR code is unnecessary and does not mean your installed eSIM has failed.'
+          } Do NOT delete the installed eSIM profile. Open SIM settings, confirm the existing line toggle is ON (and selected for Mobile Data if applicable), and check whether cellular service actually works.`,
+          devicePath: getDeviceSpecificPath(brand, 'sim_manager'),
+          expectedResult: 'Installed eSIM line is switched ON and cellular signal / data works normally.',
+          ifItWorks: 'No further action needed — ignore the consumed QR code and do not delete this eSIM.',
+          ifItDoesNotWork: 'Continue to Step 2 only if the installed line itself fails to provide service.',
+        });
+
+        if (answers.restarted_device !== 'yes') {
+          steps.push({
+            title: 'Restart Phone to Refresh the Installed eSIM',
+            whatToCheck: 'Power off your phone completely for 30–60 seconds and turn it back on to refresh the installed profile state without deleting it.',
+            expectedResult: 'Device re-initializes the installed eSIM profile and connects to the carrier.',
+            ifItWorks: 'Service connects normally on the existing eSIM.',
+            ifItDoesNotWork: 'If the installed line still fails to provide service after restart, continue to the next step.',
+          });
+        }
+
+        const recoveryPolicyNote = providerInfo.activationPolicy?.reinstallPolicySummary
+          ? ` (${providerInfo.activationPolicy.reinstallPolicySummary})`
+          : '';
+
+        steps.push({
+          title: `Escalate to ${providerName} Only If the Installed Line Fails to Provide Service`,
+          whatToCheck: `Escalate to ${providerName} only if the already-installed matching eSIM line fails to register or provide cellular service after verifying the line toggle is ON. Do NOT delete the eSIM blindly — ask ${providerName} to verify your existing installed profile and network registration${recoveryPolicyNote}.`,
+          expectedResult: `${providerName} verifies the existing installed eSIM profile and network registration on your Active line.`,
+          ifItWorks: 'Existing profile registers and provides cellular service.',
+          ifItDoesNotWork: `Follow ${providerName}'s official transfer or restore process rather than deleting the profile unguided.`,
+        });
+
+        return {
+          troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
+          whenToEscalate: `Escalate to ${providerName} support only if the existing installed eSIM line is enabled and fails to provide cellular service. Do not delete the eSIM or keep rescanning the single-use QR code.`,
+          escalationMessage: `My ${providerName} account is Active and the matching eSIM profile for this order is already installed on my device${
+            isAlreadyUsed
+              ? ' (rescanning the single-use QR code shows "Code no longer valid / Already used")'
+              : ''
+          }. However, the installed eSIM line itself is not providing cellular service as expected. Please verify my existing profile and network registration without deleting the profile first.`,
+        };
+      }
 
       if (answers.esim_enabled !== 'yes') {
         steps.push({
@@ -319,15 +367,13 @@ export function generateTroubleshootingPlan(
         });
       }
 
-      if (answers.carrier_activation_status !== 'active') {
-        steps.push({
-          title: `Check Activation Status in ${providerName} App / Portal`,
-          whatToCheck: `Log in to your ${providerName} account or app (${providerInfo.activationMethod}) to verify whether backend provisioning is still pending or requires completion.`,
-          expectedResult: 'Service status is confirmed Active in your provider account.',
-          ifItWorks: 'Account is Active. Allow a few minutes or toggle Airplane Mode to register.',
-          ifItDoesNotWork: 'If provisioning remains pending or incomplete, continue to Step 2.',
-        });
-      }
+      steps.push({
+        title: `Check Activation Status in ${providerName} App / Portal`,
+        whatToCheck: `Log in to your ${providerName} account or app (${providerInfo.activationMethod}) to verify whether backend provisioning is still pending or requires completion.`,
+        expectedResult: 'Service status is confirmed Active in your provider account.',
+        ifItWorks: 'Account is Active. Allow a few minutes or toggle Airplane Mode to register.',
+        ifItDoesNotWork: 'If provisioning remains pending or incomplete, continue to Step 2.',
+      });
 
       if (answers.restarted_device !== 'yes') {
         steps.push({
