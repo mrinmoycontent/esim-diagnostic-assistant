@@ -181,6 +181,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
     (session.answers?.esim_installed === 'yes' ||
       evaluation.id === 'qr_profile_already_installed_check_activation' ||
       evaluation.id === 'qr_profile_listed_identity_unconfirmed' ||
+      evaluation.id === 'esim_not_installed_in_settings' ||
       evaluation.id === 'carrier_activation_pending' ||
       evaluation.id === 'qr_activation_pending' ||
       (session.answers?.esim_installed !== 'no' &&
