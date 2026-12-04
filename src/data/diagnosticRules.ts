@@ -347,46 +347,48 @@ function evaluateDiagnosisInternal(
     issue !== 'cant_install' &&
     issue !== 'wont_activate'
   ) {
+    const recoveryPolicy = providerInfo.activationPolicy?.reinstallPolicySummary
+      ? providerInfo.activationPolicy.reinstallPolicySummary
+      : `${providerName} QR codes may only support single installation; check provider policy before attempting reissue.`;
     return {
       id: 'esim_not_installed_in_settings',
       title: 'eSIM Profile Not Found in Device Settings',
       evidenceStrength: 'High',
       confidence: 'High',
       category: 'Installation problem',
-      summaryReason: `Your ${providerName} eSIM profile does not appear in your phone's SIM settings. The profile was either never downloaded or the installation process did not complete.`,
+      summaryReason: `No ${providerName} eSIM profile was found in your ${model || 'device'}'s SIM settings. Because the profile is missing, network connectivity cannot succeed until the profile is verified and installed.`,
       whyIdentified: [
-        'You indicated the eSIM profile is not listed in your Cellular / SIM Manager settings.',
-        'Without the downloaded profile, the device cannot communicate with any cellular network.',
+        'You indicated the eSIM profile is missing / not listed in your device SIM settings.',
+        'Without an installed profile in SIM settings, the device cannot connect to any mobile network and requires installation recovery rather than connectivity troubleshooting.',
+        SAFE_DEFAULT_DELETE_WARNING,
       ],
       solutionSteps: renumberSolutionSteps([
         {
-          title: 'Install the eSIM Profile',
-          instruction:
-            brand === 'apple'
-              ? 'Go to Settings > Cellular > Add eSIM > Scan the QR code from your confirmation email.'
-              : brand === 'samsung'
-              ? 'Go to Settings > Connections > SIM manager > Add eSIM > Scan QR code.'
-              : 'Go to Settings > Network & internet > SIMs > Add eSIM.',
+          title: `Verify Your ${providerName} Order`,
+          instruction: `Log in to your ${providerName} account (${providerInfo.activationMethod}) or order confirmation email to verify that your eSIM order is confirmed and assigned to your line.`,
+        },
+        {
+          title: 'Verify QR Redemption & Activation Profile Status',
+          instruction: `Check whether your original eSIM QR code or activation profile is still unused/valid or already redeemed. ${recoveryPolicy}`,
+        },
+        {
+          title: `Check ${providerName} Installation Instructions`,
+          instruction: `Follow ${providerName}'s official installation instructions (${providerInfo.activationMethod}${providerInfo.supportWebsite ? ` — ${providerInfo.supportWebsite}` : ''}) and verify device prerequisites before retrying setup.`,
           pathBadge: getSimPath(),
         },
-        ...(answers.wifi_stable_during_install !== 'yes'
-          ? [
-              {
-                title: 'Verify Stable Wi-Fi Connection',
-                instruction:
-                  'Ensure your device is connected to reliable Wi-Fi during the installation process.',
-              },
-            ]
-          : []),
         {
-          title: 'Enable the Line After Installation',
-          instruction:
-            'Once the profile appears in your SIM list, toggle the line to ON and assign Mobile Data to it.',
+          title: 'Install Using Stable Wi-Fi (If Activation Profile Remains Valid)',
+          instruction: `If ${providerName} confirms the activation profile/QR code remains valid, connect to stable private Wi-Fi (VPN off) and add the eSIM in ${getSimPath()}. Do not delete any other existing SIM/eSIM profiles.`,
+          pathBadge: getSimPath(),
+        },
+        {
+          title: `Contact ${providerName} for Profile Verification or Reissue`,
+          instruction: `If the profile is missing and the original QR code was already redeemed, expired, or fails to install over stable Wi-Fi, contact ${providerName} support to verify profile status or reissue replacement installation credentials.`,
         },
       ]),
-      providerSpecificNote: `${providerName} installation instructions: ${providerInfo.activationMethod}.`,
+      providerSpecificNote: `${providerName} setup & QR policy: ${providerInfo.activationMethod}. ${recoveryPolicy}`,
       preventionAdvice:
-        'Always verify the eSIM appears in your SIM list before troubleshooting network settings.',
+        `${SAFE_DEFAULT_DELETE_WARNING} Verify your order and QR/activation status over stable Wi-Fi before installing.`,
     };
   }
 

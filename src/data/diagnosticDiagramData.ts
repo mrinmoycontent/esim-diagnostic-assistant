@@ -234,6 +234,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
   const activeQuestionIds = new Set(
     getQuestionsForIssue(session.problem, a).map((q) => q.id)
   );
+  const profileMissing = a.esim_installed === 'no';
   const isApplicable = (questionId: string) => activeQuestionIds.has(questionId);
 
   facts.push(`Reported symptom: ${symptomTitle}.`);
@@ -251,7 +252,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     }
   }
 
-  if (isApplicable('profile_matches_order')) {
+  if (!profileMissing && isApplicable('profile_matches_order')) {
     if (a.profile_matches_order === 'yes') {
       facts.push('You confirmed the listed eSIM profile matches your current order.');
     } else if (a.profile_matches_order === 'no') {
@@ -263,7 +264,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     }
   }
 
-  if (isApplicable('esim_enabled')) {
+  if (!profileMissing && isApplicable('esim_enabled')) {
     if (a.esim_enabled === 'yes') {
       facts.push('The eSIM line toggle is reported as switched ON.');
     } else if (a.esim_enabled === 'no') {
@@ -307,7 +308,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     }
   }
 
-  if (isApplicable('signal_bars')) {
+  if (!profileMissing && isApplicable('signal_bars')) {
     if (a.signal_bars === 'yes') {
       facts.push(
         'Signal bars / carrier indicator are visible on the device (confirms radio reception, not necessarily active data routing or plan allowance).'
@@ -319,7 +320,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     }
   }
 
-  if (isApplicable('mobile_data_turned_on')) {
+  if (!profileMissing && isApplicable('mobile_data_turned_on')) {
     if (a.mobile_data_turned_on === 'yes') {
       facts.push('Master Mobile / Cellular Data toggle is switched ON.');
     } else if (a.mobile_data_turned_on === 'no') {
@@ -327,7 +328,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     }
   }
 
-  if (isApplicable('esim_selected_for_data')) {
+  if (!profileMissing && isApplicable('esim_selected_for_data')) {
     if (a.esim_selected_for_data === 'yes') {
       facts.push('This eSIM is assigned as the active Mobile Data line.');
     } else if (a.esim_selected_for_data === 'no') {
@@ -337,7 +338,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     }
   }
 
-  if (isApplicable('roaming_enabled')) {
+  if (!profileMissing && isApplicable('roaming_enabled')) {
     if (a.roaming_enabled === 'yes' || a.data_roaming_on === 'yes') {
       if (
         session.location === 'home_country' &&
@@ -363,7 +364,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     }
   }
 
-  if (isApplicable('apn_configured')) {
+  if (!profileMissing && isApplicable('apn_configured')) {
     if (a.apn_configured === 'yes') {
       facts.push('APN settings were reported as matching provider instructions or carrier defaults.');
     } else if (a.apn_configured === 'no') {
@@ -419,7 +420,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     facts.push(`Device-reported indicator: ${deviceStateMap[a.activation_device_status] || a.activation_device_status}.`);
   }
 
-  if (isApplicable('restarted_device')) {
+  if (!profileMissing && isApplicable('restarted_device')) {
     if (a.restarted_device === 'yes') {
       facts.push('User-reported action: You have already restarted the device.');
     } else if (a.restarted_device === 'no') {
@@ -437,7 +438,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     }
   }
 
-  if (isApplicable('volte_status')) {
+  if (!profileMissing && isApplicable('volte_status')) {
     if (a.volte_status === 'no') {
       facts.push('VoLTE / 4G Voice Calling is reported as switched OFF.');
     } else if (a.volte_status === 'yes') {
@@ -457,7 +458,7 @@ export function extractConfirmedFacts(session: DiagnosticSession): string[] {
     facts.push('Current location context: in provider home country (domestic).');
   }
 
-  if (isApplicable('location_scope')) {
+  if (!profileMissing && isApplicable('location_scope')) {
     if (a.location_scope === 'specific_spot') {
       facts.push('Issue scope reported: occurs only in a specific indoor, basement, or remote spot.');
     } else if (a.location_scope === 'everywhere') {
@@ -485,10 +486,15 @@ export function extractProviderVerifiedFacts(
   const a = session.answers || {};
   const facts: string[] = [];
 
+  const isMissingProfileInstall =
+    evaluation?.id === 'esim_not_installed_in_settings' ||
+    evaluation?.category === 'Installation problem' ||
+    a.esim_installed === 'no';
   const isInstallOrActivationIssue =
     session.problem === 'cant_install' ||
     session.problem === 'qr_code_error' ||
-    session.problem === 'wont_activate';
+    session.problem === 'wont_activate' ||
+    isMissingProfileInstall;
   const isVoiceOrSmsIssue =
     session.problem === 'calls_dont_work' || session.problem === 'sms_doesnt_work';
   const isActivationRelevant =
@@ -555,7 +561,9 @@ export function extractProviderVerifiedFacts(
   }
 
   const apnRecord = providerInfo.apnRecord;
-  if (isInstallOrActivationIssue) {
+  if (isMissingProfileInstall && session.problem !== 'cant_install' && session.problem !== 'qr_code_error' && session.problem !== 'wont_activate') {
+    // Missing eSIM profile on post-install symptom: omit APN configuration notes until installation completes
+  } else if (isInstallOrActivationIssue) {
     facts.push(
       `APN applicability (${providerName}): Manual APN settings are not used for eSIM profile download or carrier activation and apply only to data routing after activation.`
     );
@@ -604,6 +612,7 @@ export function extractProviderVerifiedFacts(
   if (
     providerInfo.supportDirectory?.networkStatusPage &&
     evaluation?.id !== 'travel_esim_awaiting_destination' &&
+    !isMissingProfileInstall &&
     (session.problem === 'signal_no_internet' ||
       session.problem === 'slow_internet' ||
       session.problem === 'installed_no_signal' ||
@@ -739,8 +748,9 @@ export function extractPossibleCauses(
   }
 
   if (evaluation.id === 'esim_not_installed_in_settings') {
-    causes.push('The eSIM profile download was never completed or was cancelled before saving to SIM settings.');
-    causes.push('A single-use activation code may require provider verification if an earlier attempt failed mid-download.');
+    causes.push('The eSIM profile download was never completed, failed during setup, or was removed from device SIM settings.');
+    causes.push('The provider order or single-use QR / activation profile may already have been redeemed, expired, or require verification/reissue.');
+    causes.push('Unstable Wi-Fi, VPN interference, or incomplete installation prerequisites may have prevented profile download.');
     return causes;
   }
 
@@ -1006,12 +1016,16 @@ export function buildContextualWarnings(
     session.problem === 'cant_install' ||
     evaluation.category === 'Installation problem'
   ) {
+    const providerQrPolicy =
+      getActivationPolicyByProviderId(providerInfo.id)?.reinstallPolicySummary ||
+      `Check ${providerName}'s reinstallation and QR reissue policy first.`;
     warnings.push({
       id: 'caution_single_use_qr',
       severity: 'caution',
-      title: 'QR Codes May Be Single-Use',
-      message: `Many ${providerName} eSIM QR codes can only be redeemed once. Check provider activation status and ${providerName}'s reinstallation policy before deleting an eSIM or requesting a replacement QR code.`,
-      stepNumber: findMatchingStepNumber(steps, ['activation status', 'qr', 'scan', 'manual', 'reinstallation policy']),
+      title: `DO NOT DELETE Profiles & Check ${providerName} QR Policy`,
+      message: `${SAFE_DEFAULT_DELETE_WARNING} Many ${providerName} eSIM QR codes can only be redeemed once—check order and QR redemption status before requesting a replacement.`,
+      detail: `${providerName} policy: ${providerQrPolicy}`,
+      stepNumber: findMatchingStepNumber(steps, ['activation status', 'qr', 'scan', 'manual', 'reinstallation policy', 'redemption', 'reissue']),
     });
   }
 
@@ -1115,6 +1129,9 @@ export function buildContextualWarnings(
 
   if (
     a.apn_configured !== 'yes' &&
+    a.esim_installed !== 'no' &&
+    evaluation.id !== 'esim_not_installed_in_settings' &&
+    evaluation.category !== 'Installation problem' &&
     (evaluation.category === 'APN/configuration problem' ||
       evaluation.category === 'Mobile data configuration problem' ||
       session.problem === 'signal_no_internet')
@@ -1198,6 +1215,9 @@ export function buildContextualWarnings(
       evaluation.category === 'Network coverage problem') &&
     evaluation.id !== 'travel_esim_awaiting_destination' &&
     evaluation.id !== 'signal_contradiction_clarification_needed' &&
+    evaluation.id !== 'esim_not_installed_in_settings' &&
+    evaluation.category !== 'Installation problem' &&
+    a.esim_installed !== 'no' &&
     warnings.filter((w) => w.severity === 'info').length === 0
   ) {
     warnings.push({

@@ -590,6 +590,74 @@ export function generateTroubleshootingPlan(
   }
 
   // --------------------------------------------------------------------------
+  // MISSING PROFILE RECOVERY FLOW (`esim_installed === 'no'` on non-QR/wont_activate/cant_install)
+  // Must execute BEFORE FLOW 1/2/5/6 so missing profiles never get Airplane Mode,
+  // manual network selection, APN, roaming, or outage instructions.
+  // --------------------------------------------------------------------------
+  if (
+    evaluation.id === 'esim_not_installed_in_settings' &&
+    issue !== 'cant_install' &&
+    issue !== 'wont_activate'
+  ) {
+    const policySummary =
+      providerInfo.activationPolicy?.reinstallPolicySummary ||
+      `${providerName} QR codes may only support single-use installation; verify policy before requesting a replacement.`;
+    const steps: DraftTroubleshootingStep[] = [
+      {
+        title: `Verify Your ${providerName} Order Status`,
+        whatToCheck: `Log in to your ${providerName} customer portal or order confirmation email to confirm that your eSIM order is confirmed and assigned to your line.`,
+        expectedResult: `Order confirmation shows your ${providerName} eSIM service is issued and ready for installation.`,
+        ifItWorks: 'Proceed to Step 2 to check QR/activation token status.',
+        ifItDoesNotWork: `Contact ${providerName} support if no active eSIM order appears on your account.`,
+      },
+      {
+        title: 'Verify QR Redemption & Activation Profile Status',
+        whatToCheck: `Check in your ${providerName} account whether the original eSIM QR code or activation profile is still unused/valid or was already redeemed. ${policySummary}`,
+        expectedResult: 'Confirmed whether your existing QR code/activation profile remains valid for installation or needs reissue.',
+        ifItWorks: 'If still valid, proceed to Step 3 to follow installation instructions.',
+        ifItDoesNotWork: 'If already redeemed or expired, proceed to Step 5 to request profile verification or reissue.',
+      },
+      {
+        title: `Check ${providerName} Installation Instructions`,
+        whatToCheck: `Review ${providerName}'s official eSIM installation steps (${providerInfo.activationMethod}${providerInfo.supportWebsite ? ` — ${providerInfo.supportWebsite}` : ''}) and ensure your ${model || 'device'} is carrier-unlocked and EID-compatible before starting.`,
+        devicePath: getDeviceSpecificPath(brand, 'sim_manager'),
+        expectedResult: `Setup steps and device prerequisites match ${providerName}'s instructions.`,
+        ifItWorks: 'Proceed to Step 4 to install over stable Wi-Fi.',
+        ifItDoesNotWork: `Use ${providerName}'s support resources or official app workflow before proceeding.`,
+      },
+      {
+        title: 'Install Using Stable Wi-Fi (If Activation Profile Remains Valid)',
+        whatToCheck: `If ${providerName} confirms your activation profile/QR code remains valid, connect to a stable private Wi-Fi network (VPN off) and add the eSIM in device SIM settings. Do not delete any other existing SIM/eSIM profiles on your device.`,
+        devicePath: getDeviceSpecificPath(brand, 'manual_qr'),
+        expectedResult: `Your ${providerName} eSIM profile downloads cleanly and appears in device SIM settings.`,
+        ifItWorks: 'Profile appears in SIM settings and can be switched ON.',
+        ifItDoesNotWork: 'If download fails or returns an invalid/used error, proceed to Step 5.',
+      },
+      {
+        title: `Contact ${providerName} for Profile Verification or Reissue`,
+        whatToCheck: `If the eSIM profile remains missing from SIM settings or the QR/activation token was already redeemed or expired, contact ${providerName} support to verify reservation status and reissue replacement installation credentials.`,
+        expectedResult: `${providerName} verifies the eSIM reservation or issues a replacement QR code/profile.`,
+        ifItWorks: 'Replacement eSIM installs cleanly over stable Wi-Fi.',
+        ifItDoesNotWork: `Follow ${providerName} support's escalation guidance for provisioning verification.`,
+      },
+    ];
+
+    const lockDescription = describeCarrierLockForEscalation(answers.carrier_locked);
+    const activationSuffix =
+      answers.carrier_activation_status === 'active'
+        ? '; my account shows Active'
+        : answers.carrier_activation_status === 'pending'
+        ? '; my account activation status shows pending'
+        : '';
+
+    return {
+      troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
+      whenToEscalate: `Escalate to ${providerName} support if no eSIM profile appears in your device SIM settings and your original QR code or activation profile is missing, already redeemed, expired, or fails to install over stable Wi-Fi.`,
+      escalationMessage: `My ${providerName} eSIM profile is missing from SIM settings on my ${model || brand} (${lockDescription}${activationSuffix}). I cannot see an installed eSIM line on the phone. Please verify my order and QR/activation profile redemption status and reissue replacement installation credentials if required.`,
+    };
+  }
+
+  // --------------------------------------------------------------------------
   // FLOW 1: "eSIM installed but no signal" (installed_no_signal / no_signal)
   // --------------------------------------------------------------------------
   const isVoiceSmsWithoutSignalDrop =
