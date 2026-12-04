@@ -156,6 +156,9 @@ export function resolveDiagnosticFlowType(
         evaluation.category === 'Carrier/network registration problem')) ||
     evaluation.id === 'domestic_network_registration_failed' ||
     evaluation.id === 'local_deadzone_signal_drop' ||
+    evaluation.id === 'local_weak_intermittent_reception' ||
+    evaluation.id === 'signal_visible_connectivity_check' ||
+    evaluation.id === 'signal_contradiction_clarification_needed' ||
     evaluation.id === 'manual_network_search_required' ||
     (evaluation.id === 'esim_line_disabled' && answers.signal_bars === 'no')
   ) {
@@ -194,6 +197,7 @@ export function resolveDiagnosticSeverity(
 
   // Missing Wi-Fi, unconfirmed profile identity, roaming off, no service, activation pending -> caution
   if (
+    evaluation.id === 'signal_contradiction_clarification_needed' ||
     session.answers?.wifi_stable_during_install === 'no' ||
     session.answers?.roaming_enabled === 'no' ||
     session.answers?.data_roaming_on === 'no' ||
@@ -786,6 +790,11 @@ export function extractPossibleCauses(
   }
 
   if (evaluation.category === 'Network coverage problem') {
+    if (a.signal_bars === 'yes') {
+      causes.push('Likely localized indoor building attenuation (concrete, basement, subterranean walls) or remote terrain causing weak or intermittent reception — compare signal strength and stability outdoors or near a window to confirm.');
+      causes.push('If weak or intermittent reception persists outdoors, check device restart, manual network selection, carrier lock status, and official provider status.');
+      return causes;
+    }
     causes.push('Likely localized indoor building attenuation (concrete, basement, subterranean walls) or remote terrain — compare signal outdoors or near a window to confirm.');
     causes.push('If No Service persists outdoors, check device restart, manual network selection, carrier lock status, and official provider status.');
     return causes;
@@ -800,7 +809,27 @@ export function extractPossibleCauses(
     return causes;
   }
 
+  if (evaluation.id === 'signal_contradiction_clarification_needed') {
+    causes.push('Primary symptom ("Signal available but no internet") and signal status answer ("No Service / SOS") contradict each other — confirm the actual status bar indicator on your eSIM line first.');
+    causes.push('If the status bar truly shows No Service / SOS, investigate radio registration, manual network selection, and coverage; if it shows signal bars, investigate Mobile Data, SIM assignment, Data Roaming, APN, and plan balance.');
+    return causes;
+  }
+
+  if (evaluation.id === 'voice_plan_routing_or_barring_issue') {
+    causes.push('Signal bars confirm radio tower reception (not No Service/SOS); failing calls or carrier SMS likely stem from Dual-SIM voice/Messages line selection, package terms, or carrier-side call/SMS barring.');
+    causes.push(`Voice/SMS provisioning on ${providerName}'s carrier core may need verification or a service refresh.`);
+    return causes;
+  }
+
   if (evaluation.category === 'Carrier/network registration problem') {
+    if (a.signal_bars === 'yes') {
+      causes.push(`Signal bars are reported as visible (not confirmed No Service/SOS); verify whether those bars belong to this ${providerName} eSIM and whether carrier service provisioning or mobile data/line settings are blocking connectivity.`);
+      causes.push('Line provisioning, SIM service refresh on the carrier core, or active data/voice SIM assignment may be required.');
+      if (a.location_scope === 'everywhere') {
+        causes.push('Possible provider-side service provisioning issue or unconfirmed local network disruption (check official status page).');
+      }
+      return causes;
+    }
     causes.push(`Device modem failed automatic registration with ${providerName} host network towers.`);
     causes.push('Line provisioning or SIM authentication on the carrier core may require a service refresh.');
     if (a.location_scope === 'everywhere') {
@@ -1152,18 +1181,33 @@ export function buildContextualWarnings(
     });
   }
 
+  if (evaluation.id === 'signal_contradiction_clarification_needed') {
+    warnings.push({
+      id: 'caution_signal_contradiction',
+      severity: 'caution',
+      title: 'Conflicting Signal Answers — Verify Status Bar First',
+      message: `Your answers reported both "Signal available but no internet" and "No Service / SOS". Confirm whether your ${providerName} eSIM shows signal bars or No Service before applying fixes.`,
+      detail: SAFE_DEFAULT_DELETE_WARNING,
+      stepNumber: findMatchingStepNumber(steps, ['status bar', 'signal indicator']),
+    });
+  }
+
   if (
     (session.problem === 'installed_no_signal' ||
       evaluation.category === 'Carrier/network registration problem' ||
       evaluation.category === 'Network coverage problem') &&
     evaluation.id !== 'travel_esim_awaiting_destination' &&
+    evaluation.id !== 'signal_contradiction_clarification_needed' &&
     warnings.filter((w) => w.severity === 'info').length === 0
   ) {
     warnings.push({
       id: 'info_device_network_settings',
       severity: 'info',
       title: 'Device-Specific Manual Network Selection Note',
-      message: 'Manual network selection is an optional step available only when supported by your device and carrier eSIM bundle. Never delete an installed eSIM profile when troubleshooting No Service.',
+      message:
+        a.signal_bars === 'yes'
+          ? 'Manual network selection is an optional step available only when supported by your device and carrier eSIM bundle. Never delete an installed eSIM profile when troubleshooting weak, intermittent, or connectivity issues.'
+          : 'Manual network selection is an optional step available only when supported by your device and carrier eSIM bundle. Never delete an installed eSIM profile when troubleshooting No Service.',
       stepNumber: findMatchingStepNumber(steps, ['available network', 'manual network']),
     });
   }
@@ -1739,31 +1783,107 @@ export function buildDiagnosticDiagram(
   // FLOW 6: NO SERVICE / SOS
   // =========================================================================
   if (flowType === 'no_service_sos') {
+    const isSignalContradiction =
+      evaluation.id === 'signal_contradiction_clarification_needed';
+    if (isSignalContradiction) {
+      return {
+        flowType: 'no_service_sos',
+        flowTitle: 'Signal Status Clarification Flow',
+        flowSubtitle: `Resolving conflicting signal answers (Signal available vs. No Service / SOS) for ${deviceLabel} on ${providerName}`,
+        branchBadge: 'Conflicting Signal Answers — Verify Status Bar First',
+        branchTone: 'caution',
+        branchExplanation:
+          'Your answers reported both "Signal available but no internet" and "No Service / SOS". Confirm your actual eSIM status bar indicator first to follow either the radio registration path or the mobile data path.',
+        nodes: [
+          {
+            id: 'clarify-1',
+            stageLabel: '1. Reported Symptom',
+            title: symptomTitle,
+            detail:
+              'Reported "Signal available but no internet" together with "No Service / SOS" — actual status bar confirmation is required.',
+            status: 'attention',
+            badge: 'Clarification Needed',
+          },
+          {
+            id: 'clarify-2',
+            stageLabel: '2. Verify Status Bar Indicator',
+            title: 'Inspect Active eSIM Signal Meter',
+            detail:
+              'Open Control Center / Quick Settings to confirm whether this specific eSIM displays signal bars/4G/5G or No Service / SOS.',
+            status: 'action',
+            badge: 'Check First',
+          },
+          {
+            id: 'clarify-3',
+            stageLabel: '3. If No Service / SOS (Zero Bars)',
+            title: 'Follow Radio Registration Path',
+            detail:
+              'Toggle Airplane Mode 15s, test outdoors, check Manual Network Selection, and verify official carrier status.',
+            status: 'attention',
+          },
+          {
+            id: 'clarify-4',
+            stageLabel: '4. If Signal Bars Are Visible',
+            title: 'Follow Mobile Data Path',
+            detail:
+              'Check Master Mobile Data ON, active Data SIM selection, Data Roaming (if abroad/travel), APN, and remaining plan balance.',
+            status: 'action',
+          },
+          {
+            id: 'clarify-5',
+            stageLabel: '5. Provider Escalation',
+            title: `Escalate After Confirming Signal State (${providerName})`,
+            detail: `Share whether the eSIM shows No Service/SOS or visible signal bars without data with ${providerName} support. Do not delete the eSIM profile.`,
+            status: 'escalation',
+          },
+        ],
+      };
+    }
+
     const isSpecificSpot = a.location_scope === 'specific_spot';
     const lineOff = a.esim_enabled === 'no';
+    const hasVisibleSignal = a.signal_bars === 'yes';
     return {
       flowType: 'no_service_sos',
-      flowTitle: 'No Service / SOS Radio Registration Flow',
-      flowSubtitle: `Radio-layer isolation (line state, tower registration, coverage, and carrier refresh) for ${deviceLabel}`,
+      flowTitle: hasVisibleSignal
+        ? isSpecificSpot
+          ? 'Location-Specific Weak / Intermittent Reception Flow'
+          : 'Signal Visible — Network Connectivity & Carrier Service Flow'
+        : 'No Service / SOS Radio Registration Flow',
+      flowSubtitle: hasVisibleSignal
+        ? `Reception, line assignment, and carrier service isolation (signal bars visible) for ${deviceLabel}`
+        : `Radio-layer isolation (line state, tower registration, coverage, and carrier refresh) for ${deviceLabel}`,
       branchBadge: lineOff
         ? 'eSIM Line Disabled in Settings'
         : isSpecificSpot
-        ? 'Likely Location-Specific Signal Drop (Test Outdoors)'
+        ? hasVisibleSignal
+          ? 'Likely Location-Specific Weak / Intermittent Reception (Test Outdoors)'
+          : 'Likely Location-Specific Signal Drop (Test Outdoors)'
+        : hasVisibleSignal
+        ? 'Signal Bars Visible — Connectivity & Carrier Service Check'
         : 'Network Registration / Tower Availability Check',
       branchTone: lineOff ? 'critical' : 'caution',
       branchExplanation: lineOff
         ? 'The eSIM line toggle is switched OFF, so the modem is not attempting tower registration.'
         : isSpecificSpot
-        ? 'No Service is reported only in a specific indoor, basement, or remote area — localized signal shielding is a likely explanation pending an outdoor comparison test (APN edits do not fix No Service).'
+        ? hasVisibleSignal
+          ? 'Signal bars are reported as visible and connectivity issues occur only in a specific indoor, basement, or remote area — pointing to likely location-specific weak or intermittent reception rather than confirmed No Service/SOS, pending an outdoor comparison test.'
+          : 'No Service is reported only in a specific indoor, basement, or remote area — localized signal shielding is a likely explanation pending an outdoor comparison test (APN edits do not fix No Service).'
+        : hasVisibleSignal
+        ? `Your ${deviceLabel} reports visible signal bars on the enabled ${providerName} eSIM rather than confirmed No Service/SOS; confirm which SIM shows bars, check mobile data/line settings, and inspect carrier service provisioning.`
         : `Your ${deviceLabel} shows No Service/SOS${a.location_scope === 'everywhere' ? ' across locations' : ''} despite an enabled ${providerName} eSIM. APN edits do not fix No Service; radio registration and carrier status must be checked first.`,
       nodes: [
         {
           id: 'nosig-1',
           stageLabel: '1. Reported Symptom',
           title: symptomTitle,
-          detail: 'Device displays No Service, SOS Only, or zero signal bars.',
-          status: 'critical',
-          badge: 'No Signal',
+          detail: hasVisibleSignal
+            ? isSpecificSpot
+              ? 'Signal bars are reported as visible (not confirmed No Service/SOS or zero signal), with weak or intermittent reception in a specific indoor, basement, or remote spot.'
+              : 'Signal bars are reported as visible (not confirmed No Service/SOS or zero signal); network connectivity and carrier service registration need verification.'
+            : 'Device displays No Service, SOS Only, or zero signal bars.',
+          status: hasVisibleSignal ? 'attention' : 'critical',
+          badge: hasVisibleSignal ? 'Signal Bars Visible' : 'No Signal',
         },
         {
           id: 'nosig-2',
@@ -1792,7 +1912,9 @@ export function buildDiagnosticDiagram(
           stageLabel: '4. Location & Coverage Check',
           title: isSpecificSpot ? 'Test Outdoors / Near Window' : 'Check Status (Outage Not Confirmed)',
           detail: isSpecificSpot
-            ? 'Move clear of basements, concrete walls, or subterranean parking to test outdoor tower reception.'
+            ? hasVisibleSignal
+              ? 'Move clear of basements, concrete walls, or subterranean parking to compare whether signal strength and stability improve outdoors.'
+              : 'Move clear of basements, concrete walls, or subterranean parking to test outdoor tower reception.'
             : `Outage is not confirmed offline. Check ${providerName} / ${providerInfo.hostNetwork || 'host carrier'} official status page for any incident.`,
           status: isSpecificSpot ? 'attention' : 'action',
         },
@@ -1802,12 +1924,20 @@ export function buildDiagnosticDiagram(
           title: lineOff
             ? 'Enable eSIM Line & Wait 60s'
             : isSpecificSpot
-            ? 'Verify Outdoor Signal / Enable Wi-Fi Calling'
+            ? hasVisibleSignal
+              ? 'Compare Outdoor Reception / Enable Wi-Fi Calling'
+              : 'Verify Outdoor Signal / Enable Wi-Fi Calling'
+            : hasVisibleSignal
+            ? 'Verify Active SIM, Data Settings & Carrier Provisioning'
             : 'Reconnect & Verify Carrier Provisioning',
           detail: lineOff
             ? 'Switch the eSIM line ON and inspect status bar for carrier signal bars.'
             : isSpecificSpot
-            ? 'If signal returns outdoors, the cause is indoor shielding; use Wi-Fi Calling indoors where supported.'
+            ? hasVisibleSignal
+              ? 'If signal strength and stability improve outdoors, the cause is localized indoor/remote attenuation; use Wi-Fi Calling indoors where supported.'
+              : 'If signal returns outdoors, the cause is indoor shielding; use Wi-Fi Calling indoors where supported.'
+            : hasVisibleSignal
+            ? 'Do not delete the eSIM profile. Confirm which SIM shows bars, verify Mobile Data / network selection, and check carrier service status.'
             : 'Do not delete the eSIM profile. Complete manual network check and verify no active carrier outage.',
           status: 'action',
           badge: 'Primary Fix',
@@ -1824,8 +1954,108 @@ export function buildDiagnosticDiagram(
   }
 
   // =========================================================================
-  // FLOW 7: MOBILE DATA NOT WORKING
+  // FLOW 7: MOBILE DATA / VOICE-SMS SERVICE (WHEN SIGNAL BARS PRESENT OR DATA BRANCH)
   // =========================================================================
+  const isVoiceSmsWithoutSignalDrop =
+    (session.problem === 'calls_dont_work' || session.problem === 'sms_doesnt_work') &&
+    a.signal_bars !== 'no';
+
+  if (isVoiceSmsWithoutSignalDrop) {
+    const isDataOnlyPlan =
+      evaluation.id === 'data_only_plan_voice_sms_not_supported';
+    const isVolteOff = evaluation.id === 'volte_disabled_calls_failed';
+    const isVoiceProvisioning =
+      evaluation.id === 'voice_plan_routing_or_barring_issue';
+
+    return {
+      flowType: 'mobile_data_not_working',
+      flowTitle: 'Voice / SMS Service & Carrier Provisioning Flow',
+      flowSubtitle: `Voice, SMS, VoLTE, and carrier provisioning checks (signal bars ${a.signal_bars === 'yes' ? 'visible' : 'unconfirmed'}) for ${deviceLabel} on ${providerName}`,
+      branchBadge: isDataOnlyPlan
+        ? 'User-Reported Data-Only Plan (Voice / SMS Check)'
+        : isVolteOff
+        ? 'VoLTE Disabled on 4G/5G Network'
+        : isVoiceProvisioning
+        ? 'Signal Visible — Voice/SMS Routing & Carrier Provisioning Check'
+        : 'Voice / SMS Plan & Line Assignment Check',
+      branchTone: isVolteOff ? 'critical' : isDataOnlyPlan ? 'info' : 'caution',
+      branchExplanation:
+        a.signal_bars === 'yes'
+          ? `Signal bars confirm radio tower reception on ${deviceLabel} (not No Service/SOS). This flow checks voice/SMS plan inclusions, VoLTE, Dual-SIM line assignment, and ${providerName} carrier provisioning.`
+          : `Signal bar status is unconfirmed on ${deviceLabel}. This flow checks voice/SMS plan inclusions, VoLTE, Dual-SIM line assignment, and ${providerName} carrier provisioning.`,
+      nodes: [
+        {
+          id: 'data-1',
+          stageLabel: '1. Reported Symptom',
+          title: symptomTitle,
+          detail: `Signal status: ${a.signal_bars === 'yes' ? 'Signal bars visible (radio reception confirmed, not No Service/SOS)' : 'Not sure / unconfirmed'} | Provider: ${providerName}.`,
+          status: a.signal_bars === 'yes' ? 'confirmed' : 'attention',
+          badge: a.signal_bars === 'yes' ? 'Signal Bars Visible' : undefined,
+        },
+        {
+          id: 'data-2',
+          stageLabel: '2. Plan Voice & Carrier SMS Capability',
+          title: isDataOnlyPlan
+            ? 'Data-Only Plan Reported (Verify Receipt)'
+            : isVoiceProvisioning
+            ? 'Voice & SMS Reported Included'
+            : 'Verify Plan Voice/SMS Inclusions',
+          detail: isDataOnlyPlan
+            ? `Verify in your ${providerName} purchase confirmation whether traditional voice minutes and carrier SMS are excluded.`
+            : isVoiceProvisioning
+            ? 'User reported voice/SMS included; package entitlements should still be verified against carrier records.'
+            : `Check your ${providerName} receipt or portal to confirm whether this eSIM includes carrier voice/SMS or is data-only.`,
+          status: isDataOnlyPlan ? 'attention' : isVoiceProvisioning ? 'confirmed' : 'attention',
+        },
+        {
+          id: 'data-3',
+          stageLabel: '3. VoLTE & Dual-SIM Line Assignment',
+          title: isVolteOff
+            ? 'Enable VoLTE / 4G Calling'
+            : 'Verify Default Voice Line & Messages Number',
+          detail: isVolteOff
+            ? 'Switch VoLTE / 4G Calling ON in cellular settings (required for calls/SMS on 4G/5G networks).'
+            : 'Confirm the intended voice/SMS SIM is selected for calls and inside Messages conversations.',
+          status: isVolteOff ? 'critical' : 'action',
+          badge: isVolteOff ? 'VoLTE OFF' : 'Check Line',
+        },
+        {
+          id: 'data-4',
+          stageLabel: '4. Voice Core Refresh',
+          title: a.restarted_device === 'yes' ? 'Toggle Airplane Mode 15s' : 'Restart Device to Re-register Voice Core',
+          detail:
+            a.restarted_device === 'yes'
+              ? 'Toggle Airplane Mode ON for 15 seconds and OFF to refresh VoLTE and carrier voice/SMS registration.'
+              : 'Power off for 30–60 seconds and restart to refresh VoLTE and carrier voice/SMS registration.',
+          status: 'action',
+        },
+        {
+          id: 'data-5',
+          stageLabel: '5. Recommended Solution',
+          title: isDataOnlyPlan
+            ? 'Use Internet Apps or Separate Voice SIM'
+            : isVolteOff
+            ? 'Enable VoLTE & Place Test Call'
+            : 'Verify Line Assignment & Carrier Provisioning',
+          detail: isDataOnlyPlan
+            ? 'Use WhatsApp/Signal/FaceTime over mobile data, or assign a second voice-enabled SIM for carrier calls/SMS.'
+            : isVolteOff
+            ? 'After enabling VoLTE and restarting/reconnecting, place a test call or send a test SMS.'
+            : 'Do not delete the eSIM profile. Confirm Dual-SIM voice/Messages assignment and verify no carrier call/SMS barring.',
+          status: 'action',
+          badge: 'Primary Fix',
+        },
+        {
+          id: 'data-6',
+          stageLabel: '6. Provider Escalation',
+          title: `Contact ${providerName} Support`,
+          detail: `Ask ${providerName} to check voice/SMS provisioning and call barring if your purchase confirmation includes voice/SMS.`,
+          status: 'escalation',
+        },
+      ],
+    };
+  }
+
   const dataOff = a.mobile_data_turned_on === 'no';
   const wrongSim = a.esim_selected_for_data === 'no';
   const apnNeedsCheck = a.apn_configured === 'no' || a.apn_configured === 'not_sure';
@@ -1866,6 +2096,7 @@ export function buildDiagnosticDiagram(
         title: symptomTitle,
         detail: `Signal status: ${a.signal_bars === 'yes' ? 'Signal bars visible (radio only)' : a.signal_bars === 'no' ? 'No Service / SOS' : 'Not sure / unconfirmed'} | Provider: ${providerName}.`,
         status: a.signal_bars === 'yes' ? 'confirmed' : a.signal_bars === 'no' ? 'critical' : 'attention',
+        badge: a.signal_bars === 'yes' ? 'Signal Bars Visible' : a.signal_bars === 'no' ? 'No Signal' : undefined,
       },
       {
         id: 'data-2',

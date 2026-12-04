@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, Wifi, SignalZero, ArrowRight } from 'lucide-react';
 import { DiagnosticSession } from '../types';
 import { getProviderById } from '../data/providerData';
+import { detectSignalContradiction } from '../data/diagnosticRules';
 
 interface ClarificationDialogProps {
   isOpen: boolean;
@@ -26,6 +27,12 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
       ? session.provider.customName
       : providerMeta.providerName || providerMeta.name || 'eSIM';
 
+  const contradictionType = detectSignalContradiction(session);
+  const mismatchNotice =
+    contradictionType === 'no_signal_symptom_with_visible_bars'
+      ? 'Your answers indicate a possible mismatch: you selected "eSIM installed but no signal", but also reported that signal bars are visible.'
+      : 'Your answers indicate a possible mismatch: you reported that the issue is internet connectivity, but also reported No Service/SOS.';
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="bg-white w-full max-w-xl rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-2xl relative">
@@ -47,7 +54,7 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
         {/* Mismatch Alert Notice */}
         <div className="p-4 bg-amber-50/80 border border-amber-200/90 rounded-2xl mb-6">
           <p className="text-sm font-semibold text-amber-950 leading-relaxed">
-            Your answers indicate a possible mismatch: you reported that the issue is internet connectivity, but also reported No Service/SOS.
+            {mismatchNotice}
           </p>
         </div>
 

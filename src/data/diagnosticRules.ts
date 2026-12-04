@@ -6,6 +6,7 @@ import {
   EsimProviderId,
   IssueType,
   LocationStatus,
+  SignalContradictionType,
   SolutionStep,
 } from '../types';
 import { getProviderById } from './providerData';
@@ -31,6 +32,30 @@ export interface RuleContext {
   issue: IssueType;
   location?: LocationStatus;
   answers: DiagnosticAnswers;
+}
+
+/**
+ * Detects genuine contradictions between the selected primary symptom
+ * and the reported signal bar state.
+ * Note: Selecting "installed_no_signal" with visible signal bars in a specific
+ * indoor/basement/remote spot is NOT treated as a contradiction — it routes to
+ * location-specific weak/intermittent reception.
+ */
+export function detectSignalContradiction(
+  session: Pick<DiagnosticSession, 'problem' | 'answers'>
+): SignalContradictionType | null {
+  const answers = session.answers || {};
+  if (session.problem === 'signal_no_internet' && answers.signal_bars === 'no') {
+    return 'data_symptom_with_no_signal';
+  }
+  if (
+    session.problem === 'installed_no_signal' &&
+    answers.signal_bars === 'yes' &&
+    answers.location_scope !== 'specific_spot'
+  ) {
+    return 'no_signal_symptom_with_visible_bars';
+  }
+  return null;
 }
 
 /**
@@ -572,8 +597,13 @@ function evaluateDiagnosisInternal(
         evidenceStrength: 'Medium',
         confidence: 'Medium',
         category: 'Carrier/network registration problem',
-        summaryReason: `Based on your answer, your ${providerName} eSIM package is reported to include voice/SMS and VoLTE is active, yet voice calls or SMS are not completing. Package entitlements remain user-reported rather than provider-verified; this may reflect Dual-SIM voice/Messages line selection, package terms, or carrier-side call/SMS barring.`,
+        summaryReason: `Based on your answer, your ${providerName} eSIM package is reported to include voice/SMS and VoLTE is active${answers.signal_bars === 'yes' ? ' with visible signal bars' : ''}, yet voice calls or SMS are not completing. Package entitlements remain user-reported rather than provider-verified; this may reflect Dual-SIM voice/Messages line selection, package terms, or carrier-side call/SMS barring.`,
         whyIdentified: [
+          ...(answers.signal_bars === 'yes'
+            ? [
+                'Signal bars are reported as visible on the device (confirming radio tower reception, not No Service/SOS).',
+              ]
+            : []),
           `User-reported package type: You indicated your ${providerName} plan includes voice minutes and SMS.`,
           'VoLTE is reported as enabled on the device.',
           'Voice routing, Dual-SIM line selection, or carrier-side provisioning/call barring may be preventing voice or SMS traffic.',
@@ -614,6 +644,49 @@ function evaluateDiagnosisInternal(
           'Verify your Default Voice Line and Messages settings when using dual SIMs.',
       };
     }
+
+    // 2E. Fallback for voice/SMS issue when signal is visible/unconfirmed and voice plan capability was omitted
+    return {
+      id: 'unconfirmed_plan_voice_capability',
+      title: 'Unconfirmed Plan Capability (Voice & Carrier SMS Support)',
+      evidenceStrength: 'Medium',
+      confidence: 'Medium',
+      category: 'Plan Limitation',
+      summaryReason: `Based on your answers, it has not yet been confirmed whether your ${providerName} eSIM package includes traditional cellular voice minutes and carrier SMS or is a data-only package. Signal bars only confirm radio reception, not voice/SMS entitlements.`,
+      whyIdentified: [
+        ...(answers.signal_bars === 'yes'
+          ? [
+              'Signal bars are reported as visible on the device (confirming radio tower reception, not No Service/SOS).',
+            ]
+          : []),
+        'Package voice and SMS inclusions have not been confirmed.',
+        'Many travel and secondary eSIM packages are data-only and do not support traditional voice calling or carrier SMS.',
+      ],
+      solutionSteps: renumberSolutionSteps([
+        {
+          title: `Check Plan Details in ${providerName} Purchase Confirmation / Portal`,
+          instruction: `Check your ${providerName} purchase receipt or account portal to verify whether your package includes traditional cellular voice minutes and SMS or is data-only.`,
+        },
+        {
+          title: 'Understand Internet Messaging vs Carrier SMS',
+          instruction: internetMessagingClarification,
+        },
+        {
+          title:
+            brand === 'apple'
+              ? 'Check iPhone Default Voice Line & Messages Number Selection'
+              : 'Check SIM Preferences for Calls & SMS',
+          instruction: dualSimVoiceInstruction,
+          pathBadge:
+            brand === 'apple'
+              ? 'Settings > Cellular > Default Voice Line & Messages (tap number at top of conversation)'
+              : getSimPath(),
+        },
+      ]),
+      providerSpecificNote: `${providerName} details: ${providerInfo.notes || 'Check provider portal or receipt to confirm plan inclusions.'}`,
+      preventionAdvice:
+        'Confirm whether an eSIM package includes voice minutes and carrier SMS before purchase if standard calling or SMS OTPs are required.',
+    };
   }
 
   // =========================================================================
@@ -1233,6 +1306,56 @@ function evaluateDiagnosisInternal(
       providerInfo,
       providerName
     ).evaluation;
+  }
+
+  // =========================================================================
+  // CONTRADICTION GUARD: "Signal available but no internet" + "No Service/SOS"
+  // Returns a cautious Low-evidence clarification diagnosis if evaluated directly
+  // without first resolving the UI ClarificationDialog.
+  // =========================================================================
+  if (issue === 'signal_no_internet' && answers.signal_bars === 'no') {
+    return {
+      id: 'signal_contradiction_clarification_needed',
+      title: 'Conflicting Signal Status Reported — Verify Status Bar First',
+      evidenceStrength: 'Low',
+      confidence: 'Low',
+      category: 'Unknown issue',
+      summaryReason: `Your answers contain conflicting signal details on your ${model || 'device'}: you selected "Signal available but no internet", yet also reported "No Service / SOS" (zero signal bars). Confirm your actual status bar indicator on the ${providerName} eSIM before following either the radio registration path or the mobile data path.`,
+      whyIdentified: [
+        'Primary symptom selected was "Signal available but no internet".',
+        'Signal bar question was answered "No (No Service or SOS)".',
+        'Mobile data troubleshooting requires active tower reception, whereas No Service/SOS requires radio registration checks — evidence strength is kept Low until the status bar is verified.',
+      ],
+      solutionSteps: renumberSolutionSteps([
+        {
+          title: 'Verify Actual Signal Indicator for This eSIM Line',
+          instruction:
+            brand === 'apple'
+              ? 'Swipe down Control Center from the top-right corner and check whether your eSIM line shows signal bars/4G/5G or "No Service / SOS Only".'
+              : brand === 'samsung'
+              ? 'Swipe down Quick Settings twice and check whether your eSIM line shows signal bars/4G/5G or "No Service / Emergency calls only".'
+              : 'Swipe down the notification shade twice and inspect whether your eSIM line shows signal bars/LTE/5G or "No Service".',
+        },
+        {
+          title: 'If Status Bar Shows No Service / SOS (Zero Bars)',
+          instruction:
+            'Toggle Airplane Mode ON for 15 seconds and OFF, test outdoors, and check Manual Network Selection before contacting support.',
+          pathBadge: getManualNetworkPath(),
+        },
+        {
+          title: 'If Status Bar Shows Signal Bars (No Internet)',
+          instruction:
+            'Verify Master Mobile Data is ON, confirm this eSIM is assigned as the active Mobile Data line, check Data Roaming if abroad or using a travel eSIM, and verify APN/plan balance.',
+          pathBadge: getSimPath(),
+        },
+        {
+          title: `Contact ${providerName} Support After Confirming Status Bar State`,
+          instruction: `Once you confirm whether your device shows No Service/SOS or visible signal bars without mobile data, share that confirmed state with ${providerName} support. ${SAFE_DEFAULT_DELETE_WARNING}`,
+        },
+      ]),
+      providerSpecificNote: `${providerName} troubleshooting depends on whether cellular signal is absent (radio registration) or present without internet (data routing/allowance).`,
+      preventionAdvice: SAFE_DEFAULT_DELETE_WARNING,
+    };
   }
 
   // =========================================================================
@@ -1856,31 +1979,47 @@ function evaluateDiagnosisInternal(
   // =========================================================================
 
   // Check 1: Location-specific coverage limitation (evaluate before unperformed restart):
-  // Customer confirmed No Service/SOS AND problem occurs only in basement/indoors/remote
+  // Distinguish visible signal bars (weak/intermittent reception) from genuine No Service/SOS
   if (answers.location_scope === 'specific_spot') {
     const statusUrl =
       providerInfo.supportDirectory?.networkStatusPage || providerInfo.supportWebsite;
     const needsRoamingCheck =
       (location === 'international' || isTravelEsim) &&
       (answers.roaming_enabled === 'no' || answers.data_roaming_on === 'no');
+    const hasVisibleSignal = answers.signal_bars === 'yes';
+
     return {
-      id: 'local_deadzone_signal_drop',
-      title: 'Likely Location-Specific Coverage Limitation (Test Outdoors)',
+      id: hasVisibleSignal
+        ? 'local_weak_intermittent_reception'
+        : 'local_deadzone_signal_drop',
+      title: hasVisibleSignal
+        ? 'Likely Location-Specific Weak or Intermittent Reception (Test Outdoors)'
+        : 'Likely Location-Specific Coverage Limitation (Test Outdoors)',
       evidenceStrength: 'Medium',
       confidence: 'Medium',
       category: 'Network coverage problem',
-      summaryReason: `Your ${model || 'device'} shows No Service/SOS primarily in a specific basement, indoor building, or remote area. Physical shielding or localized weak tower coverage is a likely explanation, though an outdoor or near-window comparison test is needed to confirm whether signal returns outside this spot.`,
-      whyIdentified: [
-        'You confirmed No Service/SOS status on the device.',
-        'You reported the issue only occurs in one specific location (e.g. basement, indoor concrete building, or remote area).',
-        'eSIM profile is installed and enabled.',
-        'Location-specific coverage attenuation is a likely explanation requiring an outdoor comparison test, rather than independently confirmed physical interference.',
-      ],
+      summaryReason: hasVisibleSignal
+        ? `Although you selected "eSIM installed but no signal", you reported that signal bars are visible on your ${model || 'device'} and the problem occurs only in a specific basement, indoor building, or remote area. This points to likely location-specific weak or intermittent reception rather than confirmed No Service/SOS; an outdoor or near-window comparison test is needed to confirm whether signal strength and stability improve outside this spot.`
+        : `Your ${model || 'device'} shows No Service/SOS primarily in a specific basement, indoor building, or remote area. Physical shielding or localized weak tower coverage is a likely explanation, though an outdoor or near-window comparison test is needed to confirm whether signal returns outside this spot.`,
+      whyIdentified: hasVisibleSignal
+        ? [
+            'You reported that signal bars are visible on the device (not confirmed No Service/SOS or zero signal).',
+            'You reported the issue only occurs in one specific location (e.g. basement, indoor concrete building, or remote area).',
+            'eSIM profile is installed and enabled.',
+            'Localized indoor shielding or fringe tower coverage causing weak or intermittent reception is a likely explanation requiring an outdoor comparison test.',
+          ]
+        : [
+            'You confirmed No Service/SOS status on the device.',
+            'You reported the issue only occurs in one specific location (e.g. basement, indoor concrete building, or remote area).',
+            'eSIM profile is installed and enabled.',
+            'Location-specific coverage attenuation is a likely explanation requiring an outdoor comparison test, rather than independently confirmed physical interference.',
+          ],
       solutionSteps: renumberSolutionSteps([
         {
           title: 'Test Outdoors or Near an Exterior Window',
-          instruction:
-            'Move outdoors or near an exterior window, away from basements or heavily shielded structures, to compare whether signal bars return outside this spot.',
+          instruction: hasVisibleSignal
+            ? 'Move outdoors or near an exterior window, away from basements or heavily shielded structures, to compare whether signal strength and connection stability improve outside this spot.'
+            : 'Move outdoors or near an exterior window, away from basements or heavily shielded structures, to compare whether signal bars return outside this spot.',
         },
         ...(answers.restarted_device !== 'yes'
           ? [
@@ -1928,6 +2067,137 @@ function evaluateDiagnosisInternal(
       providerSpecificNote: `${providerName} operates on ${providerInfo.hostNetwork || 'authorized carrier infrastructure'}. Comparing signal outdoors or near a window helps distinguish localized indoor or remote coverage gaps from broader network or line issues.`,
       preventionAdvice:
         'If available, enable Wi-Fi Calling to maintain reliable voice calls and connectivity in indoor or basement weak-signal areas.',
+    };
+  }
+
+  // Check 1B: Visible signal bars reported outside a specific indoor/remote spot
+  // Never claim confirmed No Service/SOS or zero signal bars when signal_bars === 'yes'.
+  if (answers.signal_bars === 'yes') {
+    const isRoamingNeeded =
+      (location === 'international' || isTravelEsim) &&
+      (answers.roaming_enabled === 'no' || answers.data_roaming_on === 'no');
+
+    if (isRoamingNeeded) {
+      return {
+        id: 'signal_visible_roaming_disabled',
+        title: isTravelEsim
+          ? 'Signal Bars Visible — Data Roaming Disabled on Travel eSIM'
+          : 'Signal Bars Visible — Data Roaming Disabled While Abroad',
+        evidenceStrength: issue === 'installed_no_signal' ? 'Medium' : 'High',
+        confidence: issue === 'installed_no_signal' ? 'Medium' : 'High',
+        category: 'Roaming problem',
+        summaryReason: `Signal bars are reported as visible on your ${model || 'device'} (not confirmed No Service/SOS), but Data Roaming is turned OFF on your ${providerName} eSIM while traveling abroad or using a travel eSIM. Enabling Data Roaming is required to pass data over partner networks.`,
+        whyIdentified: [
+          'You reported that signal bars are visible on the device (not confirmed No Service/SOS or zero signal).',
+          'Data Roaming is currently switched OFF on this eSIM line.',
+          isTravelEsim
+            ? `${providerName} travel eSIMs require Data Roaming ON to route connectivity over local partner towers.`
+            : `International roaming with ${providerName} requires Data Roaming ON (and an active international roaming pack if using a domestic plan).`,
+        ],
+        solutionSteps: renumberSolutionSteps([
+          {
+            title: 'Turn ON Data Roaming in Device Settings',
+            instruction:
+              brand === 'apple'
+                ? 'Go to Settings > Cellular > Tap your eSIM > Turn ON "Data Roaming" (keep Data Roaming OFF on your home primary SIM).'
+                : brand === 'samsung'
+                ? 'Go to Settings > Connections > Mobile networks > Turn ON "Data roaming" for this eSIM.'
+                : 'Go to Settings > Network & internet > SIMs > Tap eSIM > Turn ON "Roaming".',
+            pathBadge: getRoamingPath(),
+          },
+          {
+            title: 'Toggle Airplane Mode to Refresh Connection',
+            instruction:
+              'Turn Airplane Mode ON for 10–15 seconds and turn it OFF to refresh partner network routing.',
+          },
+          {
+            title: 'Check Mobile Data & Active Data SIM Selection',
+            instruction:
+              'Confirm Master Mobile Data is ON and this eSIM is selected as the active Mobile Data line.',
+            pathBadge: getSimPath(),
+          },
+        ]),
+        providerSpecificNote: `${providerName} operates via roaming partner agreements abroad. Keep Data Roaming OFF on any separate home SIM to minimize unintended charges.`,
+        preventionAdvice: SAFE_DEFAULT_DELETE_WARNING,
+      };
+    }
+
+    const lockNote =
+      answers.carrier_locked === 'unlocked'
+        ? 'device is unlocked'
+        : answers.carrier_locked === 'locked'
+        ? 'device is reported as carrier-locked'
+        : 'carrier-lock status has not yet been verified';
+    const statusUrl =
+      providerInfo.supportDirectory?.networkStatusPage || providerInfo.supportWebsite;
+    const isContradictoryNoSignalSelection = issue === 'installed_no_signal';
+
+    return {
+      id: 'signal_visible_connectivity_check',
+      title: 'Signal Bars Visible — Network Connectivity & Carrier Service Check',
+      evidenceStrength: isContradictoryNoSignalSelection ? 'Low' : 'Medium',
+      confidence: isContradictoryNoSignalSelection ? 'Low' : 'Medium',
+      category: 'Carrier/network registration problem',
+      summaryReason: isContradictoryNoSignalSelection
+        ? `Although you selected "eSIM installed but no signal", you also reported that signal bars are visible on your ${model || 'device'} across locations. Because signal bars are visible, this is not confirmed No Service/SOS (zero signal bars); verify which SIM shows bars, check mobile data/line settings, and inspect ${providerName} network registration and carrier service.`
+        : `Your ${model || 'device'} reports visible signal bars with an enabled ${providerName} eSIM rather than confirmed No Service/SOS. Verify network connectivity, active SIM settings, and ${providerName} carrier service registration.`,
+      whyIdentified: [
+        'You reported that signal bars are visible on the device (not confirmed No Service/SOS or zero signal).',
+        ...(isContradictoryNoSignalSelection
+          ? [
+              'Your primary symptom ("eSIM installed but no signal") conflicts with reporting visible signal bars everywhere, so evidence strength is kept Low until the status bar and active line are verified.',
+            ]
+          : []),
+        `eSIM profile is installed and enabled (${lockNote}; account status is ${answers.carrier_activation_status === 'active' ? 'marked Active' : 'being verified'}).`,
+        'Visible signal bars confirm radio reception, but calls, SMS, or mobile data still depend on active SIM assignment and carrier service provisioning.',
+      ],
+      solutionSteps: renumberSolutionSteps([
+        {
+          title: 'Confirm Which SIM Line Shows Signal Bars & Check Mobile Data Settings',
+          instruction:
+            brand === 'apple'
+              ? 'Swipe down Control Center to verify signal bars belong to this eSIM line, then check Settings > Cellular to confirm Cellular Data is ON and assigned to this eSIM.'
+              : brand === 'samsung'
+              ? 'Swipe down Quick Settings to verify signal bars belong to this eSIM line, then check Settings > Connections > SIM manager to verify Mobile Data assignment.'
+              : 'Swipe down Quick Settings to verify signal bars belong to this eSIM line, then check Settings > Network & internet > SIMs to confirm Mobile Data is enabled for this eSIM.',
+          pathBadge: getSimPath(),
+        },
+        ...(answers.restarted_device !== 'yes'
+          ? [
+              {
+                title: 'Perform a Complete Device Restart',
+                instruction:
+                  brand === 'apple'
+                    ? 'Hold Side Button + Volume Down until "Slide to Power Off" appears. Power down completely, wait 30–60 seconds, then turn back on.'
+                    : 'Press and hold the Power button > select "Power Off" or "Restart". Wait 30–60 seconds and turn back on.',
+              },
+            ]
+          : [
+              {
+                title: 'Reconnect to the mobile network',
+                instruction:
+                  'Turn Airplane Mode ON for 10–15 seconds, then turn it OFF to refresh your phone\'s carrier registration and service session.',
+              },
+            ]),
+        {
+          title: 'Check Available Networks',
+          instruction:
+            'Turn off automatic network selection and check the available networks. If your provider recommends a specific network, select that network.',
+          pathBadge: getManualNetworkPath(),
+        },
+        {
+          title: `Check ${providerName} Service Status`,
+          instruction: statusUrl
+            ? `Visit ${statusUrl} to check for local network maintenance or incidents (outage status cannot be confirmed offline).`
+            : `Check ${providerName} service status for reported network incidents.`,
+        },
+        {
+          title: `Ask ${providerName} to Check or Refresh Service`,
+          instruction: `Contact ${providerName} customer support and share that signal bars are visible on an enabled eSIM while connectivity is unavailable, so they can check line provisioning or refresh your service.`,
+        },
+      ]),
+      providerSpecificNote: `${providerName} operates on ${providerInfo.hostNetwork || 'authorized carrier network'}. Confirming which SIM shows signal and requesting a carrier service refresh resolves registration or provisioning blocks without deleting the eSIM.`,
+      preventionAdvice: SAFE_DEFAULT_DELETE_WARNING,
     };
   }
 

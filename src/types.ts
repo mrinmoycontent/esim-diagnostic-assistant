@@ -346,6 +346,10 @@ export type DiagnosticFlowType =
   | 'mobile_data_not_working'
   | 'roaming_configuration_failure';
 
+export type SignalContradictionType =
+  | 'data_symptom_with_no_signal'
+  | 'no_signal_symptom_with_visible_bars';
+
 export interface DiagnosticWarningItem {
   id: string;
   severity: WarningSeverity;

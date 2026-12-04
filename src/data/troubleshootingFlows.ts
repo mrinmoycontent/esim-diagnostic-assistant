@@ -599,6 +599,55 @@ export function generateTroubleshootingPlan(
     evaluation.id === 'travel_esim_awaiting_destination' ||
     evaluation.category === 'Activation problem';
 
+  if (evaluation.id === 'signal_contradiction_clarification_needed') {
+    const steps: DraftTroubleshootingStep[] = [
+      {
+        title: 'Verify Actual Signal Indicator for This eSIM Line',
+        whatToCheck:
+          brand === 'apple'
+            ? 'Swipe down Control Center from the top-right corner and check whether this specific eSIM line displays signal bars/4G/5G or "No Service / SOS Only".'
+            : brand === 'samsung'
+            ? 'Swipe down Quick Settings twice and check whether this specific eSIM line displays signal bars/4G/5G or "No Service / Emergency calls only".'
+            : 'Swipe down the notification shade twice and verify whether this specific eSIM line displays signal bars/LTE/5G or "No Service".',
+        devicePath: getDeviceSpecificPath(brand, 'sim_manager'),
+        expectedResult: 'Confirmed whether cellular radio signal is absent or signal bars are visible on this eSIM line.',
+        ifItWorks: 'Proceed to Step 2 if No Service/SOS, or Step 3 if signal bars are visible.',
+        ifItDoesNotWork: 'Open SIM Manager to check which SIM line is active and enabled.',
+      },
+      {
+        title: 'If Status Bar Shows No Service / SOS — Reconnect & Check Coverage',
+        whatToCheck:
+          'Toggle Airplane Mode ON for 10–15 seconds and OFF, test outdoors if indoors, and check Manual Network Selection.',
+        devicePath: getDeviceSpecificPath(brand, 'network_selection'),
+        expectedResult: 'Phone registers with an authorized local tower and displays signal bars.',
+        ifItWorks: 'Signal restored; test mobile data.',
+        ifItDoesNotWork: 'Check official provider network status or continue to Step 4.',
+      },
+      {
+        title: 'If Status Bar Shows Signal Bars — Check Mobile Data, Data SIM & APN',
+        whatToCheck:
+          'Verify Master Mobile Data is ON, confirm this eSIM is selected as the active Mobile Data line, check Data Roaming if abroad or using a travel eSIM, and verify APN/plan balance.',
+        devicePath: getDeviceSpecificPath(brand, 'sim_manager'),
+        expectedResult: 'Mobile data routes through the active eSIM line and loads webpages.',
+        ifItWorks: 'Mobile data connectivity restored.',
+        ifItDoesNotWork: 'Continue to Step 4 after verifying active data balance.',
+      },
+      {
+        title: `Contact ${providerName} Support After Confirming Signal State`,
+        whatToCheck: `Share whether your ${providerName} eSIM displays No Service/SOS or visible signal bars without mobile data so support can check radio provisioning or data routing. Do not delete the eSIM profile.`,
+        expectedResult: 'Provider inspects line registration or data gateway provisioning.',
+        ifItWorks: 'Service restored without deleting the eSIM profile.',
+        ifItDoesNotWork: 'Follow provider-specific escalation instructions.',
+      },
+    ];
+
+    return {
+      troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
+      whenToEscalate: `Escalate to ${providerName} support after confirming whether your status bar shows No Service/SOS or visible signal bars without internet, and testing the matching steps above.`,
+      escalationMessage: `My ${providerName} eSIM is installed and enabled, and I need help confirming whether my line has a network registration issue or a mobile data routing issue. Please check my line status and provisioning.`,
+    };
+  }
+
   if (
     (issue === 'installed_no_signal' && !isPreDepartureTravelActivation) ||
     (!isVoiceSmsWithoutSignalDrop &&
@@ -607,6 +656,7 @@ export function generateTroubleshootingPlan(
         evaluation.category === 'Network coverage problem'))
   ) {
     const steps: DraftTroubleshootingStep[] = [];
+    const hasVisibleSignal = answers.signal_bars === 'yes';
 
     if (answers.esim_enabled === 'no') {
       steps.push({
@@ -619,13 +669,33 @@ export function generateTroubleshootingPlan(
       });
     }
 
+    if (evaluation.id === 'signal_visible_connectivity_check') {
+      steps.push({
+        title: 'Confirm Which SIM Line Shows Signal Bars & Check Mobile Data Settings',
+        whatToCheck:
+          'Verify in Control Center / Quick Settings that the visible signal bars belong to this eSIM (not another SIM), and check that Master Mobile Data is ON and assigned to this eSIM.',
+        devicePath: getDeviceSpecificPath(brand, 'sim_manager'),
+        expectedResult: 'Confirmed signal bars belong to this eSIM and active data/line assignments match.',
+        ifItWorks: 'Connectivity restored once the intended SIM line and Mobile Data settings are selected.',
+        ifItDoesNotWork: 'If connectivity remains unavailable despite visible signal bars, continue to Step 2.',
+      });
+    }
+
     if (answers.location_scope === 'specific_spot') {
       steps.push({
         title: 'Test Outdoors or Near an Exterior Window',
-        whatToCheck: 'Because the issue occurs in a basement, indoor building, or remote spot, move outdoors or near an exterior window away from physical shielding and check whether signal bars return.',
-        expectedResult: 'Signal returns outdoors or near a window, confirming localized indoor/terrain coverage attenuation rather than a line fault.',
-        ifItWorks: 'Indicates likely location-specific coverage limitation; consider Wi-Fi Calling indoors where supported.',
-        ifItDoesNotWork: 'If No Service persists outdoors in an open coverage area, continue to Step 2.',
+        whatToCheck: hasVisibleSignal
+          ? 'Because signal bars are visible but the issue occurs in a basement, indoor building, or remote spot, move outdoors or near an exterior window away from physical shielding and check whether signal strength and connection stability improve.'
+          : 'Because the issue occurs in a basement, indoor building, or remote spot, move outdoors or near an exterior window away from physical shielding and check whether signal bars return.',
+        expectedResult: hasVisibleSignal
+          ? 'Signal strength and connection stability improve outdoors or near a window, confirming localized indoor/terrain coverage attenuation rather than a line fault.'
+          : 'Signal returns outdoors or near a window, confirming localized indoor/terrain coverage attenuation rather than a line fault.',
+        ifItWorks: hasVisibleSignal
+          ? 'Indicates likely location-specific weak or intermittent reception; consider Wi-Fi Calling indoors where supported.'
+          : 'Indicates likely location-specific coverage limitation; consider Wi-Fi Calling indoors where supported.',
+        ifItDoesNotWork: hasVisibleSignal
+          ? 'If weak or intermittent reception persists outdoors in an open coverage area, continue to Step 2.'
+          : 'If No Service persists outdoors in an open coverage area, continue to Step 2.',
       });
     }
 
@@ -639,13 +709,19 @@ export function generateTroubleshootingPlan(
           ? 'Because only Airplane Mode was toggled so far, power off your phone completely for 30–60 seconds and turn it back on to re-initialize the cellular modem.'
           : 'Power off your device completely, wait 30–60 seconds, and turn it back on to refresh the eSIM profile and trigger a fresh network search.',
         expectedResult: 'Device performs a fresh radio registration upon boot.',
-        ifItWorks: 'Signal bars appear and service connects.',
-        ifItDoesNotWork: 'If No Service persists, continue to the next step.',
+        ifItWorks: hasVisibleSignal
+          ? 'Reception stabilizes and service connects reliably.'
+          : 'Signal bars appear and service connects.',
+        ifItDoesNotWork: hasVisibleSignal
+          ? 'If weak or intermittent reception persists, continue to the next step.'
+          : 'If No Service persists, continue to the next step.',
       });
     } else {
       steps.push({
         title: 'Reconnect to mobile network / Airplane Mode',
-        whatToCheck: 'Turn Airplane Mode ON. Wait approximately 10 to 15 seconds to allow the phone\'s mobile network connection to reset. Turn Airplane Mode OFF and check whether signal bars return.',
+        whatToCheck: hasVisibleSignal
+          ? 'Turn Airplane Mode ON. Wait approximately 10 to 15 seconds to allow the phone\'s mobile network connection to reset. Turn Airplane Mode OFF and check whether reception and connection stability improve.'
+          : 'Turn Airplane Mode ON. Wait approximately 10 to 15 seconds to allow the phone\'s mobile network connection to reset. Turn Airplane Mode OFF and check whether signal bars return.',
         devicePath: getDeviceSpecificPath(brand, 'airplane_mode'),
         expectedResult: 'Device scans for nearby mobile towers and establishes a mobile network connection.',
         ifItWorks: 'Connection restored. No further troubleshooting is required.',
@@ -670,7 +746,9 @@ export function generateTroubleshootingPlan(
         devicePath: getDeviceSpecificPath(brand, 'data_roaming'),
         expectedResult: 'Device is authorized to register with local roaming partner towers.',
         ifItWorks: 'Partner network signal bars appear and roaming service activates.',
-        ifItDoesNotWork: 'If No Service persists after enabling Data Roaming, continue to manual network check.',
+        ifItDoesNotWork: hasVisibleSignal
+          ? 'If weak or intermittent reception persists after enabling Data Roaming, continue to manual network check.'
+          : 'If No Service persists after enabling Data Roaming, continue to manual network check.',
       });
     }
 
@@ -735,6 +813,10 @@ export function generateTroubleshootingPlan(
         ? 'No Service/SOS (blocking SMS)'
         : issue === 'calls_dont_work'
         ? 'No Service/SOS (blocking voice calls)'
+        : hasVisibleSignal
+        ? answers.location_scope === 'specific_spot'
+          ? 'weak or intermittent reception in a specific indoor/remote location (signal bars are visible)'
+          : 'connectivity issues even though signal bars are visible on the device'
         : 'No Service/connection issues';
 
     return {
@@ -1165,7 +1247,10 @@ export function generateTroubleshootingPlan(
       return {
         troubleshootingPlan: finalizeTroubleshootingSteps(steps, providerName),
         whenToEscalate: `Escalate to ${providerName} support if your purchase confirmation confirms voice/SMS are included, VoLTE is enabled, and Dual-SIM voice/Messages settings have been checked.`,
-        escalationMessage: `My ${providerName} eSIM package includes voice/SMS and VoLTE is enabled, but calls or SMS are failing. Please check voice/SMS provisioning and call barring on my account.`,
+        escalationMessage:
+          answers.signal_bars === 'yes'
+            ? `My ${providerName} eSIM shows visible signal bars, my package includes voice/SMS, and VoLTE is enabled, but calls or SMS are failing. Please check voice/SMS provisioning and call barring on my account.`
+            : `My ${providerName} eSIM package includes voice/SMS and VoLTE is enabled, but calls or SMS are failing. Please check voice/SMS provisioning and call barring on my account.`,
       };
     }
 

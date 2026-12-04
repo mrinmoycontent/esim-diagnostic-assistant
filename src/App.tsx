@@ -27,7 +27,10 @@ import {
   ProviderCountryCode,
 } from './types';
 import { DIAGNOSTIC_QUESTIONS, getQuestionsForIssue } from './data/questionsData';
-import { evaluateDiagnosis } from './data/diagnosticRules';
+import {
+  detectSignalContradiction,
+  evaluateDiagnosis,
+} from './data/diagnosticRules';
 
 export function createEmptyDiagnosticSession(): DiagnosticSession {
   return {
@@ -437,13 +440,10 @@ export default function App() {
       return;
     }
 
-    // Check contradiction between primary symptom and signal question
-    // Symptom: "Signal available but no internet" AND Signal answer: "No Service/SOS"
-    const isContradiction =
-      session.problem === 'signal_no_internet' &&
-      session.answers.signal_bars === 'no';
+    // Check genuine contradictions between primary symptom and signal bar state
+    const signalContradiction = detectSignalContradiction(session);
 
-    if (isContradiction) {
+    if (signalContradiction) {
       setIsClarificationOpen(true);
       return;
     }
