@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import {
   Printer,
   Download,
+  Mail,
   Loader2,
   Copy,
   Check,
@@ -33,6 +34,7 @@ import {
   generateDiagnosticReportPdf,
   downloadOrOpenPdfBlob,
 } from '../utils/pdfExport';
+import { shareOrEmailDiagnosticReport } from '../utils/emailReportShare';
 
 interface ReportViewProps {
   session: DiagnosticSession;
@@ -56,8 +58,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
   const [copied, setCopied] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [isEmailingReport, setIsEmailingReport] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [emailStatusMessage, setEmailStatusMessage] = useState<string | null>(null);
   const generatingPdfRef = useRef(false);
+  const emailingReportRef = useRef(false);
 
   // DATA INTEGRITY CHECK
   const isInconsistent = useMemo(() => {
@@ -433,46 +438,103 @@ export const ReportView: React.FC<ReportViewProps> = ({
     return 'Unverified — Keep automatic defaults / check provider welcome email';
   };
 
+  const buildDiagnosticPdf = () =>
+    generateDiagnosticReportPdf({
+      session,
+      evaluation,
+      questions,
+      brandMeta,
+      providerMeta,
+      deviceDisplayName,
+      providerDisplayName,
+      providerFullDisplayName,
+      issueMeta,
+      locationLabel: getLocationLabel(),
+      apnSummary: getApnSummaryLabel(),
+      generatedTimestamp,
+      shouldShowDoNotDeleteWarning,
+      sortedContextualWarnings,
+      confirmedFacts,
+      providerVerifiedFacts,
+      possibleCauses,
+      planSteps,
+      isHomeDomesticSession,
+      isTravelProvider,
+      isAbroadSession,
+    });
+
   const handleDownloadPdf = () => {
     if (generatingPdfRef.current) return;
     generatingPdfRef.current = true;
     setIsGeneratingPdf(true);
     setPdfError(null);
     try {
-      const { blob, filename } = generateDiagnosticReportPdf({
-        session,
-        evaluation,
-        questions,
-        brandMeta,
-        providerMeta,
-        deviceDisplayName,
-        providerDisplayName,
-        providerFullDisplayName,
-        issueMeta,
-        locationLabel: getLocationLabel(),
-        apnSummary: getApnSummaryLabel(),
-        generatedTimestamp,
-        shouldShowDoNotDeleteWarning,
-        sortedContextualWarnings,
-        confirmedFacts,
-        providerVerifiedFacts,
-        possibleCauses,
-        planSteps,
-        isHomeDomesticSession,
-        isTravelProvider,
-        isAbroadSession,
-      });
+      const { blob, filename } = buildDiagnosticPdf();
       downloadOrOpenPdfBlob(blob, filename);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Unable to generate PDF in this browser.';
       setPdfError(
-        `${msg} You can still use the Print button or Copy for Support Chat as a backup.`
+        `${msg} You can still use the Print Diagnosis button or Copy for Support Chat as a backup.`
       );
     } finally {
       window.setTimeout(() => {
         generatingPdfRef.current = false;
         setIsGeneratingPdf(false);
+      }, 250);
+    }
+  };
+
+  const handleEmailReport = async () => {
+    if (emailingReportRef.current) return;
+    emailingReportRef.current = true;
+    setIsEmailingReport(true);
+    setPdfError(null);
+    setEmailStatusMessage(null);
+    try {
+      const { blob, filename } = buildDiagnosticPdf();
+      const firstStep = planSteps[0];
+      const recommendedNextAction = firstStep
+        ? `${firstStep.title}: ${firstStep.whatToCheck}`
+        : evaluation.whenToEscalate || evaluation.summaryReason;
+
+      const result = await shareOrEmailDiagnosticReport({
+        summary: {
+          deviceDisplayName,
+          osName: brandMeta.osName,
+          providerDisplayName,
+          providerFullDisplayName,
+          issueTitle: issueMeta.title,
+          mostLikelyCause: evaluation.title,
+          category: evaluation.category,
+          severity: evaluation.severity,
+          recommendedNextAction,
+          reportTitle: 'eSIM Diagnostic Report',
+        },
+        pdfBlob: blob,
+        pdfFilename: filename,
+        downloadPdf: downloadOrOpenPdfBlob,
+      });
+
+      if (result.method === 'web_share') {
+        setEmailStatusMessage(
+          `Shared "${result.filename}" via your device share sheet.`
+        );
+      } else if (result.method === 'mailto_fallback') {
+        setEmailStatusMessage(
+          `PDF downloaded (${result.filename}) and your email app was opened with a summary. Please attach the downloaded PDF before sending for the complete report.`
+        );
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Unable to prepare email report in this browser.';
+      setPdfError(
+        `${msg} You can still use Download PDF, Print Diagnosis, or Copy for Support Chat.`
+      );
+    } finally {
+      window.setTimeout(() => {
+        emailingReportRef.current = false;
+        setIsEmailingReport(false);
       }, 250);
     }
   };
@@ -534,17 +596,55 @@ export const ReportView: React.FC<ReportViewProps> = ({
             </button>
 
             <button
+              id="email-report-btn"
+              type="button"
+              disabled={isEmailingReport}
+              onClick={handleEmailReport}
+              aria-busy={isEmailingReport}
+              title="Share PDF via email app or download PDF and open your default email composer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 disabled:opacity-60 disabled:cursor-wait border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+            >
+              {isEmailingReport ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                  <span>Preparing Email...</span>
+                </>
+              ) : (
+                <>
+                  <Mail className="w-4 h-4 text-blue-600" />
+                  <span>Email Report</span>
+                </>
+              )}
+            </button>
+
+            <button
               id="print-report-btn"
               type="button"
               onClick={handlePrint}
-              title="Opens your browser's native print dialog"
+              title="Print diagnosis report or save as A4 PDF using your browser's print dialog"
               className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
             >
               <Printer className="w-4 h-4 text-blue-600" />
-              <span>Print</span>
+              <span>Print Diagnosis</span>
             </button>
           </div>
         </div>
+        {emailStatusMessage && (
+          <div
+            id="report-email-status"
+            role="status"
+            className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs flex items-center justify-between gap-2"
+          >
+            <span>{emailStatusMessage}</span>
+            <button
+              type="button"
+              onClick={() => setEmailStatusMessage(null)}
+              className="text-blue-700 font-semibold underline cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         {pdfError && (
           <div
             id="report-pdf-error"
