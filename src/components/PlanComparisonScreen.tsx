@@ -1,16 +1,21 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   Award,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Coins,
+  ExternalLink,
   Info,
   Plus,
   RotateCcw,
   Scale,
+  ShieldCheck,
   Stethoscope,
   Trash2,
+  XCircle,
 } from 'lucide-react';
 import {
   addPlanDraft,
@@ -20,11 +25,13 @@ import {
   createEmptyPlanDraft,
   CURRENCY_CONSISTENCY_NOTE,
   DATA_ALLOWANCE_PRESETS,
+  detectPlanNameWarnings,
   evaluatePlanComparison,
   EvaluatedPlan,
   formatHotspotLabel,
   formatMoney,
   formatNumberCompact,
+  getHighlightLabel,
   HotspotAvailability,
   MAX_COMPARISON_PLANS,
   PLAN_COMPARISON_DISCLAIMER,
@@ -36,10 +43,32 @@ import {
   removePlanDraft,
   UNLIMITED_FAIR_USE_NOTE,
 } from '../data/planComparison';
+import {
+  COVERAGE_STATUS_LABELS,
+  CoverageStatus,
+  createEmptyPlanSuitabilityDetails,
+  createEmptyTripRequirements,
+  evaluateInformationFreshness,
+  evaluatePlanSuitability,
+  FairUseTermsStatus,
+  FEATURE_SUPPORT_LABELS,
+  FeatureSupportStatus,
+  normalizeDestinationKey,
+  PlanSuitabilityDetails,
+  PlanSuitabilityEvaluation,
+  RECHECK_RECOMMENDED_NOTICE,
+  TopUpAvailability,
+  TripRequirements,
+  VALIDITY_TRIGGER_LABELS,
+  ValidityStartTrigger,
+} from '../data/planSuitability';
+import { TripRequirementsSection } from './TripRequirementsSection';
+import { DualSimSafetyChecklist } from './DualSimSafetyChecklist';
 
 interface PlanComparisonScreenProps {
   onBackToHome: () => void;
   onStartDiagnosis?: () => void;
+  onOpenTravelMode?: () => void;
 }
 
 const INITIAL_DRAFTS = (): PlanDraft[] => [
@@ -47,15 +76,30 @@ const INITIAL_DRAFTS = (): PlanDraft[] => [
   createEmptyPlanDraft('plan-2', 'Holafly'),
 ];
 
+const INITIAL_SUITABILITY_BY_ID = (): Record<string, PlanSuitabilityDetails> => ({
+  'plan-1': createEmptyPlanSuitabilityDetails(),
+  'plan-2': createEmptyPlanSuitabilityDetails(),
+});
+
 export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
   onBackToHome,
   onStartDiagnosis,
+  onOpenTravelMode,
 }) => {
   const nextPlanCounterRef = useRef(3);
 
-  // All comparison state is strictly in React component state (never persisted to storage)
+  // All calculator and suitability state is held in React component state only (never persisted to storage)
   const [currency, setCurrency] = useState<PlanCurrency>('USD');
+  const [trip, setTrip] = useState<TripRequirements>(
+    createEmptyTripRequirements
+  );
   const [drafts, setDrafts] = useState<PlanDraft[]>(INITIAL_DRAFTS);
+  const [suitabilityById, setSuitabilityById] = useState<
+    Record<string, PlanSuitabilityDetails>
+  >(INITIAL_SUITABILITY_BY_ID);
+  const [expandedDetailsById, setExpandedDetailsById] = useState<
+    Record<string, boolean>
+  >({ 'plan-1': false, 'plan-2': false });
   const [errorsByPlanId, setErrorsByPlanId] = useState<
     Record<string, PlanFieldErrors>
   >({});
@@ -66,10 +110,11 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
   const selectedCurrencyMeta =
     PLAN_CURRENCIES.find((c) => c.code === currency) ?? PLAN_CURRENCIES[1];
 
-  const handleUpdateDraft = (
-    planId: string,
-    patch: Partial<PlanDraft>
-  ) => {
+  const handleUpdateTrip = (patch: Partial<TripRequirements>) => {
+    setTrip((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleUpdateDraft = (planId: string, patch: Partial<PlanDraft>) => {
     setDrafts((prev) =>
       prev.map((draft) =>
         draft.id === planId ? { ...draft, ...patch } : draft
@@ -95,6 +140,40 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
     });
   };
 
+  const handleUpdateSuitabilityDetails = (
+    planId: string,
+    patch: Partial<PlanSuitabilityDetails>
+  ) => {
+    setSuitabilityById((prev) => ({
+      ...prev,
+      [planId]: {
+        ...(prev[planId] ?? createEmptyPlanSuitabilityDetails()),
+        ...patch,
+      },
+    }));
+  };
+
+  const handleUpdateDestinationCoverage = (
+    planId: string,
+    destination: string,
+    status: CoverageStatus
+  ) => {
+    const key = normalizeDestinationKey(destination);
+    setSuitabilityById((prev) => {
+      const current = prev[planId] ?? createEmptyPlanSuitabilityDetails();
+      return {
+        ...prev,
+        [planId]: {
+          ...current,
+          destinationCoverages: {
+            ...current.destinationCoverages,
+            [key]: status,
+          },
+        },
+      };
+    });
+  };
+
   const handleCurrencyChange = (nextCurrency: PlanCurrency) => {
     setCurrency(nextCurrency);
     if (comparisonResult && comparisonResult.isValid) {
@@ -107,6 +186,11 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
     const id = `plan-${nextPlanCounterRef.current}`;
     nextPlanCounterRef.current += 1;
     setDrafts((prev) => addPlanDraft(prev, id, 'Saily'));
+    setSuitabilityById((prev) => ({
+      ...prev,
+      [id]: createEmptyPlanSuitabilityDetails(),
+    }));
+    setExpandedDetailsById((prev) => ({ ...prev, [id]: false }));
     setComparisonResult(null);
     setGlobalError(null);
   };
@@ -114,6 +198,16 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
   const handleRemovePlan = (planId: string) => {
     if (!canRemovePlan(drafts.length)) return;
     setDrafts((prev) => removePlanDraft(prev, planId));
+    setSuitabilityById((prev) => {
+      const next = { ...prev };
+      delete next[planId];
+      return next;
+    });
+    setExpandedDetailsById((prev) => {
+      const next = { ...prev };
+      delete next[planId];
+      return next;
+    });
     setComparisonResult(null);
     setGlobalError(null);
     setErrorsByPlanId((prev) => {
@@ -138,11 +232,27 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
   const handleClearComparison = () => {
     nextPlanCounterRef.current = 3;
     setCurrency('USD');
+    setTrip(createEmptyTripRequirements());
     setDrafts(INITIAL_DRAFTS());
+    setSuitabilityById(INITIAL_SUITABILITY_BY_ID());
+    setExpandedDetailsById({ 'plan-1': false, 'plan-2': false });
     setErrorsByPlanId({});
     setGlobalError(null);
     setComparisonResult(null);
   };
+
+  const suitabilityEvaluations: PlanSuitabilityEvaluation[] = useMemo(() => {
+    if (!comparisonResult || !comparisonResult.isValid) return [];
+    return comparisonResult.plans.map((evaluatedPlan) => {
+      const matchingDraft =
+        drafts.find((d) => d.id === evaluatedPlan.id) ??
+        createEmptyPlanDraft(evaluatedPlan.id, evaluatedPlan.provider);
+      const details =
+        suitabilityById[evaluatedPlan.id] ??
+        createEmptyPlanSuitabilityDetails();
+      return evaluatePlanSuitability(matchingDraft, details, trip);
+    });
+  }, [comparisonResult, drafts, suitabilityById, trip]);
 
   const getPlanDistinctionBadges = (
     plan: EvaluatedPlan,
@@ -150,16 +260,36 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
   ): string[] => {
     const badges: string[] = [];
     if (result.highlights.lowestCostPerGbPlanIds.includes(plan.id)) {
-      badges.push('Lowest cost per GB');
+      badges.push(
+        getHighlightLabel(
+          'lowest_cost_per_gb',
+          result.highlights.lowestCostPerGbPlanIds.length
+        )
+      );
     }
     if (result.highlights.lowestCostPerDayPlanIds.includes(plan.id)) {
-      badges.push('Lowest cost per day');
+      badges.push(
+        getHighlightLabel(
+          'lowest_cost_per_day',
+          result.highlights.lowestCostPerDayPlanIds.length
+        )
+      );
     }
     if (result.highlights.highestFixedDataPlanIds.includes(plan.id)) {
-      badges.push('Highest fixed-data allowance');
+      badges.push(
+        getHighlightLabel(
+          'highest_fixed_data',
+          result.highlights.highestFixedDataPlanIds.length
+        )
+      );
     }
     if (result.highlights.longestValidityPlanIds.includes(plan.id)) {
-      badges.push('Longest validity');
+      badges.push(
+        getHighlightLabel(
+          'longest_validity',
+          result.highlights.longestValidityPlanIds.length
+        )
+      );
     }
     return badges;
   };
@@ -180,6 +310,33 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
 
   const hasUnlimitedInComparison =
     comparisonResult?.plans.some((p) => p.isUnlimited) ?? false;
+
+  const renderSuitabilityBadge = (evalItem: PlanSuitabilityEvaluation) => {
+    switch (evalItem.overallOutcome) {
+      case 'appears_suitable':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span>{evalItem.overallHeadline}</span>
+          </span>
+        );
+      case 'does_not_meet':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-800 border border-red-200 text-xs font-bold">
+            <XCircle className="w-3.5 h-3.5 text-red-600" />
+            <span>{evalItem.overallHeadline}</span>
+          </span>
+        );
+      case 'needs_verification':
+      default:
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-xs font-bold">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+            <span>{evalItem.overallHeadline}</span>
+          </span>
+        );
+    }
+  };
 
   return (
     <div className="w-full max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-6 animate-fade-in">
@@ -214,15 +371,16 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-bold uppercase tracking-wider mb-3">
               <Scale className="w-3.5 h-3.5" />
-              <span>Side-by-Side Calculator</span>
+              <span>Calculator & Travel eSIM Plan Suitability Checker</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
               eSIM Plan Comparison Calculator
             </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Enter details for 2 or 3 travel eSIM plans to calculate price per GB,
-              price per day, and average daily data side by side. Everything stays
-              in temporary memory and clears automatically if you leave or refresh.
+              Compare 2 or 3 travel eSIM plans side by side and evaluate whether
+              each manually entered plan appears suitable for your destinations,
+              travel dates, data expectation, and calling/hotspot needs. All inputs
+              stay in temporary React memory only.
             </p>
           </div>
 
@@ -266,6 +424,9 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
         </div>
       </section>
 
+      {/* Customer Trip Requirements */}
+      <TripRequirementsSection trip={trip} onChange={handleUpdateTrip} />
+
       {/* Plan Entry Form */}
       <form onSubmit={handleComparePlans} noValidate className="space-y-5">
         <div
@@ -276,6 +437,19 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
           {drafts.map((draft, index) => {
             const fieldErrors = errorsByPlanId[draft.id] || {};
             const removable = canRemovePlan(drafts.length);
+            const nameWarnings = detectPlanNameWarnings(draft);
+            const details =
+              suitabilityById[draft.id] ?? createEmptyPlanSuitabilityDetails();
+            const isExpanded = Boolean(expandedDetailsById[draft.id]);
+            const freshness = evaluateInformationFreshness(
+              details.officialUrl,
+              details.checkedDate
+            );
+            const hasConfirmedDestinationWithoutSource =
+              Object.values(details.destinationCoverages).some(
+                (status) => status === 'confirmed_official'
+              ) &&
+              (!freshness.officialUrlValid || !freshness.hasValidCheckedDate);
 
             return (
               <div
@@ -340,7 +514,6 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   </select>
                 </div>
 
-                {/* Optional custom provider name when Other is chosen */}
                 {draft.provider === 'Other' && (
                   <div>
                     <label
@@ -396,6 +569,24 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     </p>
                   )}
                 </div>
+
+                {/* Non-blocking Plan Name Consistency Warning */}
+                {nameWarnings.length > 0 && (
+                  <div
+                    id={`${draft.id}-name-warning`}
+                    className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1"
+                  >
+                    <div className="font-bold flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                      <span>Plan name vs entered fields note (non-blocking):</span>
+                    </div>
+                    {nameWarnings.map((warning) => (
+                      <p key={warning} className="leading-relaxed">
+                        {warning}
+                      </p>
+                    ))}
+                  </div>
+                )}
 
                 {/* Plan Price & Validity Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -585,6 +776,401 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   </div>
                 </div>
 
+                {/* Expandable Plan Verification & Suitability Terms */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+                  <button
+                    id={`${draft.id}-toggle-suitability-details`}
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() =>
+                      setExpandedDetailsById((prev) => ({
+                        ...prev,
+                        [draft.id]: !prev[draft.id],
+                      }))
+                    }
+                    className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-bold text-slate-800 hover:bg-slate-100/70 transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span>Verification, Coverage, Validity & Terms</span>
+                    </span>
+                    {isExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+                    )}
+                  </button>
+
+                  {isExpanded && (
+                    <div className="p-3.5 pt-2 border-t border-slate-200 space-y-3 bg-white">
+                      {/* Official URL & Checked Date */}
+                      <div>
+                        <label
+                          htmlFor={`${draft.id}-official-url`}
+                          className="block text-xs font-bold text-slate-700 mb-1"
+                        >
+                          Official Plan Information URL
+                        </label>
+                        <input
+                          id={`${draft.id}-official-url`}
+                          type="url"
+                          value={details.officialUrl}
+                          onChange={(e) =>
+                            handleUpdateSuitabilityDetails(draft.id, {
+                              officialUrl: e.target.value,
+                            })
+                          }
+                          placeholder="https://provider.com/plan-details"
+                          className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor={`${draft.id}-checked-date`}
+                          className="block text-xs font-bold text-slate-700 mb-1"
+                        >
+                          Date Information Was Checked
+                        </label>
+                        <input
+                          id={`${draft.id}-checked-date`}
+                          type="date"
+                          value={details.checkedDate}
+                          onChange={(e) =>
+                            handleUpdateSuitabilityDetails(draft.id, {
+                              checkedDate: e.target.value,
+                            })
+                          }
+                          className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        {freshness.recheckRecommended && (
+                          <p className="mt-1 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                            Recheck recommended ({freshness.daysSinceChecked}{' '}
+                            days ago)
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Destination Coverage */}
+                      <div className="pt-2 border-t border-slate-100">
+                        <label
+                          htmlFor={`${draft.id}-covered-destinations`}
+                          className="block text-xs font-bold text-slate-700 mb-1"
+                        >
+                          Covered Destinations Listed on Plan
+                        </label>
+                        <input
+                          id={`${draft.id}-covered-destinations`}
+                          type="text"
+                          value={details.coveredDestinationsSummary}
+                          onChange={(e) =>
+                            handleUpdateSuitabilityDetails(draft.id, {
+                              coveredDestinationsSummary: e.target.value,
+                            })
+                          }
+                          placeholder="e.g., Japan, Singapore"
+                          className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+
+                        {trip.destinations.length > 0 && (
+                          <div className="mt-2 space-y-2">
+                            <div className="text-xs font-semibold text-slate-600">
+                              User-confirmed coverage per trip destination:
+                            </div>
+                            {trip.destinations.map((dest) => {
+                              const key = normalizeDestinationKey(dest);
+                              const status =
+                                details.destinationCoverages[key] ??
+                                'not_checked';
+                              return (
+                                <div
+                                  key={key}
+                                  className="flex flex-col gap-1 bg-slate-50 p-2 rounded-lg border border-slate-200"
+                                >
+                                  <span className="text-xs font-bold text-slate-800">
+                                    {dest}
+                                  </span>
+                                  <select
+                                    aria-label={`Coverage status for ${dest} on Plan ${index + 1}`}
+                                    value={status}
+                                    onChange={(e) =>
+                                      handleUpdateDestinationCoverage(
+                                        draft.id,
+                                        dest,
+                                        e.target.value as CoverageStatus
+                                      )
+                                    }
+                                    className="w-full min-h-[36px] px-2 py-1 bg-white border border-slate-300 rounded-md text-xs text-slate-900"
+                                  >
+                                    {(
+                                      Object.keys(
+                                        COVERAGE_STATUS_LABELS
+                                      ) as CoverageStatus[]
+                                    ).map((opt) => (
+                                      <option key={opt} value={opt}>
+                                        {COVERAGE_STATUS_LABELS[opt]}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {hasConfirmedDestinationWithoutSource && (
+                          <p
+                            role="alert"
+                            className="mt-2 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2"
+                          >
+                            Marking destination coverage as confirmed requires
+                            an official source URL and checked date above.
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Validity Timing */}
+                      <div className="pt-2 border-t border-slate-100 space-y-2">
+                        <div>
+                          <label
+                            htmlFor={`${draft.id}-validity-trigger`}
+                            className="block text-xs font-bold text-slate-700 mb-1"
+                          >
+                            Validity Starts At
+                          </label>
+                          <select
+                            id={`${draft.id}-validity-trigger`}
+                            value={details.validityTrigger}
+                            onChange={(e) =>
+                              handleUpdateSuitabilityDetails(draft.id, {
+                                validityTrigger: e.target
+                                  .value as ValidityStartTrigger,
+                              })
+                            }
+                            className="w-full min-h-[40px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                          >
+                            {(
+                              Object.keys(
+                                VALIDITY_TRIGGER_LABELS
+                              ) as ValidityStartTrigger[]
+                            ).map((trigger) => (
+                              <option key={trigger} value={trigger}>
+                                {VALIDITY_TRIGGER_LABELS[trigger]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`${draft.id}-validity-start-date`}
+                            className="block text-xs font-bold text-slate-700 mb-1"
+                          >
+                            Expected Validity Start Date (Optional)
+                          </label>
+                          <input
+                            id={`${draft.id}-validity-start-date`}
+                            type="date"
+                            value={details.expectedValidityStartDate}
+                            onChange={(e) =>
+                              handleUpdateSuitabilityDetails(draft.id, {
+                                expectedValidityStartDate: e.target.value,
+                              })
+                            }
+                            className="w-full min-h-[40px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Fair-use Conditions */}
+                      <div className="pt-2 border-t border-slate-100 space-y-2">
+                        <div>
+                          <label
+                            htmlFor={`${draft.id}-fair-use-status`}
+                            className="block text-xs font-bold text-slate-700 mb-1"
+                          >
+                            Fair-Use / Speed Terms Status
+                          </label>
+                          <select
+                            id={`${draft.id}-fair-use-status`}
+                            value={details.fairUseTermsStatus}
+                            onChange={(e) =>
+                              handleUpdateSuitabilityDetails(draft.id, {
+                                fairUseTermsStatus: e.target
+                                  .value as FairUseTermsStatus,
+                              })
+                            }
+                            className="w-full min-h-[40px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                          >
+                            <option value="unknown">Unknown</option>
+                            <option value="confirmed">
+                              Confirmed from official terms
+                            </option>
+                          </select>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label
+                              htmlFor={`${draft.id}-high-speed-limit`}
+                              className="block text-xs font-semibold text-slate-700 mb-1"
+                            >
+                              High-Speed Limit (GB)
+                            </label>
+                            <input
+                              id={`${draft.id}-high-speed-limit`}
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              value={details.documentedHighSpeedLimitGbInput}
+                              onChange={(e) =>
+                                handleUpdateSuitabilityDetails(draft.id, {
+                                  documentedHighSpeedLimitGbInput:
+                                    e.target.value,
+                                })
+                              }
+                              placeholder="Optional"
+                              className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`${draft.id}-daily-high-speed`}
+                              className="block text-xs font-semibold text-slate-700 mb-1"
+                            >
+                              Daily High-Speed (GB/day)
+                            </label>
+                            <input
+                              id={`${draft.id}-daily-high-speed`}
+                              type="number"
+                              step="0.1"
+                              min="0"
+                              value={details.dailyHighSpeedAllowanceGbInput}
+                              onChange={(e) =>
+                                handleUpdateSuitabilityDetails(draft.id, {
+                                  dailyHighSpeedAllowanceGbInput:
+                                    e.target.value,
+                                })
+                              }
+                              placeholder="Optional"
+                              className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`${draft.id}-throttling-info`}
+                            className="block text-xs font-semibold text-slate-700 mb-1"
+                          >
+                            Speed-Throttling Info (Optional)
+                          </label>
+                          <input
+                            id={`${draft.id}-throttling-info`}
+                            type="text"
+                            value={details.speedThrottlingInfo}
+                            onChange={(e) =>
+                              handleUpdateSuitabilityDetails(draft.id, {
+                                speedThrottlingInfo: e.target.value,
+                              })
+                            }
+                            placeholder="e.g., 512 kbps after 2 GB/day"
+                            className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Voice, SMS & Top-ups */}
+                      <div className="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                          <label
+                            htmlFor={`${draft.id}-voice-calls`}
+                            className="block text-xs font-bold text-slate-700 mb-1"
+                          >
+                            Voice Calls
+                          </label>
+                          <select
+                            id={`${draft.id}-voice-calls`}
+                            value={details.voiceCalls}
+                            onChange={(e) =>
+                              handleUpdateSuitabilityDetails(draft.id, {
+                                voiceCalls: e.target
+                                  .value as FeatureSupportStatus,
+                              })
+                            }
+                            className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                          >
+                            {(
+                              Object.keys(
+                                FEATURE_SUPPORT_LABELS
+                              ) as FeatureSupportStatus[]
+                            ).map((opt) => (
+                              <option key={opt} value={opt}>
+                                {FEATURE_SUPPORT_LABELS[opt]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`${draft.id}-sms-support`}
+                            className="block text-xs font-bold text-slate-700 mb-1"
+                          >
+                            SMS
+                          </label>
+                          <select
+                            id={`${draft.id}-sms-support`}
+                            value={details.smsSupport}
+                            onChange={(e) =>
+                              handleUpdateSuitabilityDetails(draft.id, {
+                                smsSupport: e.target
+                                  .value as FeatureSupportStatus,
+                              })
+                            }
+                            className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                          >
+                            {(
+                              Object.keys(
+                                FEATURE_SUPPORT_LABELS
+                              ) as FeatureSupportStatus[]
+                            ).map((opt) => (
+                              <option key={opt} value={opt}>
+                                {FEATURE_SUPPORT_LABELS[opt]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`${draft.id}-topup-available`}
+                            className="block text-xs font-bold text-slate-700 mb-1"
+                          >
+                            Top-Ups
+                          </label>
+                          <select
+                            id={`${draft.id}-topup-available`}
+                            value={details.topUpAvailable}
+                            onChange={(e) =>
+                              handleUpdateSuitabilityDetails(draft.id, {
+                                topUpAvailable: e.target
+                                  .value as TopUpAvailability,
+                              })
+                            }
+                            className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                          >
+                            <option value="unknown">Unknown</option>
+                            <option value="yes">Yes</option>
+                            <option value="no">No</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* Optional Notes */}
                 <div className="mt-auto">
                   <label
@@ -663,7 +1249,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
         </div>
       </form>
 
-      {/* Empty State or Comparison Results */}
+      {/* Empty State or Comparison + Suitability Results */}
       <section className="mt-6" aria-live="polite">
         {!comparisonResult ? (
           <div
@@ -674,23 +1260,22 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
               <Scale className="w-6 h-6" />
             </div>
             <h2 className="text-lg font-bold text-slate-900 mb-1.5">
-              Ready to Compare Your Travel eSIM Plans
+              Ready to Compare & Check Suitability
             </h2>
             <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
               Fill in at least 2 plans above with price, data allowance, and
-              validity days, then click <strong>Compare Plans</strong> to see
-              cost per GB, cost per day, average daily data, and side-by-side
-              distinctions.
+              validity days, optionally add your trip requirements and source
+              verification details, then click <strong>Compare Plans</strong>.
             </p>
           </div>
         ) : (
-          <div id="plan-comparison-results" className="space-y-5">
+          <div id="plan-comparison-results" className="space-y-6">
             {/* Distinction Summary Cards */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
                   <Award className="w-5 h-5 text-blue-600 shrink-0" />
-                  <span>Comparison Highlights</span>
+                  <span>Cost & Allowance Highlights</span>
                 </h2>
                 <span className="text-xs font-semibold text-slate-500">
                   Currency: {currency} (no conversion performed)
@@ -700,7 +1285,10 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
                   <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
-                    Lowest Cost per GB
+                    {getHighlightLabel(
+                      'lowest_cost_per_gb',
+                      comparisonResult.highlights.lowestCostPerGbPlanIds.length
+                    )}
                   </div>
                   <div className="text-sm font-bold text-slate-900">
                     {comparisonResult.highlights.lowestCostPerGbPlanIds.length > 0
@@ -714,7 +1302,10 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
 
                 <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200">
                   <div className="text-xs font-bold uppercase tracking-wider text-blue-800 mb-1">
-                    Lowest Cost per Day
+                    {getHighlightLabel(
+                      'lowest_cost_per_day',
+                      comparisonResult.highlights.lowestCostPerDayPlanIds.length
+                    )}
                   </div>
                   <div className="text-sm font-bold text-slate-900">
                     {formatHighlightPlanNames(
@@ -726,7 +1317,11 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
 
                 <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
                   <div className="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-1">
-                    Highest Fixed-Data Allowance
+                    {getHighlightLabel(
+                      'highest_fixed_data',
+                      comparisonResult.highlights.highestFixedDataPlanIds
+                        .length
+                    )}
                   </div>
                   <div className="text-sm font-bold text-slate-900">
                     {comparisonResult.highlights.highestFixedDataPlanIds
@@ -741,7 +1336,10 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
 
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Longest Validity
+                    {getHighlightLabel(
+                      'longest_validity',
+                      comparisonResult.highlights.longestValidityPlanIds.length
+                    )}
                   </div>
                   <div className="text-sm font-bold text-slate-900">
                     {formatHighlightPlanNames(
@@ -755,10 +1353,10 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
               <div className="mt-4 p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  No single plan is declared the overall winner. The best choice
-                  depends on your personal requirements, such as trip length,
-                  daily data usage, hotspot tethering, and network coverage at your
-                  destination.
+                  No single plan is declared the overall best, and affordability
+                  is separate from trip suitability. Compare price metrics below
+                  alongside coverage, validity trigger, data requirement, and
+                  feature checks.
                 </p>
               </div>
             </div>
@@ -948,7 +1546,11 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                             )}
                             {isHighest && (
                               <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-semibold">
-                                Highest fixed data
+                                {getHighlightLabel(
+                                  'highest_fixed_data',
+                                  comparisonResult.highlights
+                                    .highestFixedDataPlanIds.length
+                                )}
                               </span>
                             )}
                           </td>
@@ -975,7 +1577,11 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                             </div>
                             {isLongest && (
                               <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold">
-                                Longest validity
+                                {getHighlightLabel(
+                                  'longest_validity',
+                                  comparisonResult.highlights
+                                    .longestValidityPlanIds.length
+                                )}
                               </span>
                             )}
                           </td>
@@ -1018,7 +1624,11 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                             </div>
                             {isLowest && (
                               <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
-                                Lowest cost per GB
+                                {getHighlightLabel(
+                                  'lowest_cost_per_gb',
+                                  comparisonResult.highlights
+                                    .lowestCostPerGbPlanIds.length
+                                )}
                               </span>
                             )}
                           </td>
@@ -1045,7 +1655,11 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                             </div>
                             {isLowest && (
                               <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold">
-                                Lowest cost per day
+                                {getHighlightLabel(
+                                  'lowest_cost_per_day',
+                                  comparisonResult.highlights
+                                    .lowestCostPerDayPlanIds.length
+                                )}
                               </span>
                             )}
                           </td>
@@ -1088,9 +1702,204 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                 </table>
               </div>
             </div>
+
+            {/* Per-Plan Suitability Results */}
+            <div
+              id="plan-suitability-results"
+              className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5"
+            >
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0" />
+                  <span>Travel eSIM Plan Suitability Analysis</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                  Each plan is evaluated separately against your destinations,
+                  inclusive travel dates, data expectation, required features,
+                  and user-confirmed official source freshness.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {suitabilityEvaluations.map((evalItem) => {
+                  const details =
+                    suitabilityById[evalItem.planId] ??
+                    createEmptyPlanSuitabilityDetails();
+
+                  return (
+                    <article
+                      key={evalItem.planId}
+                      data-suitability-plan-id={evalItem.planId}
+                      className="rounded-2xl border border-slate-200 p-5 space-y-4 bg-slate-50/40"
+                    >
+                      <div className="flex flex-col gap-2 pb-3 border-b border-slate-200">
+                        <div className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                          {evalItem.providerLabel}
+                        </div>
+                        <h3 className="text-lg font-extrabold text-slate-900">
+                          {evalItem.planName}
+                        </h3>
+                        <div>{renderSuitabilityBadge(evalItem)}</div>
+                      </div>
+
+                      {/* Freshness & Official Source */}
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-slate-700">
+                            Information Freshness (User-Confirmed)
+                          </span>
+                          {details.checkedDate && (
+                            <span className="font-semibold text-slate-600">
+                              Checked: {details.checkedDate}
+                            </span>
+                          )}
+                        </div>
+                        <p
+                          className={
+                            evalItem.freshness.recheckRecommended
+                              ? 'text-amber-800 font-semibold'
+                              : 'text-slate-600'
+                          }
+                        >
+                          {evalItem.freshness.summary}
+                        </p>
+                        {evalItem.freshness.recheckRecommended && (
+                          <p className="text-amber-800 leading-relaxed">
+                            {RECHECK_RECOMMENDED_NOTICE}
+                          </p>
+                        )}
+                        {evalItem.freshness.officialUrlValid && (
+                          <a
+                            href={details.officialUrl.trim()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-blue-700 hover:text-blue-800 font-semibold underline break-all"
+                          >
+                            <span>Official plan source</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        )}
+                      </div>
+
+                      {/* Exact Drivers of Outcome */}
+                      {evalItem.failingReasons.length > 0 && (
+                        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 space-y-1">
+                          <div className="font-bold">
+                            Requirements not met:
+                          </div>
+                          <ul className="list-disc pl-4 space-y-1">
+                            {evalItem.failingReasons.map((reason) => (
+                              <li key={reason}>{reason}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {evalItem.verificationReasons.length > 0 && (
+                        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+                          <div className="font-bold">
+                            Items needing verification:
+                          </div>
+                          <ul className="list-disc pl-4 space-y-1">
+                            {evalItem.verificationReasons.map((reason) => (
+                              <li key={reason}>{reason}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Structured Dimension Breakdown */}
+                      <dl className="space-y-2.5 text-xs">
+                        <div className="bg-white p-3 rounded-xl border border-slate-200">
+                          <dt className="font-bold text-slate-700 mb-1">
+                            A. Destination Coverage
+                          </dt>
+                          <dd className="text-slate-700 space-y-1">
+                            {evalItem.coverage.items.length > 0 ? (
+                              evalItem.coverage.items.map((item) => (
+                                <div key={item.normalizedKey}>
+                                  {item.message}
+                                </div>
+                              ))
+                            ) : (
+                              <div>{evalItem.coverage.reasons[0]}</div>
+                            )}
+                          </dd>
+                        </div>
+
+                        <div className="bg-white p-3 rounded-xl border border-slate-200">
+                          <dt className="font-bold text-slate-700 mb-1">
+                            B. Trip Validity ({evalItem.validity.triggerLabel})
+                          </dt>
+                          <dd className="text-slate-700 space-y-1">
+                            <div>{evalItem.validity.message}</div>
+                            <div className="text-slate-500">
+                              {evalItem.validity.activationNote}
+                            </div>
+                          </dd>
+                        </div>
+
+                        <div className="bg-white p-3 rounded-xl border border-slate-200">
+                          <dt className="font-bold text-slate-700 mb-1">
+                            C. Data Allowance — {evalItem.data.label}
+                          </dt>
+                          <dd className="text-slate-700 space-y-1">
+                            <div>{evalItem.data.message}</div>
+                            {evalItem.data.fairUseNote && (
+                              <div className="text-amber-900 bg-amber-50/70 rounded-lg px-2 py-1 border border-amber-200">
+                                {evalItem.data.fairUseNote}
+                              </div>
+                            )}
+                          </dd>
+                        </div>
+
+                        <div className="bg-white p-3 rounded-xl border border-slate-200">
+                          <dt className="font-bold text-slate-700 mb-1">
+                            D. Hotspot, Voice & SMS Requirements
+                          </dt>
+                          <dd className="text-slate-700 space-y-1">
+                            <div>
+                              <strong>Hotspot:</strong>{' '}
+                              {evalItem.features.hotspot.message}
+                            </div>
+                            <div>
+                              <strong>Voice:</strong>{' '}
+                              {evalItem.features.voice.message}
+                            </div>
+                            <div>
+                              <strong>SMS:</strong>{' '}
+                              {evalItem.features.sms.message}
+                            </div>
+                          </dd>
+                        </div>
+
+                        <div className="bg-white p-3 rounded-xl border border-slate-200">
+                          <dt className="font-bold text-slate-700 mb-1">
+                            E. Top-Up Availability
+                          </dt>
+                          <dd className="text-slate-700">
+                            {evalItem.topUp.message}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <p className="text-xs text-slate-500 leading-relaxed pt-1 border-t border-slate-200">
+                        {evalItem.suitabilityDisclaimer}
+                      </p>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
       </section>
+
+      {/* Optional Dual-SIM Travel Safety Checklist */}
+      <DualSimSafetyChecklist
+        homeCountry={trip.homeCountry}
+        onOpenTravelMode={onOpenTravelMode}
+      />
     </div>
   );
 };
