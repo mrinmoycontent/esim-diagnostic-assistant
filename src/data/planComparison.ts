@@ -459,6 +459,106 @@ export function formatNumberCompact(value: number, maxDecimals = 2): string {
   return Number.isInteger(rounded) ? `${rounded}` : `${rounded}`;
 }
 
+export type HighlightMetricKey =
+  | 'lowest_cost_per_gb'
+  | 'lowest_cost_per_day'
+  | 'highest_fixed_data'
+  | 'longest_validity';
+
+export function getHighlightLabel(
+  metric: HighlightMetricKey,
+  matchCount: number
+): string {
+  const isTie = matchCount > 1;
+  switch (metric) {
+    case 'lowest_cost_per_gb':
+      return isTie ? 'Joint lowest cost per GB' : 'Lowest cost per GB';
+    case 'lowest_cost_per_day':
+      return isTie ? 'Joint lowest cost per day' : 'Lowest cost per day';
+    case 'highest_fixed_data':
+      return isTie
+        ? 'Joint highest fixed-data allowance'
+        : 'Highest fixed-data allowance';
+    case 'longest_validity':
+      return isTie ? 'Joint longest validity' : 'Longest validity';
+  }
+}
+
+/**
+ * Detects non-blocking mismatches between a plan's marketing name and its structured fields.
+ * Never mutates the user's input.
+ */
+export function detectPlanNameWarnings(draft: PlanDraft): string[] {
+  const name = draft.planName.trim();
+  if (!name) return [];
+
+  const warnings: string[] = [];
+  const lower = name.toLowerCase();
+
+  // Check "Unlimited" wording against fixed data allowance
+  const mentionsUnlimited = /\bunlimited\b/i.test(lower);
+  if (mentionsUnlimited && draft.dataPreset !== 'unlimited') {
+    const enteredGb =
+      draft.dataPreset === 'custom'
+        ? draft.customDataGbInput.trim() || 'custom'
+        : draft.dataPreset;
+    warnings.push(
+      `Plan name mentions "Unlimited", but data allowance is set to fixed ${enteredGb} GB. Plan names may use marketing wording—verify the actual high-speed allowance.`
+    );
+  }
+
+  // Check explicit GB amounts mentioned in the plan name (e.g. "10GB", "10 GB")
+  const gbMatches = [...name.matchAll(/(\d+(?:\.\d+)?)\s*gb\b/gi)];
+  if (gbMatches.length > 0) {
+    const namedGbValues = gbMatches
+      .map((m) => Number(m[1]))
+      .filter((n) => Number.isFinite(n) && n > 0);
+
+    if (namedGbValues.length > 0) {
+      if (draft.dataPreset === 'unlimited') {
+        warnings.push(
+          `Plan name mentions ${namedGbValues.join('/')} GB, but data allowance is set to Unlimited.`
+        );
+      } else {
+        const enteredGb =
+          draft.dataPreset === 'custom'
+            ? parseStrictFiniteNumber(draft.customDataGbInput)
+            : Number(draft.dataPreset);
+        if (
+          enteredGb !== null &&
+          enteredGb > 0 &&
+          !namedGbValues.some((v) => Math.abs(v - enteredGb) <= FLOAT_EPSILON)
+        ) {
+          warnings.push(
+            `Plan name mentions ${namedGbValues.join('/')} GB, while entered data allowance is ${enteredGb} GB.`
+          );
+        }
+      }
+    }
+  }
+
+  // Check explicit validity days in the plan name (e.g. "5 Days", "5-day", "5d")
+  const dayMatches = [...name.matchAll(/(\d+)\s*(?:days?|d)\b/gi)];
+  if (dayMatches.length > 0) {
+    const namedDays = dayMatches
+      .map((m) => Number(m[1]))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    const enteredDays = parseStrictFiniteNumber(draft.validityDaysInput);
+    if (
+      namedDays.length > 0 &&
+      enteredDays !== null &&
+      enteredDays > 0 &&
+      !namedDays.some((v) => Math.abs(v - enteredDays) <= FLOAT_EPSILON)
+    ) {
+      warnings.push(
+        `Plan name mentions ${namedDays.join('/')} day(s), while entered validity is ${enteredDays} day(s).`
+      );
+    }
+  }
+
+  return warnings;
+}
+
 export function formatHotspotLabel(hotspot: HotspotAvailability): string {
   switch (hotspot) {
     case 'yes':

@@ -716,6 +716,7 @@ export default function App() {
           <PlanComparisonScreen
             onBackToHome={handleReset}
             onStartDiagnosis={handleStart}
+            onOpenTravelMode={handleOpenTravelMode}
           />
         )}
 
