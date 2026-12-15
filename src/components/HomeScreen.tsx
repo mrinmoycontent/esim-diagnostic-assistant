@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   Activity,
   BookOpen,
+  Scale,
 } from 'lucide-react';
 import {
   HELP_CENTRE_CATEGORIES,
@@ -26,6 +27,7 @@ interface HomeScreenProps {
   onOpenTravelMode: () => void;
   onOpenConnectivityTest?: () => void;
   onOpenHelpCentre?: () => void;
+  onOpenPlanComparison?: () => void;
   onQuickIssueSelect?: (issueId: string) => void;
 }
 
@@ -34,6 +36,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenTravelMode,
   onOpenConnectivityTest,
   onOpenHelpCentre,
+  onOpenPlanComparison,
 }) => {
   const [expandedPreviewIds, setExpandedPreviewIds] = useState<string[]>([]);
   const previewFaqs = HELP_CENTRE_FAQS.filter((item) => item.showOnHomePreview);
@@ -89,6 +92,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             >
               <Activity className="w-5 h-5 text-emerald-600" />
               <span>Test My Internet</span>
+            </button>
+          )}
+          {onOpenPlanComparison && (
+            <button
+              id="home-compare-plans-btn"
+              type="button"
+              onClick={onOpenPlanComparison}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-bold text-base rounded-xl border border-slate-300 shadow-xs transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-slate-500/20 cursor-pointer whitespace-nowrap"
+            >
+              <Scale className="w-5 h-5 text-blue-600" />
+              <span>Compare eSIM Plans</span>
             </button>
           )}
         </div>
