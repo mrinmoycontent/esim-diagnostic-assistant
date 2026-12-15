@@ -14,6 +14,7 @@ import { ClarificationDialog } from './components/ClarificationDialog';
 import { TravelModeDashboard } from './components/travel/TravelModeDashboard';
 import { InternetConnectivityTest } from './components/InternetConnectivityTest';
 import { HelpCentreScreen } from './components/HelpCentreScreen';
+import { PlanComparisonScreen } from './components/PlanComparisonScreen';
 
 import {
   AppStep,
@@ -271,6 +272,13 @@ export default function App() {
     setValidationError(null);
     setIsClarificationOpen(false);
     setCurrentStep('help_centre');
+  };
+
+  // Open eSIM Plan Comparison Calculator (transient in-memory state only)
+  const handleOpenPlanComparison = () => {
+    setValidationError(null);
+    setIsClarificationOpen(false);
+    setCurrentStep('plan_comparison');
   };
 
   // Return from Internet Connectivity Test to diagnosis result or start diagnosis
@@ -552,6 +560,7 @@ export default function App() {
         setCurrentStep('result');
         break;
       case 'travel':
+      case 'plan_comparison':
         setCurrentStep('home');
         break;
       default:
@@ -699,6 +708,14 @@ export default function App() {
             onOpenTravelMode={handleOpenTravelMode}
             onOpenConnectivityTest={() => handleOpenConnectivityTest('home')}
             onOpenHelpCentre={handleOpenHelpCentre}
+            onOpenPlanComparison={handleOpenPlanComparison}
+          />
+        )}
+
+        {currentStep === 'plan_comparison' && (
+          <PlanComparisonScreen
+            onBackToHome={handleReset}
+            onStartDiagnosis={handleStart}
           />
         )}
 

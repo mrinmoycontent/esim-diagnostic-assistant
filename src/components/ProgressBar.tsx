@@ -27,7 +27,8 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
     currentStep === 'report' ||
     currentStep === 'travel' ||
     currentStep === 'connectivity_test' ||
-    currentStep === 'help_centre'
+    currentStep === 'help_centre' ||
+    currentStep === 'plan_comparison'
   ) {
     return null;
   }
