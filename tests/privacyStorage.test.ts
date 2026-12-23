@@ -152,20 +152,21 @@ test('Privacy & cleanup implementation avoids IndexedDB name-matching deletion a
   assert.match(travelDashSource, /canPersistRef/);
   assert.match(travelDashSource, /clearTravelModeStorage/);
 
-  // Footer links all 4 required pages & LegalInfoScreen discloses all factual storage/network behaviors
+  // Footer links all 5 legal/info pages & Help Centre, and LegalInfoScreen has zero placeholders
   assert.match(footerSource, /About/);
   assert.match(footerSource, /Privacy Policy/);
+  assert.match(footerSource, /Disclaimer/);
   assert.match(footerSource, /Terms of Use/);
   assert.match(footerSource, /Contact/);
   for (const key of TRAVEL_MODE_STORAGE_KEYS) {
     assert.ok(privacySource.includes(key));
   }
   assert.match(legalSource, /one\.one\.one\.one\/cdn-cgi\/trace/);
-  assert.match(legalSource, /never sends an email automatically/i);
+  assert.match(legalSource, /never automatically sends a message/i);
+  assert.match(legalSource, /Telecommunications Troubleshooting Disclaimer/);
   assert.equal(
-    legalSource.includes('[Placeholder — Data Controller'),
+    /\[Placeholder|Pending Review|Details Pending/i.test(legalSource),
     false,
-    'Privacy Policy must not display internal placeholder heading'
+    'Customer-facing pages must contain zero internal placeholders or pending-review notices'
   );
-  assert.match(legalSource, /Operator Identity, Privacy Contact &amp; Hosting-Log Retention/);
 });
