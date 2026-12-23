@@ -285,11 +285,13 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
                 </p>
               </div>
 
-              <div className="p-4 rounded-lg bg-[#f3f2ed] border border-[#e4e2dc] text-xs text-[#475569]">
-                <strong className="text-[#141e2e] block mb-1">
-                  [Placeholder — Data Controller, Legal Retention &amp; Compliance Review Pending]
-                </strong>
-                Controller identity, privacy contact details, and regional compliance notices (such as statutory retention details if hosting logs apply) require owner confirmation before final publication.
+              <div className="pt-2 border-t border-[#e4e2dc]">
+                <h2 className="text-base font-bold text-[#141e2e] mb-1">
+                  5. Operator Identity, Privacy Contact &amp; Hosting-Log Retention
+                </h2>
+                <p>
+                  The application operator&apos;s formal legal identity, dedicated privacy contact information, and applicable web-hosting or server-log retention details are not yet listed and must be formally provided by the operator. No regulatory compliance certification is claimed here.
+                </p>
               </div>
             </section>
           </>
