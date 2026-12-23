@@ -37,6 +37,7 @@ import { BeforeYouTravelStage } from './BeforeYouTravelStage';
 import { ArrivalChecklist } from './ArrivalChecklist';
 import { ReturningHomeGuide } from './ReturningHomeGuide';
 import { TravelTroubleshooting } from './TravelTroubleshooting';
+import { TravelReadinessIllustration } from '../illustrations/TravelReadinessIllustration';
 
 const STORAGE_KEY_TRIP = 'esim_travel_mode_trip_v1';
 const STORAGE_KEY_READINESS = 'esim_travel_mode_readiness_v1';
@@ -374,9 +375,9 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   return (
     <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
       {/* Compact Context Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-[#DFE5E1]">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#788593] mb-1.5">
+      <div className="bg-white border border-[#DFE5E1] rounded-xl p-4 sm:p-6 mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#DFE5E1]">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#788593]">
             <button
               id="travel-back-home-btn"
               type="button"
@@ -390,15 +391,30 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
             <span className="text-[#182635] font-semibold">Travel eSIM Mode</span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#087E78] text-white flex items-center justify-center shrink-0">
+          {/* Clear Secondary Troubleshooting Entry Point */}
+          {!isTroubleshootingView && (
+            <button
+              id="travel-open-troubleshoot-btn"
+              type="button"
+              onClick={() => handleOpenTroubleshootingIssue()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] bg-white hover:bg-[#E8F2EF] text-[#536273] hover:text-[#087E78] border border-slate-300 hover:border-[#087E78] rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>Having a problem? Troubleshoot</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-center pt-4">
+          <div className="md:col-span-8 flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-[#087E78] text-white flex items-center justify-center shrink-0 mt-0.5">
               <Plane className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#182635] tracking-tight leading-tight">
                 Travel Mode Guide
               </h1>
-              <p id="travel-trip-summary-line" className="text-xs sm:text-sm text-[#536273] mt-0.5">
+              <p id="travel-trip-summary-line" className="text-xs sm:text-sm text-[#536273] mt-1 leading-relaxed">
                 {homeName && destName ? (
                   <>
                     <span className="font-semibold text-[#182635]">
@@ -443,20 +459,13 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
               </p>
             </div>
           </div>
-        </div>
 
-        {/* Clear Secondary Troubleshooting Entry Point */}
-        {!isTroubleshootingView && (
-          <button
-            id="travel-open-troubleshoot-btn"
-            type="button"
-            onClick={() => handleOpenTroubleshootingIssue()}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] bg-white hover:bg-[#E8F2EF] text-[#536273] hover:text-[#087E78] border border-slate-300 hover:border-[#087E78] rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Wrench className="w-3.5 h-3.5" />
-            <span>Having a problem? Troubleshoot</span>
-          </button>
-        )}
+          <div className="md:col-span-4">
+            <div className="bg-[#F5F6F3] rounded-xl border border-[#DFE5E1] p-2.5 sm:p-3 max-w-[260px] md:max-w-none mx-auto">
+              <TravelReadinessIllustration className="max-h-[145px] sm:max-h-[155px]" />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Visible 4-Stage Guided Progress Indicator (No horizontal scrolling on mobile!) */}
