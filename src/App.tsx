@@ -469,6 +469,7 @@ export default function App() {
       case 'plan_comparison':
       case 'about':
       case 'privacy':
+      case 'disclaimer':
       case 'terms':
       case 'contact':
         setCurrentStep('home');
@@ -724,12 +725,15 @@ export default function App() {
         )}
         {(currentStep === 'about' ||
           currentStep === 'privacy' ||
+          currentStep === 'disclaimer' ||
           currentStep === 'terms' ||
           currentStep === 'contact') && (
           <LegalInfoScreen
             page={currentStep}
             onBackToHome={handleReset}
             onNavigatePage={(page) => setCurrentStep(page)}
+            onStartDiagnosis={handleStart}
+            onOpenHelpCentre={handleOpenHelpCentre}
           />
         )}
       </main>

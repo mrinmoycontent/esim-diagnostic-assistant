@@ -397,6 +397,7 @@ export type AppStep =
   | 'plan_comparison'
   | 'about'
   | 'privacy'
+  | 'disclaimer'
   | 'terms'
   | 'contact';
 

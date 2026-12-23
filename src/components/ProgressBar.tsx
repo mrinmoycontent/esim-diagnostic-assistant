@@ -31,6 +31,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
     currentStep === 'plan_comparison' ||
     currentStep === 'about' ||
     currentStep === 'privacy' ||
+    currentStep === 'disclaimer' ||
     currentStep === 'terms' ||
     currentStep === 'contact'
   ) {

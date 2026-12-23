@@ -3,12 +3,14 @@ import { AppStep } from '../types';
 
 interface FooterProps {
   currentStep: AppStep;
-  onNavigate: (step: 'about' | 'privacy' | 'terms' | 'contact' | 'help_centre') => void;
+  onNavigate: (
+    step: 'about' | 'privacy' | 'disclaimer' | 'terms' | 'contact' | 'help_centre'
+  ) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ currentStep, onNavigate }) => {
   const linkClass = (target: AppStep) =>
-    `text-xs font-medium px-2 py-1.5 rounded-md transition-colors cursor-pointer ${
+    `text-xs font-medium px-2.5 py-1.5 rounded-md transition-colors cursor-pointer ${
       currentStep === target
         ? 'text-[#0f766e] font-bold underline underline-offset-4'
         : 'text-slate-600 hover:text-slate-900 hover:bg-[#eceae3]'
@@ -22,16 +24,16 @@ export const Footer: React.FC<FooterProps> = ({ currentStep, onNavigate }) => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1 max-w-xl">
           <p className="text-xs font-semibold text-[#141e2e]">
-            eSIM Diagnostic Assistant — Independent Client-Side Support Utility
+            eSIM Diagnostic Assistant — Client-Side Mobile Troubleshooting &amp; Travel Utility
           </p>
           <p className="text-[11px] text-[#64748b] leading-relaxed">
-            Not affiliated with any mobile carrier or travel eSIM provider. Guidance is informational only and does not replace official carrier account checks.
+            Independent informational guidance for mobile subscribers and international travellers. Always follow official instructions from your carrier or travel eSIM provider before modifying or deleting an installed eSIM profile.
           </p>
         </div>
 
         <nav
           aria-label="Footer navigation"
-          className="flex flex-wrap items-center gap-1 sm:gap-2"
+          className="flex flex-wrap items-center gap-1 sm:gap-1.5"
         >
           <button
             id="footer-about-btn"
@@ -48,6 +50,14 @@ export const Footer: React.FC<FooterProps> = ({ currentStep, onNavigate }) => {
             className={linkClass('privacy')}
           >
             Privacy Policy
+          </button>
+          <button
+            id="footer-disclaimer-btn"
+            type="button"
+            onClick={() => onNavigate('disclaimer')}
+            className={linkClass('disclaimer')}
+          >
+            Disclaimer
           </button>
           <button
             id="footer-terms-btn"

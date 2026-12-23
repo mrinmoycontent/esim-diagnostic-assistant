@@ -234,7 +234,7 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search help topics (e.g. No Service, QR code, Data Roaming, APN, delete)..."
-                className="w-full pl-11 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                className="w-full pl-11 pr-10 py-3 bg-[#faf9f6] border border-slate-300 rounded-lg text-sm text-[#141e2e] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:bg-white transition-colors"
               />
               {searchQuery && (
                 <button
@@ -332,7 +332,7 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
                 id="help-centre-expand-all-btn"
                 type="button"
                 onClick={handleExpandAll}
-                className="font-semibold text-blue-700 hover:text-blue-900 cursor-pointer"
+                className="font-semibold text-[#0f766e] hover:text-[#115e59] cursor-pointer"
               >
                 Expand all
               </button>
@@ -359,11 +359,11 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
             idPrefix="help-faq"
           />
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-            <p className="text-sm font-bold text-slate-900 mb-1">
+          <div className="bg-white rounded-xl border border-[#e4e2dc] p-8 text-center">
+            <p className="text-sm font-bold text-[#141e2e] mb-1">
               No matching Help Centre topics found
             </p>
-            <p className="text-xs text-slate-600 mb-4">
+            <p className="text-xs text-[#475569] mb-4">
               Try a broader search term or reset your filters to view all eSIM help topics.
             </p>
             <button
@@ -372,7 +372,7 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
                 setSearchQuery('');
                 setSelectedCategory('all');
               }}
-              className="px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl cursor-pointer hover:bg-slate-800"
+              className="px-4 py-2 bg-[#0f766e] text-white text-xs font-semibold rounded-lg cursor-pointer hover:bg-[#115e59]"
             >
               Show All Help Topics
             </button>
@@ -380,14 +380,14 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
         )}
 
         {/* Quick Diagnostic & Tools Footer Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="bg-white rounded-xl border border-[#e4e2dc] p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 mb-1">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#0f766e] mb-1">
               <ShieldCheck className="w-4 h-4" />
-              <span>Private &amp; Local • Need Step-by-Step Help?</span>
+              <span>In-Memory Search • Need Step-by-Step Help?</span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600">
-              Still experiencing an issue? Start the guided diagnosis, check live browser reachability, or prepare with Travel eSIM Mode.
+            <p className="text-xs sm:text-sm text-[#475569]">
+              Still experiencing an issue? Start the guided diagnosis, check internet reachability, or prepare with Travel eSIM Mode.
             </p>
           </div>
 
@@ -396,7 +396,7 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
               id="help-footer-back-home-btn"
               type="button"
               onClick={onBackToHome}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Home</span>
@@ -406,19 +406,19 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
               id="help-footer-connectivity-btn"
               type="button"
               onClick={onOpenConnectivityTest}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#f0fdfa] hover:bg-teal-100/70 border border-[#99f6e4] text-[#0f766e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
-              <Activity className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Test My Internet</span>
+              <Activity className="w-3.5 h-3.5 text-[#0f766e]" />
+              <span>Test Internet Connectivity</span>
             </button>
 
             <button
               id="help-footer-travel-btn"
               type="button"
               onClick={onOpenTravelMode}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#f3f2ed] hover:bg-[#eceae3] border border-[#e4e2dc] text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
-              <Plane className="w-3.5 h-3.5 text-blue-600" />
+              <Plane className="w-3.5 h-3.5 text-[#0f766e]" />
               <span>Travel Mode</span>
             </button>
           </div>
