@@ -26,21 +26,21 @@ export const IssueScreen: React.FC<IssueScreenProps> = ({
   const getIcon = (iconName: string) => {
     switch (iconName) {
       case 'DownloadCloud':
-        return <DownloadCloud className="w-5 h-5 text-indigo-600" />;
+        return <DownloadCloud className="w-5 h-5 text-[#0f766e]" />;
       case 'QrCode':
-        return <QrCode className="w-5 h-5 text-purple-600" />;
+        return <QrCode className="w-5 h-5 text-[#0f766e]" />;
       case 'Loader':
-        return <Loader className="w-5 h-5 text-amber-600 animate-spin" />;
+        return <Loader className="w-5 h-5 text-amber-700" />;
       case 'SignalZero':
-        return <SignalZero className="w-5 h-5 text-rose-600" />;
+        return <SignalZero className="w-5 h-5 text-rose-700" />;
       case 'WifiOff':
-        return <WifiOff className="w-5 h-5 text-red-600" />;
+        return <WifiOff className="w-5 h-5 text-rose-700" />;
       case 'Gauge':
-        return <Gauge className="w-5 h-5 text-amber-600" />;
+        return <Gauge className="w-5 h-5 text-amber-700" />;
       case 'PhoneOff':
-        return <PhoneOff className="w-5 h-5 text-orange-600" />;
+        return <PhoneOff className="w-5 h-5 text-amber-800" />;
       case 'MessageSquareOff':
-        return <MessageSquareOff className="w-5 h-5 text-sky-600" />;
+        return <MessageSquareOff className="w-5 h-5 text-[#0f766e]" />;
       case 'HelpCircle':
       default:
         return <HelpCircle className="w-5 h-5 text-slate-600" />;
@@ -48,16 +48,16 @@ export const IssueScreen: React.FC<IssueScreenProps> = ({
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 py-8 sm:py-10">
-      <div className="text-center mb-8">
-        <span className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1.5 block">
-          Symptom Identification
+    <div className="w-full max-w-3xl mx-auto px-4 py-6 sm:py-8">
+      <div className="mb-6 pb-4 border-b border-[#e4e2dc]">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-1 block">
+          Stage 4 · Required Symptom Selection
         </span>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#141e2e] tracking-tight">
           What problem are you facing?
-        </h2>
-        <p className="text-sm text-slate-500 mt-2">
-          Select the primary issue that best matches what you see on your phone.
+        </h1>
+        <p className="text-sm text-[#475569] mt-1.5 leading-relaxed">
+          Select the symptom that best matches what appears on your device. Next, we ask only the diagnostic questions needed for this specific symptom.
         </p>
       </div>
 
@@ -68,47 +68,51 @@ export const IssueScreen: React.FC<IssueScreenProps> = ({
             <button
               key={issue.id}
               id={`issue-select-${issue.id}`}
+              type="button"
               onClick={() => onSelectIssue(issue.id)}
-              className={`p-4 sm:p-5 rounded-2xl border text-left transition-all duration-150 flex items-start justify-between group cursor-pointer ${
+              aria-pressed={isSelected}
+              className={`p-4 sm:p-5 rounded-xl border text-left transition-colors flex items-start justify-between cursor-pointer ${
                 isSelected
-                  ? 'border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/30'
-                  : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs'
+                  ? 'border-[#0f766e] bg-[#f0fdfa] ring-1 ring-[#0f766e]'
+                  : 'bg-white border-[#e4e2dc] hover:border-slate-300 hover:bg-[#faf9f6]'
               }`}
             >
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3.5 min-w-0">
                 <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                    isSelected ? 'bg-white shadow-xs' : 'bg-slate-50 border border-slate-100'
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
+                    isSelected
+                      ? 'bg-white border-[#99f6e4]'
+                      : 'bg-[#f3f2ed] border-[#e4e2dc]'
                   }`}
                 >
                   {getIcon(issue.iconName)}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-bold text-[#141e2e] text-sm sm:text-base">
                       {issue.title}
-                    </h3>
+                    </h2>
                     {issue.badge && (
                       <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
                           issue.badge === 'Most Common'
-                            ? 'bg-amber-100 text-amber-800 border border-amber-200/60'
-                            : 'bg-slate-100 text-slate-600'
+                            ? 'bg-amber-50 text-amber-900 border-amber-200'
+                            : 'bg-[#f3f2ed] text-[#475569] border-[#e4e2dc]'
                         }`}
                       >
                         {issue.badge}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-[#475569] mt-1 line-clamp-2 leading-relaxed">
                     {issue.description}
                   </p>
                 </div>
               </div>
 
               <ChevronRight
-                className={`w-5 h-5 shrink-0 ml-2 mt-1 transition-transform group-hover:translate-x-1 ${
-                  isSelected ? 'text-blue-600' : 'text-slate-300'
+                className={`w-5 h-5 shrink-0 ml-2 mt-1 ${
+                  isSelected ? 'text-[#0f766e]' : 'text-slate-400'
                 }`}
               />
             </button>

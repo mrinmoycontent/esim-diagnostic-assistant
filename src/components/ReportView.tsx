@@ -580,7 +580,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
               disabled={isGeneratingPdf}
               onClick={handleDownloadPdf}
               aria-busy={isGeneratingPdf}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold rounded-xl transition-colors shadow-sm shadow-blue-600/20 cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#0f766e] hover:bg-[#115e59] active:bg-[#134e4a] disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
             >
               {isGeneratingPdf ? (
                 <>
@@ -602,16 +602,16 @@ export const ReportView: React.FC<ReportViewProps> = ({
               onClick={handleEmailReport}
               aria-busy={isEmailingReport}
               title="Share PDF via email app or download PDF and open your default email composer"
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 disabled:opacity-60 disabled:cursor-wait border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-[#f3f2ed] disabled:opacity-60 disabled:cursor-wait border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
               {isEmailingReport ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                  <Loader2 className="w-4 h-4 animate-spin text-[#0f766e]" />
                   <span>Preparing Email...</span>
                 </>
               ) : (
                 <>
-                  <Mail className="w-4 h-4 text-blue-600" />
+                  <Mail className="w-4 h-4 text-[#0f766e]" />
                   <span>Email Report</span>
                 </>
               )}
@@ -622,9 +622,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
               type="button"
               onClick={handlePrint}
               title="Print diagnosis report or save as A4 PDF using your browser's print dialog"
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
-              <Printer className="w-4 h-4 text-blue-600" />
+              <Printer className="w-4 h-4 text-[#0f766e]" />
               <span>Print Diagnosis</span>
             </button>
           </div>
@@ -663,36 +663,36 @@ export const ReportView: React.FC<ReportViewProps> = ({
         )}
       </div>
 
-      {/* Printable Sheet Card */}
-      <div className="print-container bg-white rounded-3xl border border-slate-200/90 shadow-lg p-6 sm:p-10 text-slate-900">
+      {/* Printable Technical Document Sheet */}
+      <div className="print-container bg-white rounded-xl border border-[#e4e2dc] p-6 sm:p-9 text-[#141e2e]">
         {/* Report Header */}
-        <div className="border-b border-slate-200 pb-6 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="border-b border-[#e4e2dc] pb-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-xs">
-              <FileCheck2 className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-lg bg-[#0f766e] text-white flex items-center justify-center shrink-0">
+              <FileCheck2 className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-                eSIM Diagnostic & Technical Audit Report
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#141e2e]">
+                eSIM Diagnostic &amp; Technical Audit Report
               </h1>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Official Rule-Based Diagnostic Record • Local Deterministic Engine
+              <p className="text-xs text-[#64748b] font-medium mt-0.5">
+                Technical Troubleshooting Record • Client-Side Rule Evaluation
               </p>
             </div>
           </div>
 
           <div className="text-left sm:text-right text-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] block mb-0.5">
               Report Generated
             </span>
-            <p className="font-mono font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded inline-block">
+            <p className="font-mono font-semibold text-[#141e2e] bg-[#f3f2ed] border border-[#e4e2dc] px-2.5 py-1 rounded inline-block">
               {generatedTimestamp}
             </p>
           </div>
         </div>
 
         {/* Device, Location & Provider Summary Matrix */}
-        <div className="print-avoid-break grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 mb-8 text-xs">
+        <div className="print-avoid-break grid grid-cols-2 sm:grid-cols-4 gap-4 bg-[#faf9f6] border border-[#e4e2dc] rounded-xl p-4 sm:p-5 mb-8 text-xs">
           <div>
             <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
               Device Model
@@ -806,31 +806,31 @@ export const ReportView: React.FC<ReportViewProps> = ({
         <div className="mb-8 pb-6 border-b border-slate-200 space-y-4">
           <div className="print-avoid-break">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] text-[10px] font-bold uppercase tracking-wider">
                 {evaluation.category}
               </span>
-              <span className="text-xs text-slate-500 font-semibold">• Most Likely Cause</span>
+              <span className="text-xs text-[#64748b] font-semibold">• Most Likely Explanation (Rule-Based)</span>
             </div>
 
-            <h2 className="text-xl font-bold text-slate-950 mb-2">
+            <h2 className="text-xl font-bold text-[#141e2e] mb-2">
               {evaluation.title}
             </h2>
 
-            <p className="text-sm text-slate-700 leading-relaxed mb-4">
+            <p className="text-sm text-[#475569] leading-relaxed mb-4">
               {evaluation.summaryReason}
             </p>
 
-            <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-2">
+            <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc]">
+              <span className="text-xs font-bold text-[#141e2e] uppercase tracking-wider block mb-2">
                 Why Identified:
               </span>
               <ul className="space-y-1.5">
                 {evaluation.whyIdentified.map((why, idx) => (
                   <li
                     key={idx}
-                    className="text-xs text-slate-600 flex items-start gap-2"
+                    className="text-xs text-[#475569] flex items-start gap-2"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0 mt-1.5" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0f766e] shrink-0 mt-1.5" />
                     <span>{why}</span>
                   </li>
                 ))}
@@ -894,23 +894,23 @@ export const ReportView: React.FC<ReportViewProps> = ({
           )}
 
           {providerVerifiedFacts.length > 0 && (
-            <div className="print-avoid-break bg-blue-50/50 rounded-xl p-4 border border-blue-200">
+            <div className="print-avoid-break bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc] border-l-4 border-l-[#0f766e]">
               <div className="flex items-center gap-1.5 mb-1">
-                <Info className="w-4 h-4 text-blue-700 shrink-0" />
-                <h3 className="text-xs font-bold text-blue-950 uppercase tracking-wider">
+                <Info className="w-4 h-4 text-[#0f766e] shrink-0" />
+                <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider">
                   Provider-Documented Policies &amp; References
                 </h3>
               </div>
-              <p className="text-[11px] text-blue-900 mb-2">
+              <p className="text-[11px] text-[#64748b] mb-2">
                 Official timeframes, recovery rules, APN notes, and roaming rules verified (or explicitly flagged as unpublished) for {providerDisplayName}.
               </p>
               <ul className="space-y-1.5">
                 {providerVerifiedFacts.map((fact, idx) => (
                   <li
                     key={idx}
-                    className="text-xs text-slate-800 flex items-start gap-2"
+                    className="text-xs text-[#141e2e] flex items-start gap-2"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0 mt-1.5" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0f766e] shrink-0 mt-1.5" />
                     <span>{fact}</span>
                   </li>
                 ))}
@@ -993,26 +993,26 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 key={step.stepNumber}
                 className="print-avoid-break p-4 rounded-xl border border-slate-200 text-xs space-y-2"
               >
-                <div className="flex items-center gap-2 font-bold text-slate-900">
-                  <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">
+                <div className="flex items-center gap-2 font-bold text-[#141e2e]">
+                  <span className="w-5 h-5 rounded-md bg-[#0f766e] text-white flex items-center justify-center text-[10px]">
                     {step.stepNumber}
                   </span>
                   <span>{step.title}</span>
                 </div>
 
                 <div className="pl-7 space-y-1.5">
-                  <p className="text-slate-800 font-medium">
-                    <strong className="text-slate-600">Action:</strong> {step.whatToCheck}
+                  <p className="text-[#141e2e] font-medium">
+                    <strong className="text-[#475569]">Action:</strong> {step.whatToCheck}
                   </p>
 
                   {step.devicePath && (
-                    <p className="font-mono text-[11px] text-slate-700 bg-slate-100 px-2 py-1 rounded inline-block">
-                      <span className="text-blue-700 font-bold">Path:</span> {step.devicePath}
+                    <p className="font-mono text-[11px] text-[#141e2e] bg-[#f3f2ed] border border-[#e4e2dc] px-2 py-1 rounded inline-block">
+                      <span className="text-[#0f766e] font-bold">Path:</span> {step.devicePath}
                     </p>
                   )}
 
                   {step.copyableValue && (
-                    <div className="inline-block ml-2 px-2.5 py-1 bg-blue-50 border border-blue-200 rounded font-mono font-bold text-blue-950 text-[11px]">
+                    <div className="inline-block ml-2 px-2.5 py-1 bg-[#f0fdfa] border border-[#99f6e4] rounded font-mono font-bold text-[#134e4a] text-[11px]">
                       Value: {step.copyableValue}
                     </div>
                   )}
@@ -1050,29 +1050,29 @@ export const ReportView: React.FC<ReportViewProps> = ({
             )}
 
             {evaluation.escalationMessage && (
-              <div className="p-4 bg-slate-900 text-slate-100 print:bg-slate-50 print:text-slate-950 rounded-2xl border border-slate-800 print:border-slate-400 text-xs font-mono">
-                <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800 print:border-slate-300 text-slate-300 print:text-slate-900 font-sans font-semibold">
+              <div className="p-4 bg-[#faf9f6] text-[#141e2e] print:bg-white print:text-slate-950 rounded-xl border border-slate-300 print:border-slate-400 text-xs font-mono">
+                <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[#e4e2dc] print:border-slate-300 text-[#475569] print:text-slate-900 font-sans font-semibold">
                   <span>Customer/Provider Message</span>
                   <button
                     id="copy-support-msg-report-btn"
                     type="button"
                     onClick={handleCopyMsg}
-                    className="no-print inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                    className="no-print inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-md transition-colors cursor-pointer"
                   >
                     {copiedMsg ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-400">Copied!</span>
+                        <Check className="w-3.5 h-3.5 text-emerald-700" />
+                        <span className="text-emerald-800">Copied!</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-slate-400" />
+                        <Copy className="w-3.5 h-3.5 text-slate-500" />
                         <span>Copy Message</span>
                       </>
                     )}
                   </button>
                 </div>
-                <p className="text-slate-200 print:text-slate-950 whitespace-pre-wrap">
+                <p className="text-[#141e2e] print:text-slate-950 whitespace-pre-wrap">
                   "{evaluation.escalationMessage}"
                 </p>
               </div>

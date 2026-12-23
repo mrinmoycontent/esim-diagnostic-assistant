@@ -15,6 +15,9 @@ import { TravelModeDashboard } from './components/travel/TravelModeDashboard';
 import { InternetConnectivityTest } from './components/InternetConnectivityTest';
 import { HelpCentreScreen } from './components/HelpCentreScreen';
 import { PlanComparisonScreen } from './components/PlanComparisonScreen';
+import { Footer } from './components/Footer';
+import { LegalInfoScreen } from './components/LegalInfoScreen';
+import { clearExplicitLegacyDiagnosticState } from './utils/privacyStorage';
 
 import {
   AppStep,
@@ -51,105 +54,8 @@ export function createEmptyDiagnosticSession(): DiagnosticSession {
   };
 }
 
-const TRAVEL_MODE_STORAGE_PREFIX = 'esim_travel_mode_';
-const LEGACY_DIAGNOSTIC_KEY_PATTERNS = [
-  'esim_diagnostic',
-  'esim-diagnostic',
-  'diagnostic_session',
-  'diagnostic_answers',
-  'diagnostic_report',
-  'diagnostic_',
-  'esim_session',
-  'esim_answers',
-  'esim_report',
-  'esim_provider',
-  'esim_device',
-];
-const DIAGNOSTIC_URL_PARAMS = [
-  'diagnostic',
-  'session',
-  'answers',
-  'provider',
-  'brand',
-  'model',
-  'problem',
-  'report',
-];
-
 export function clearLegacyDiagnosticStorage(): void {
-  if (typeof window === 'undefined') return;
-  const stores: Storage[] = [];
-  try {
-    if (window.localStorage) stores.push(window.localStorage);
-  } catch {
-    // Ignore storage access errors in restricted contexts
-  }
-  try {
-    if (window.sessionStorage) stores.push(window.sessionStorage);
-  } catch {
-    // Ignore storage access errors in restricted contexts
-  }
-
-  for (const store of stores) {
-    try {
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < store.length; i++) {
-        const key = store.key(i);
-        if (!key) continue;
-        if (key.startsWith(TRAVEL_MODE_STORAGE_PREFIX)) continue;
-        const lower = key.toLowerCase();
-        if (LEGACY_DIAGNOSTIC_KEY_PATTERNS.some((p) => lower.includes(p))) {
-          keysToRemove.push(key);
-        }
-      }
-      keysToRemove.forEach((key) => store.removeItem(key));
-    } catch {
-      // Ignore storage access errors
-    }
-  }
-
-  // Strip any stale diagnostic parameters from URL if present without touching unrelated params
-  try {
-    const url = new URL(window.location.href);
-    let urlModified = false;
-    DIAGNOSTIC_URL_PARAMS.forEach((param) => {
-      if (url.searchParams.has(param)) {
-        url.searchParams.delete(param);
-        urlModified = true;
-      }
-    });
-    if (urlModified) {
-      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-    }
-  } catch {
-    // Ignore URL/history errors
-  }
-
-  // Remove any legacy diagnostic IndexedDB databases while leaving unrelated DBs untouched
-  try {
-    const idb = window.indexedDB as IDBFactory & {
-      databases?: () => Promise<Array<{ name?: string }>>;
-    };
-    if (idb && typeof idb.databases === 'function') {
-      void idb
-        .databases()
-        .then((dbs) => {
-          dbs.forEach((db) => {
-            if (!db.name) return;
-            const lower = db.name.toLowerCase();
-            if (lower.includes('travel')) return;
-            if (lower.includes('diagnostic') || lower.includes('esim_session')) {
-              idb.deleteDatabase(db.name);
-            }
-          });
-        })
-        .catch(() => {
-          // Ignore unsupported browser errors
-        });
-    }
-  } catch {
-    // Ignore IndexedDB errors
-  }
+  clearExplicitLegacyDiagnosticState();
 }
 
 function formatReportTimestamp(date: Date): string {
@@ -561,6 +467,10 @@ export default function App() {
         break;
       case 'travel':
       case 'plan_comparison':
+      case 'about':
+      case 'privacy':
+      case 'terms':
+      case 'contact':
         setCurrentStep('home');
         break;
       default:
@@ -680,12 +590,15 @@ export default function App() {
   };
 
   return (
-    <div className="app-shell min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
+    <div className="app-shell min-h-screen bg-[#faf9f6] text-[#141e2e] flex flex-col font-sans selection:bg-teal-100 selection:text-teal-950">
       {/* Top Navbar */}
       <Navbar
         currentStep={currentStep}
         onReset={handleReset}
+        onStartDiagnosis={handleStart}
         onOpenTravelMode={handleOpenTravelMode}
+        onOpenConnectivityTest={() => handleOpenConnectivityTest('home')}
+        onOpenPlanComparison={handleOpenPlanComparison}
         onOpenHelpCentre={handleOpenHelpCentre}
       />
 
@@ -697,11 +610,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main
-        className={`flex-1 flex flex-col items-center p-2 sm:p-4 md:p-6 w-full ${
-          currentStep === 'travel' ? 'justify-start' : 'justify-center'
-        }`}
-      >
+      <main className="flex-1 flex flex-col items-center justify-start px-2 sm:px-4 md:px-6 py-2 sm:py-4 w-full">
         {currentStep === 'home' && (
           <HomeScreen
             onStart={handleStart}
@@ -813,7 +722,22 @@ export default function App() {
             reportTimestamp={reportTimestamp}
           />
         )}
+        {(currentStep === 'about' ||
+          currentStep === 'privacy' ||
+          currentStep === 'terms' ||
+          currentStep === 'contact') && (
+          <LegalInfoScreen
+            page={currentStep}
+            onBackToHome={handleReset}
+            onNavigatePage={(page) => setCurrentStep(page)}
+          />
+        )}
       </main>
+
+      <Footer
+        currentStep={currentStep}
+        onNavigate={(step) => setCurrentStep(step)}
+      />
 
       {/* Clarification Dialog for Contradictions */}
       <ClarificationDialog

@@ -87,8 +87,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           title: s.title,
           whatToCheck: s.instruction,
           devicePath: s.pathBadge,
-          expectedResult: 'Setting is properly verified or updated.',
-          ifItWorks: 'Connection restored. Test functionality.',
+          expectedResult: 'Setting is verified or updated as instructed.',
+          ifItWorks: 'Connection restored. Verify the affected service.',
           ifItDoesNotWork: 'Continue to the next step.',
           copyableValue: s.copyableValue,
           copyableLabel: s.copyableLabel,
@@ -98,6 +98,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     ...step,
     stepNumber: index + 1,
   }));
+
+  const primaryRecommendedStep = planSteps[0] ?? null;
 
   const handleCopy = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
@@ -116,11 +118,11 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     const strength = evaluation.evidenceStrength || 'High';
     switch (strength) {
       case 'High':
-        return 'bg-emerald-50 text-emerald-800 border-emerald-200/80';
+        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
       case 'Medium':
-        return 'bg-blue-50 text-blue-800 border-blue-200/80';
+        return 'bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]';
       default:
-        return 'bg-amber-50 text-amber-800 border-amber-200/80';
+        return 'bg-amber-50 text-amber-900 border-amber-200';
     }
   };
 
@@ -134,14 +136,14 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         };
       case 'caution':
         return {
-          classes: 'bg-amber-50 text-amber-800 border-amber-200',
+          classes: 'bg-amber-50 text-amber-900 border-amber-200',
           label: 'Caution Required',
           Icon: AlertTriangle,
         };
       case 'info':
       default:
         return {
-          classes: 'bg-blue-50 text-blue-800 border-blue-200',
+          classes: 'bg-[#f3f2ed] text-[#475569] border-[#e4e2dc]',
           label: 'Informational',
           Icon: Info,
         };
@@ -186,290 +188,336 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   const possibleCauses = evaluation.possibleCauses || [];
 
   const getLocationLabel = () => {
-    if (session.location === 'home_country' || session.answers.is_traveling_abroad === 'home_country' || session.answers.is_traveling_abroad === 'domestic') {
+    if (
+      session.location === 'home_country' ||
+      session.answers.is_traveling_abroad === 'home_country' ||
+      session.answers.is_traveling_abroad === 'domestic'
+    ) {
       return 'In Provider Home Country';
     }
-    if (session.location === 'international' || session.answers.is_traveling_abroad === 'international' || session.answers.is_traveling_abroad === 'traveling') {
+    if (
+      session.location === 'international' ||
+      session.answers.is_traveling_abroad === 'international' ||
+      session.answers.is_traveling_abroad === 'traveling'
+    ) {
       return 'Traveling Internationally Abroad';
     }
     return 'Location Context Unspecified';
   };
 
-  const getCategoryColor = (category: string) => {
+  const getCategoryStyle = (category: string) => {
     switch (category) {
-      case 'Network coverage problem':
-        return 'bg-purple-100 text-purple-800 border-purple-200';
       case 'Device compatibility problem':
-        return 'bg-rose-100 text-rose-800 border-rose-200';
-      case 'Activation problem':
-        return 'bg-amber-100 text-amber-800 border-amber-200';
-      case 'APN/configuration problem':
-        return 'bg-cyan-100 text-cyan-800 border-cyan-200';
-      case 'Roaming problem':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'Mobile data configuration problem':
-        return 'bg-indigo-100 text-indigo-800 border-indigo-200';
-      case 'Carrier/network registration problem':
-        return 'bg-orange-100 text-orange-800 border-orange-200';
       case 'Possible provider outage':
-        return 'bg-red-100 text-red-800 border-red-200';
+        return 'bg-rose-50 text-rose-800 border-rose-200';
+      case 'Activation problem':
+      case 'Carrier/network registration problem':
+        return 'bg-amber-50 text-amber-900 border-amber-200';
+      case 'APN/configuration problem':
+      case 'Roaming problem':
+      case 'Mobile data configuration problem':
+        return 'bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]';
       default:
-        return 'bg-slate-100 text-slate-800 border-slate-200';
+        return 'bg-[#f3f2ed] text-[#141e2e] border-[#e4e2dc]';
     }
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-8 sm:py-10">
-      {/* Overview Context Header Pills */}
-      <div className="flex flex-wrap items-center gap-2 mb-6">
-        <span className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-full text-slate-700 shadow-2xs">
-          Device: <strong className="text-slate-900">{model || brandMeta.name}</strong>
-        </span>
-        <span className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-full text-slate-700 shadow-2xs">
-          Carrier: <strong className="text-slate-900">{providerDisplayName}</strong> ({providerCountryLabel})
-        </span>
-        <span className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-full text-slate-700 shadow-2xs">
-          Symptom: <strong className="text-slate-900">{issueMeta.title}</strong>
-        </span>
-        <span className="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-full text-slate-700 shadow-2xs flex items-center gap-1">
-          <MapPin className="w-3 h-3 text-blue-600" />
-          <span>Location: <strong className="text-slate-900">{getLocationLabel()}</strong></span>
-        </span>
-      </div>
-
-      {/* Main Diagnostic Header Card */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-md mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span
-                className={`text-xs font-bold px-3 py-1 rounded-full border ${getCategoryColor(
-                  evaluation.category
-                )}`}
-              >
-                {evaluation.category}
-              </span>
-              <span
-                className={`text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 ${getEvidenceStrengthBadge()}`}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{evaluation.evidenceStrength || 'High'} Evidence Diagnosis</span>
-              </span>
-              {severityMeta && (
-                <span
-                  className={`text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 ${severityMeta.classes}`}
-                >
-                  <severityMeta.Icon className="w-3.5 h-3.5" />
-                  <span>{severityMeta.label}</span>
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight">
-              {evaluation.title}
-            </h1>
-          </div>
+    <div className="w-full max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+      {/* 1. Reported Problem & Session Context */}
+      <section
+        aria-labelledby="result-reported-problem-heading"
+        className="bg-white rounded-xl border border-[#e4e2dc] p-5 sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#e4e2dc]">
+          <h2
+            id="result-reported-problem-heading"
+            className="text-xs font-bold uppercase tracking-wider text-[#0f766e]"
+          >
+            1. Reported Problem &amp; Context
+          </h2>
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#475569]">
+            <MapPin className="w-3.5 h-3.5 text-[#0f766e]" />
+            <span>{getLocationLabel()}</span>
+          </span>
         </div>
 
-        <p className="text-sm sm:text-base text-slate-700 leading-relaxed mb-6 font-normal">
-          {evaluation.summaryReason}
-        </p>
+        <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div>
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-0.5">
+              Device
+            </dt>
+            <dd className="font-bold text-[#141e2e]">
+              {model || brandMeta.name} ({brandMeta.osName})
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-0.5">
+              Provider / Carrier
+            </dt>
+            <dd className="font-bold text-[#141e2e]">
+              {providerDisplayName} ({providerCountryLabel})
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-0.5">
+              Selected Symptom
+            </dt>
+            <dd className="font-bold text-[#141e2e]">{issueMeta.title}</dd>
+          </div>
+        </dl>
+      </section>
 
-        {/* Why Identified Box */}
-        <div className="bg-slate-50/80 rounded-2xl p-4 sm:p-5 border border-slate-100 mb-6">
-          <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2.5">
-            Why This Was Diagnosed:
+      {/* 2. Assessment & 3. Supporting Evidence */}
+      <section
+        aria-labelledby="result-assessment-heading"
+        className="bg-white rounded-xl border border-[#e4e2dc] p-6 sm:p-7 space-y-6"
+      >
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] block mb-2">
+            2. Assessment
+          </span>
+
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            <span
+              className={`text-xs font-semibold px-2.5 py-1 rounded border ${getCategoryStyle(
+                evaluation.category
+              )}`}
+            >
+              {evaluation.category}
+            </span>
+            <span
+              className={`text-xs font-semibold px-2.5 py-1 rounded border inline-flex items-center gap-1.5 ${getEvidenceStrengthBadge()}`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{evaluation.evidenceStrength || 'High'} Evidence Assessment</span>
+            </span>
+            {severityMeta && (
+              <span
+                className={`text-xs font-semibold px-2.5 py-1 rounded border inline-flex items-center gap-1.5 ${severityMeta.classes}`}
+              >
+                <severityMeta.Icon className="w-3.5 h-3.5" />
+                <span>{severityMeta.label}</span>
+              </span>
+            )}
+          </div>
+
+          <h1
+            id="result-assessment-heading"
+            className="text-2xl sm:text-3xl font-extrabold text-[#141e2e] tracking-tight mb-2.5"
+          >
+            {evaluation.title}
+          </h1>
+
+          <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+            {evaluation.summaryReason}
+          </p>
+
+          <p className="text-xs text-[#64748b] mt-2">
+            Rule-based assessment derived from your responses and reference rules — not an independently confirmed carrier fault diagnosis.
+          </p>
+        </div>
+
+        {/* Why This Was Assessed */}
+        <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc]">
+          <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider mb-2">
+            Assessment Basis
           </h3>
-          <ul className="space-y-2">
+          <ul className="space-y-1.5">
             {evaluation.whyIdentified.map((reason, idx) => (
               <li
                 key={idx}
-                className="text-xs sm:text-sm text-slate-700 flex items-start gap-2.5"
+                className="text-xs sm:text-sm text-[#475569] flex items-start gap-2.5"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0 mt-2" />
-                <span className="leading-normal">{reason}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0f766e] shrink-0 mt-2" />
+                <span className="leading-relaxed">{reason}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        {/* Confirmed Facts vs. Possible Causes (Unverified Factors Kept Separate) */}
-        {(confirmedFacts.length > 0 || possibleCauses.length > 0) && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            {confirmedFacts.length > 0 && (
-              <div className="bg-emerald-50/50 rounded-2xl p-4 sm:p-5 border border-emerald-200/80">
-                <div className="flex items-center gap-2 mb-1">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <h3 className="text-xs font-bold text-emerald-900 uppercase tracking-wider">
-                    Confirmed Facts
-                  </h3>
-                </div>
-                <p className="text-[11px] text-emerald-800/90 mb-2.5">
-                  Directly reported in your answers. Unchecked items are never treated as confirmed.
-                </p>
-                <ul className="space-y-1.5">
-                  {confirmedFacts.map((fact, idx) => (
-                    <li
-                      key={idx}
-                      className="text-xs text-slate-800 flex items-start gap-2"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0 mt-1.5" />
-                      <span className="leading-relaxed">{fact}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+        {/* 3. Supporting Evidence (User-Reported vs Provider-Documented vs Possible Causes) */}
+        <div className="pt-4 border-t border-[#e4e2dc] space-y-4">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+            3. Supporting Evidence &amp; Reference Parameters
+          </h2>
 
-            {possibleCauses.length > 0 && (
-              <div className="bg-amber-50/50 rounded-2xl p-4 sm:p-5 border border-amber-200/80">
-                <div className="flex items-center gap-2 mb-1">
-                  <HelpCircle className="w-4 h-4 text-amber-700 shrink-0" />
-                  <h3 className="text-xs font-bold text-amber-950 uppercase tracking-wider">
-                    Possible Causes (Needs Verification)
-                  </h3>
+          {(confirmedFacts.length > 0 || possibleCauses.length > 0) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {confirmedFacts.length > 0 && (
+                <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc] border-l-4 border-l-emerald-700">
+                  <div className="flex items-center gap-2 mb-1">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider">
+                      Customer-Reported Facts
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-[#64748b] mb-2.5">
+                    Directly supplied in your answers. Unanswered items are never assumed confirmed.
+                  </p>
+                  <ul className="space-y-1.5">
+                    {confirmedFacts.map((fact, idx) => (
+                      <li
+                        key={idx}
+                        className="text-xs text-[#141e2e] flex items-start gap-2"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 shrink-0 mt-1.5" />
+                        <span className="leading-relaxed">{fact}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="text-[11px] text-amber-900/90 mb-2.5">
-                  Potential explanations to verify below — not confirmed diagnoses until checked.
-                </p>
-                <ul className="space-y-1.5">
-                  {possibleCauses.map((cause, idx) => (
-                    <li
-                      key={idx}
-                      className="text-xs text-slate-800 flex items-start gap-2"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0 mt-1.5" />
-                      <span className="leading-relaxed">{cause}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
+              )}
 
-        {providerVerifiedFacts.length > 0 && (
-          <div className="bg-blue-50/50 rounded-2xl p-4 sm:p-5 border border-blue-200/80 mb-6">
-            <div className="flex items-center gap-2 mb-1">
-              <Info className="w-4 h-4 text-blue-700 shrink-0" />
-              <h3 className="text-xs font-bold text-blue-950 uppercase tracking-wider">
-                Provider-Documented Policies &amp; References
-              </h3>
+              {possibleCauses.length > 0 && (
+                <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc] border-l-4 border-l-amber-600">
+                  <div className="flex items-center gap-2 mb-1">
+                    <HelpCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                    <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider">
+                      Possible Causes (Needs Verification)
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-[#64748b] mb-2.5">
+                    Unconfirmed explanations to check in the steps below — not verified faults.
+                  </p>
+                  <ul className="space-y-1.5">
+                    {possibleCauses.map((cause, idx) => (
+                      <li
+                        key={idx}
+                        className="text-xs text-[#141e2e] flex items-start gap-2"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0 mt-1.5" />
+                        <span className="leading-relaxed">{cause}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-            <p className="text-[11px] text-blue-900/90 mb-2.5">
-              Official timeframes, recovery rules, APN guidance, and roaming rules verified (or explicitly flagged as unpublished) for {providerDisplayName}.
-            </p>
-            <ul className="space-y-1.5">
-              {providerVerifiedFacts.map((fact, idx) => (
-                <li
-                  key={idx}
-                  className="text-xs text-slate-800 flex items-start gap-2"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0 mt-1.5" />
-                  <span className="leading-relaxed">{fact}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+          )}
 
-        {/* Device & Profile Technical Specs Quick Reference */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-            <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
-              Host Core Network
-            </span>
-            <strong className="text-slate-900 block font-semibold truncate">
-              {providerMeta.hostNetwork || 'Standard Carrier'}
-            </strong>
-          </div>
-
-          <div
-            className="p-3 bg-slate-50 rounded-xl border border-slate-100"
-            title={providerMeta.apnNote || undefined}
-          >
-            <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
-              {session.problem === 'cant_install' ||
-              session.problem === 'qr_code_error' ||
-              session.problem === 'wont_activate'
-                ? 'APN (Data Only)'
-                : `APN (${
-                    hasVerifiedApn
-                      ? 'Verified'
-                      : hasPartiallyVerifiedApn
-                      ? 'Partially Verified'
-                      : providerMeta.apnStatus === 'automatic'
-                      ? 'Automatic'
-                      : 'Unverified'
-                  })`}
-            </span>
-            <strong className="text-slate-900 block font-semibold truncate font-mono">
-              {session.problem === 'cant_install' ||
-              session.problem === 'qr_code_error' ||
-              session.problem === 'wont_activate'
-                ? 'Not used for activation'
-                : hasVerifiedApn
-                ? providerMeta.defaultApn
-                : hasPartiallyVerifiedApn
-                ? `${providerMeta.defaultApn} (Varies)`
-                : providerMeta.apnStatus === 'automatic'
-                ? 'Automatic (Carrier)'
-                : 'Auto / Check official docs'}
-            </strong>
-          </div>
-
-          <div
-            className="p-3 bg-slate-50 rounded-xl border border-slate-100"
-            title={providerMeta.roamingProfile?.nationalRoamingNote || undefined}
-          >
-            <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
-              Data Roaming Req.
-            </span>
-            <strong className="text-slate-900 block font-semibold">
-              {isTravelProvider
-                ? 'YES (Travel eSIM)'
-                : isManualProvider
-                ? isAbroadSession
-                  ? 'YES (When Abroad)'
-                  : 'Varies by Plan'
-                : isAbroadSession
-                ? 'YES (Abroad + Pass)'
-                : providerMeta.roamingProfile?.domesticPolicy === 'conditional_domestic_extended'
-                ? 'ON for Extended / Partner Coverage'
-                : 'Standard OFF (See notes)'}
-            </strong>
-          </div>
-
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-            <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
-              VoLTE Calling
-            </span>
-            <strong className="text-slate-900 block font-semibold">
-              {providerMeta.volteRequired ? 'Mandatory (Post-3G)' : 'Recommended'}
-            </strong>
-          </div>
-        </div>
-
-        {evaluation.providerSpecificNote && (
-          <div className="mt-4 p-3.5 bg-amber-50/80 border border-amber-200/80 rounded-2xl flex items-start gap-2.5 text-xs text-amber-900">
-            <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-            <div>
-              <strong className="font-semibold block mb-0.5">
-                {providerDisplayName} Specific Note:
-              </strong>
-              <p className="text-amber-800 leading-relaxed">
-                {evaluation.providerSpecificNote}
+          {providerVerifiedFacts.length > 0 && (
+            <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc] border-l-4 border-l-[#0f766e]">
+              <div className="flex items-center gap-2 mb-1">
+                <Info className="w-4 h-4 text-[#0f766e] shrink-0" />
+                <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider">
+                  Provider-Documented Policies &amp; References
+                </h3>
+              </div>
+              <p className="text-[11px] text-[#64748b] mb-2.5">
+                Official timeframes, recovery rules, APN guidance, and roaming rules verified (or explicitly flagged as unpublished) for {providerDisplayName}.
               </p>
+              <ul className="space-y-1.5">
+                {providerVerifiedFacts.map((fact, idx) => (
+                  <li
+                    key={idx}
+                    className="text-xs text-[#141e2e] flex items-start gap-2"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0f766e] shrink-0 mt-1.5" />
+                    <span className="leading-relaxed">{fact}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
-        )}
-      </div>
+          )}
 
-      {/* Contextual Diagnostic Warnings & Critical Safety Alerts */}
+          {/* Reference Spec Grid */}
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2">
+            <div className="p-3 bg-[#f3f2ed] rounded-lg border border-[#e4e2dc]">
+              <dt className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] mb-1">
+                Host Core Network
+              </dt>
+              <dd className="text-[#141e2e] font-semibold truncate">
+                {providerMeta.hostNetwork || 'Standard Carrier'}
+              </dd>
+            </div>
+
+            <div
+              className="p-3 bg-[#f3f2ed] rounded-lg border border-[#e4e2dc]"
+              title={providerMeta.apnNote || undefined}
+            >
+              <dt className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] mb-1">
+                {session.problem === 'cant_install' ||
+                session.problem === 'qr_code_error' ||
+                session.problem === 'wont_activate'
+                  ? 'APN (Data Only)'
+                  : `APN (${
+                      hasVerifiedApn
+                        ? 'Verified'
+                        : hasPartiallyVerifiedApn
+                        ? 'Partially Verified'
+                        : providerMeta.apnStatus === 'automatic'
+                        ? 'Automatic'
+                        : 'Unverified'
+                    })`}
+              </dt>
+              <dd className="text-[#141e2e] font-semibold truncate font-mono">
+                {session.problem === 'cant_install' ||
+                session.problem === 'qr_code_error' ||
+                session.problem === 'wont_activate'
+                  ? 'Not used for activation'
+                  : hasVerifiedApn
+                  ? providerMeta.defaultApn
+                  : hasPartiallyVerifiedApn
+                  ? `${providerMeta.defaultApn} (Varies)`
+                  : providerMeta.apnStatus === 'automatic'
+                  ? 'Automatic (Carrier)'
+                  : 'Auto / Check official docs'}
+              </dd>
+            </div>
+
+            <div
+              className="p-3 bg-[#f3f2ed] rounded-lg border border-[#e4e2dc]"
+              title={providerMeta.roamingProfile?.nationalRoamingNote || undefined}
+            >
+              <dt className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] mb-1">
+                Data Roaming Req.
+              </dt>
+              <dd className="text-[#141e2e] font-semibold">
+                {isTravelProvider
+                  ? 'YES (Travel eSIM)'
+                  : isManualProvider
+                  ? isAbroadSession
+                    ? 'YES (When Abroad)'
+                    : 'Varies by Plan'
+                  : isAbroadSession
+                  ? 'YES (Abroad + Pass)'
+                  : providerMeta.roamingProfile?.domesticPolicy ===
+                    'conditional_domestic_extended'
+                  ? 'ON for Extended / Partner Coverage'
+                  : 'Standard OFF (See notes)'}
+              </dd>
+            </div>
+
+            <div className="p-3 bg-[#f3f2ed] rounded-lg border border-[#e4e2dc]">
+              <dt className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] mb-1">
+                VoLTE Calling
+              </dt>
+              <dd className="text-[#141e2e] font-semibold">
+                {providerMeta.volteRequired ? 'Mandatory (Post-3G)' : 'Recommended'}
+              </dd>
+            </div>
+          </dl>
+
+          {evaluation.providerSpecificNote && (
+            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-950">
+              <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <div>
+                <strong className="font-semibold block mb-0.5">
+                  {providerDisplayName} Specific Note:
+                </strong>
+                <p className="leading-relaxed">{evaluation.providerSpecificNote}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Critical Profile Protection & Contextual Warnings */}
       {(shouldShowDoNotDeleteWarning ||
         sortedContextualWarnings.length > 0 ||
         evaluation.severity === 'critical') && (
-        <div className="mb-6 space-y-2.5">
+        <div className="space-y-2.5">
           {shouldShowDoNotDeleteWarning && (
             <DiagnosticWarningPanel
               severity="critical"
@@ -508,8 +556,51 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         </div>
       )}
 
-      {/* Tailored Visual Troubleshooting Flow Diagram (Single Relevant Flow Only) */}
-      <div className="mb-6 w-full min-w-0">
+      {/* 4. Recommended Action & 5. Expected Outcome */}
+      {primaryRecommendedStep && (
+        <section
+          aria-labelledby="result-recommended-action-heading"
+          className="bg-white rounded-xl border border-[#e4e2dc] border-l-4 border-l-[#0f766e] p-5 sm:p-6"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] block mb-1">
+                4. Recommended Next Action (Step 1)
+              </span>
+              <h2
+                id="result-recommended-action-heading"
+                className="text-base sm:text-lg font-bold text-[#141e2e] mb-1.5"
+              >
+                {primaryRecommendedStep.title}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                {primaryRecommendedStep.whatToCheck}
+              </p>
+              {primaryRecommendedStep.devicePath && (
+                <div className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] bg-[#f3f2ed] text-[#141e2e] px-2.5 py-1 rounded border border-[#e4e2dc] max-w-full overflow-x-auto">
+                  <span className="text-[#0f766e] font-bold">Path:</span>{' '}
+                  {primaryRecommendedStep.devicePath}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-[#faf9f6] rounded-lg border border-[#e4e2dc] p-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#141e2e] block mb-1">
+                5. Expected Outcome to Observe
+              </span>
+              <p className="text-xs sm:text-sm text-[#475569] leading-relaxed mb-2">
+                {primaryRecommendedStep.expectedResult}
+              </p>
+              <p className="text-[11px] text-[#64748b]">
+                Verify this change directly on your phone before assuming the issue is resolved.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Tailored Visual Flow Diagram */}
+      <div className="w-full min-w-0">
         <DiagnosticFlowDiagram
           key={evaluation.diagramType || evaluation.id}
           session={session}
@@ -517,68 +608,80 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         />
       </div>
 
-      {/* Customer Safety Rules Card */}
-      <div className="mb-6 p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl flex items-start gap-3 text-xs text-emerald-950 shadow-2xs">
-        <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+      {/* Customer Safety Guideline Banner */}
+      <div className="p-4 bg-[#f3f2ed] border border-[#e4e2dc] rounded-xl flex items-start gap-3 text-xs text-[#141e2e]">
+        <ShieldCheck className="w-4 h-4 text-[#0f766e] shrink-0 mt-0.5" />
         <div>
-          <strong className="font-bold block mb-0.5 text-emerald-900">
-            Customer Safety Guidelines:
+          <strong className="font-bold block mb-0.5">
+            Profile Safety Rules:
           </strong>
-          <ul className="text-emerald-800 list-disc list-inside space-y-0.5 leading-relaxed text-[11px]">
+          <ul className="text-[#475569] list-disc list-inside space-y-0.5 leading-relaxed">
             {!shouldShowDoNotDeleteWarning && (
-              <li><strong>{SAFE_DEFAULT_DELETE_WARNING}</strong></li>
+              <li>
+                <strong className="text-[#141e2e]">{SAFE_DEFAULT_DELETE_WARNING}</strong>
+              </li>
             )}
-            <li>No premature network resets are recommended as a first step — follow the structured troubleshooting checks below.</li>
+            <li>
+              Avoid premature network resets or deleting profiles before verifying the checks in sequence below.
+            </li>
           </ul>
         </div>
       </div>
 
-      {/* Troubleshooting Action Flow */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
+      {/* 6. Further Troubleshooting Sequence */}
+      <section aria-labelledby="result-troubleshooting-heading">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-              Troubleshooting Action Flow
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] block mb-0.5">
+              6. Further Troubleshooting Sequence
+            </span>
+            <h2
+              id="result-troubleshooting-heading"
+              className="text-lg sm:text-xl font-extrabold text-[#141e2e]"
+            >
+              Step-by-Step Verification Plan
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Practical sequence calibrated for your {model || brandMeta.name} on {providerDisplayName}.
+            <p className="text-xs text-[#475569] mt-0.5">
+              Tailored for {model || brandMeta.name} on {providerDisplayName}.
             </p>
           </div>
-          <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
-            {Object.values(completedSteps).filter(Boolean).length} / {planSteps.length} Steps Complete
+          <span className="text-xs font-semibold text-[#141e2e] bg-white px-3 py-1 rounded-md border border-[#e4e2dc] tabular-nums">
+            {Object.values(completedSteps).filter(Boolean).length} / {planSteps.length} Checked
           </span>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {planSteps.map((step) => {
             const isDone = !!completedSteps[step.stepNumber];
             return (
               <div
                 key={step.stepNumber}
-                className={`p-5 rounded-2xl border transition-all duration-200 ${
+                className={`p-5 rounded-xl border transition-colors ${
                   isDone
-                    ? 'bg-slate-50/70 border-slate-200 opacity-80'
-                    : 'bg-white border-slate-200 shadow-xs hover:border-slate-300'
+                    ? 'bg-[#f3f2ed] border-[#e4e2dc] opacity-85'
+                    : 'bg-white border-[#e4e2dc]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3">
                     <button
                       id={`step-check-${step.stepNumber}`}
+                      type="button"
                       onClick={() => toggleStepDone(step.stepNumber)}
-                      className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition-colors cursor-pointer ${
+                      aria-pressed={isDone}
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 transition-colors cursor-pointer ${
                         isDone
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
+                          ? 'bg-[#0f766e] text-white'
+                          : 'bg-[#f3f2ed] text-[#141e2e] hover:bg-[#eceae3] border border-slate-300'
                       }`}
-                      title={isDone ? 'Mark as incomplete' : 'Mark as completed'}
+                      title={isDone ? 'Mark as incomplete' : 'Mark step checked'}
                     >
                       {isDone ? <Check className="w-4 h-4" /> : step.stepNumber}
                     </button>
 
                     <h3
                       className={`text-sm sm:text-base font-bold ${
-                        isDone ? 'text-slate-500 line-through' : 'text-slate-900'
+                        isDone ? 'text-slate-500 line-through' : 'text-[#141e2e]'
                       }`}
                     >
                       {step.title}
@@ -587,45 +690,44 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                 </div>
 
                 <div className="space-y-2.5 text-xs sm:text-sm pl-0 sm:pl-10">
-                  {/* 1. What to check */}
                   <div>
-                    <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px] block mb-0.5">
-                      1. What to Check / Action:
+                    <span className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] block mb-0.5">
+                      1. Action / Check:
                     </span>
-                    <p className="text-slate-800 leading-relaxed font-medium">
+                    <p className="text-[#141e2e] leading-relaxed font-medium">
                       {step.whatToCheck}
                     </p>
                   </div>
 
-                  {/* 2. Exact Path */}
                   {step.devicePath && (
-                    <div className="py-1">
-                      <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px] block mb-1">
-                        2. Exact Device Menu Path:
+                    <div className="py-0.5">
+                      <span className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] block mb-1">
+                        2. Device Settings Path:
                       </span>
-                      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] bg-slate-100 text-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 font-semibold max-w-full overflow-x-auto">
-                        <span className="text-blue-600 font-bold">Path:</span> {step.devicePath}
+                      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] bg-[#f3f2ed] text-[#141e2e] px-3 py-1.5 rounded-md border border-[#e4e2dc] font-semibold max-w-full overflow-x-auto">
+                        <span className="text-[#0f766e] font-bold">Path:</span>{' '}
+                        {step.devicePath}
                       </div>
                     </div>
                   )}
 
-                  {/* Copyable value if applicable */}
                   {step.copyableValue && (
-                    <div className="flex items-center gap-2 pt-0.5">
-                      <code className="px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg text-blue-900 font-mono text-xs font-bold">
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <code className="px-3 py-1 bg-[#f0fdfa] border border-[#99f6e4] rounded-md text-[#134e4a] font-mono text-xs font-bold">
                         {step.copyableValue}
                       </code>
                       <button
                         id={`copy-val-${step.stepNumber}`}
+                        type="button"
                         onClick={() =>
                           handleCopy(step.copyableValue!, `step-${step.stepNumber}`)
                         }
-                        className="inline-flex items-center gap-1 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1 bg-[#f3f2ed] hover:bg-[#eceae3] text-[#141e2e] border border-[#e4e2dc] text-xs font-semibold rounded-md transition-colors cursor-pointer"
                       >
                         {copiedKey === `step-${step.stepNumber}` ? (
                           <>
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">Copied!</span>
+                            <Check className="w-3.5 h-3.5 text-emerald-700" />
+                            <span className="text-emerald-800">Copied</span>
                           </>
                         ) : (
                           <>
@@ -637,30 +739,28 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                     </div>
                   )}
 
-                  {/* 3. Expected Result */}
                   <div className="pt-1">
-                    <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px] block mb-0.5">
-                      3. Expected Result:
+                    <span className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] block mb-0.5">
+                      3. Expected Observation:
                     </span>
-                    <p className="text-slate-700 leading-relaxed">
+                    <p className="text-[#475569] leading-relaxed">
                       {step.expectedResult}
                     </p>
                   </div>
 
-                  {/* 4 & 5. If it works vs if it does not work */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1.5">
-                    <div className="p-3 bg-emerald-50/70 border border-emerald-200/70 rounded-xl">
-                      <span className="text-emerald-800 font-bold uppercase tracking-wider text-[10px] block mb-1">
-                        ✓ If it works:
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-lg">
+                      <span className="text-emerald-900 font-bold uppercase tracking-wider text-[10px] block mb-1">
+                        If It Works:
                       </span>
                       <p className="text-emerald-950 font-medium text-xs leading-relaxed">
                         {step.ifItWorks}
                       </p>
                     </div>
 
-                    <div className="p-3 bg-amber-50/70 border border-amber-200/70 rounded-xl">
-                      <span className="text-amber-800 font-bold uppercase tracking-wider text-[10px] block mb-1">
-                        ✗ If it does not work:
+                    <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-lg">
+                      <span className="text-amber-900 font-bold uppercase tracking-wider text-[10px] block mb-1">
+                        If It Does Not Work:
                       </span>
                       <p className="text-amber-950 font-medium text-xs leading-relaxed">
                         {step.ifItDoesNotWork}
@@ -672,89 +772,95 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* Escalation & Customer/Provider Message Block */}
-      {evaluation.escalationMessage && (
-        <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-md mb-8">
-          <div className="flex items-center gap-2.5 mb-3 text-slate-900">
-            <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
-              <MessageSquare className="w-4 h-4" />
+      {/* 7. Carrier Escalation Guidance & Provider Contacts */}
+      <section aria-labelledby="result-escalation-heading" className="space-y-6">
+        {evaluation.escalationMessage && (
+          <div className="bg-white rounded-xl p-6 sm:p-7 border border-[#e4e2dc]">
+            <div className="flex items-center gap-2.5 mb-3 text-[#141e2e]">
+              <div className="w-8 h-8 rounded-lg bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] flex items-center justify-center shrink-0">
+                <MessageSquare className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] block">
+                  7. Carrier Escalation Guidance
+                </span>
+                <h2 id="result-escalation-heading" className="text-base font-bold">
+                  When to Contact {providerDisplayName} &amp; Summary to Share
+                </h2>
+              </div>
             </div>
-            <div>
-              <h3 className="text-base font-bold">When to Escalate & Provider Message</h3>
-              <p className="text-xs text-slate-500">
-                Ready-to-use message for customer service chat or support tickets.
+
+            {evaluation.whenToEscalate && (
+              <div className="mb-3 text-xs text-[#475569] bg-[#faf9f6] p-3.5 rounded-lg border border-[#e4e2dc]">
+                <strong className="text-[#141e2e] block font-semibold mb-0.5">
+                  When to Escalate:
+                </strong>
+                <p className="leading-relaxed">{evaluation.whenToEscalate}</p>
+              </div>
+            )}
+
+            <div className="bg-[#faf9f6] text-[#141e2e] p-4 rounded-lg border border-slate-300 font-mono text-xs leading-relaxed">
+              <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[#e4e2dc] text-[11px] text-[#475569] font-sans">
+                <span className="font-semibold text-[#141e2e]">
+                  Support Summary to Copy
+                </span>
+                <button
+                  id="copy-escalation-msg-btn"
+                  type="button"
+                  onClick={() =>
+                    handleCopy(evaluation.escalationMessage!, 'escalation-msg')
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                >
+                  {copiedKey === 'escalation-msg' ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-700" />
+                      <span className="text-emerald-800">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Copy Message</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="text-[#141e2e] whitespace-pre-wrap">
+                &ldquo;{evaluation.escalationMessage}&rdquo;
               </p>
             </div>
           </div>
+        )}
 
-          {evaluation.whenToEscalate && (
-            <div className="mb-3 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
-              <strong className="text-slate-900 block font-semibold mb-0.5">When to Escalate:</strong>
-              <p>{evaluation.whenToEscalate}</p>
-            </div>
-          )}
-
-          <div className="relative bg-slate-900 text-slate-100 p-4 rounded-2xl border border-slate-800 font-mono text-xs leading-relaxed">
-            <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800 text-[11px] text-slate-400 font-sans">
-              <span className="font-semibold text-slate-300">Customer Support Message</span>
-              <button
-                id="copy-escalation-msg-btn"
-                onClick={() => handleCopy(evaluation.escalationMessage!, 'escalation-msg')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-              >
-                {copiedKey === 'escalation-msg' ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-emerald-400">Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Copy Message</span>
-                  </>
-                )}
-              </button>
-            </div>
-            <p className="text-slate-200 whitespace-pre-wrap">
-              "{evaluation.escalationMessage}"
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Contact Your Network Provider (Verified Support Directory / Manual Lookup) */}
-      <div className="mb-8">
         <ProviderSupportDirectory
           provider={providerMeta}
           customProviderName={session.provider.customName}
           selectedCountryName={session.provider.countryName}
         />
-      </div>
 
-      {/* Prevention Advice / Tip */}
-      {evaluation.preventionAdvice && (
-        <div className="mb-8 p-4 bg-blue-50/60 border border-blue-200/60 rounded-2xl flex items-start gap-3 text-xs text-slate-700">
-          <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-          <div>
-            <strong className="text-blue-950 font-semibold block mb-0.5">
-              Proactive Prevention Tip:
-            </strong>
-            <p className="text-slate-600 leading-relaxed">
-              {evaluation.preventionAdvice}
-            </p>
+        {evaluation.preventionAdvice && (
+          <div className="p-4 bg-[#faf9f6] border border-[#e4e2dc] rounded-xl flex items-start gap-3 text-xs text-[#475569]">
+            <ShieldCheck className="w-4 h-4 text-[#0f766e] shrink-0 mt-0.5" />
+            <div>
+              <strong className="text-[#141e2e] font-semibold block mb-0.5">
+                Preventive Guidance:
+              </strong>
+              <p className="leading-relaxed">{evaluation.preventionAdvice}</p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </section>
 
       {/* Bottom Action Footer Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-6 border-t border-slate-200">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-6 border-t border-[#e4e2dc]">
         <div className="flex flex-wrap items-center gap-2">
           <button
             id="edit-answers-btn"
+            type="button"
             onClick={onEditAnswers}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>Edit Answers</span>
@@ -762,8 +868,9 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
           <button
             id="start-over-btn"
+            type="button"
             onClick={onTryAgain}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Start New Diagnosis</span>
@@ -774,18 +881,19 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               id="result-connectivity-test-btn"
               type="button"
               onClick={onOpenConnectivityTest}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-[#f0fdfa] hover:bg-teal-100/70 border border-[#99f6e4] text-[#0f766e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
-              <Activity className="w-4 h-4 text-emerald-600" />
-              <span>Test My Internet</span>
+              <Activity className="w-4 h-4" />
+              <span>Test Internet Connectivity</span>
             </button>
           )}
         </div>
 
         <button
           id="open-report-btn"
+          type="button"
           onClick={onOpenReport}
-          className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-md shadow-blue-600/20 transition-all cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-[#0f766e] hover:bg-[#115e59] active:bg-[#134e4a] text-white text-sm font-bold rounded-lg transition-colors cursor-pointer"
         >
           <FileText className="w-4 h-4" />
           <span>View Technical Diagnostic Audit Report</span>

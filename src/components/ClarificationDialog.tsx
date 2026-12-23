@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AlertTriangle, Wifi, SignalZero, ArrowRight } from 'lucide-react';
 import { DiagnosticSession } from '../types';
 import { getProviderById } from '../data/providerData';
@@ -19,6 +19,17 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
   onSelectNoService,
   onBackToQuestions,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onBackToQuestions();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onBackToQuestions]);
+
   if (!isOpen) return null;
 
   const providerMeta = getProviderById(session.provider.providerId || 'other');
@@ -30,82 +41,92 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
   const contradictionType = detectSignalContradiction(session);
   const mismatchNotice =
     contradictionType === 'no_signal_symptom_with_visible_bars'
-      ? 'Your answers indicate a possible mismatch: you selected "eSIM installed but no signal", but also reported that signal bars are visible.'
-      : 'Your answers indicate a possible mismatch: you reported that the issue is internet connectivity, but also reported No Service/SOS.';
+      ? 'Your answers indicate a possible mismatch: you selected "eSIM installed but no signal", while also reporting that signal bars are visible.'
+      : 'Your answers indicate a possible mismatch: you reported that the issue is internet connectivity, while also reporting No Service or SOS.';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-xl rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-2xl relative">
-        {/* Warning Icon Badge */}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141e2e]/65"
+      role="presentation"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="clarification-dialog-title"
+        className="bg-white w-full max-w-xl rounded-xl p-6 sm:p-7 border border-[#e4e2dc] shadow-lg relative"
+      >
+        {/* Header */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-2xl bg-amber-100 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>
             <span className="text-xs font-bold text-amber-800 uppercase tracking-wider block">
-              Clarification Needed
+              Clarification Required
             </span>
-            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+            <h2
+              id="clarification-dialog-title"
+              className="text-lg sm:text-xl font-extrabold text-[#141e2e]"
+            >
               Answer Mismatch Detected
             </h2>
           </div>
         </div>
 
         {/* Mismatch Alert Notice */}
-        <div className="p-4 bg-amber-50/80 border border-amber-200/90 rounded-2xl mb-6">
-          <p className="text-sm font-semibold text-amber-950 leading-relaxed">
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg mb-5">
+          <p className="text-sm font-medium text-amber-950 leading-relaxed">
             {mismatchNotice}
           </p>
         </div>
 
         {/* Clarification Question */}
         <div className="mb-6">
-          <p className="text-sm sm:text-base font-bold text-slate-900 mb-4">
+          <p className="text-sm sm:text-base font-bold text-[#141e2e] mb-3.5">
             Do you currently see signal bars/carrier name, or does the phone show No Service/SOS?
           </p>
 
-          {/* Two Selectable Choices */}
           <div className="space-y-3">
-            {/* Choice 1: Signal Bars Visible */}
             <button
               id="clarify-has-signal-btn"
+              type="button"
               onClick={onSelectHasSignal}
-              className="w-full text-left p-4 sm:p-5 rounded-2xl border-2 border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 transition-all flex items-start gap-4 cursor-pointer group shadow-2xs hover:shadow-md"
+              className="w-full text-left p-4 rounded-xl border border-slate-300 hover:border-[#0f766e] hover:bg-[#f0fdfa] transition-colors flex items-start gap-3.5 cursor-pointer"
             >
-              <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-9 h-9 rounded-lg bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] flex items-center justify-center shrink-0">
                 <Wifi className="w-5 h-5" />
               </div>
               <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-blue-900">
-                    I see signal bars/carrier name
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm sm:text-base font-bold text-[#141e2e]">
+                    I see signal bars / carrier name
                   </h3>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors" />
+                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                 </div>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  The phone connects to the network tower ({providerDisplayName}), but mobile internet/data packets are not loading.
+                <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                  The phone connects to the network tower ({providerDisplayName}), but mobile internet data is not loading.
                 </p>
               </div>
             </button>
 
-            {/* Choice 2: No Service / SOS */}
             <button
               id="clarify-no-service-btn"
+              type="button"
               onClick={onSelectNoService}
-              className="w-full text-left p-4 sm:p-5 rounded-2xl border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50/50 transition-all flex items-start gap-4 cursor-pointer group shadow-2xs hover:shadow-md"
+              className="w-full text-left p-4 rounded-xl border border-slate-300 hover:border-amber-600 hover:bg-amber-50/70 transition-colors flex items-start gap-3.5 cursor-pointer"
             >
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
                 <SignalZero className="w-5 h-5" />
               </div>
               <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-amber-900">
-                    It shows No Service/SOS
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm sm:text-base font-bold text-[#141e2e]">
+                    It shows No Service / SOS
                   </h3>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 transition-colors" />
+                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                 </div>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  There are zero signal bars or the status bar explicitly displays "No Service" or "SOS Only".
+                <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                  There are zero signal bars or the status bar displays &ldquo;No Service&rdquo; or &ldquo;SOS Only&rdquo;.
                 </p>
               </div>
             </button>
@@ -113,16 +134,17 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
         </div>
 
         {/* Back / Review option */}
-        <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-[#e4e2dc]">
           <button
             id="clarify-back-btn"
+            type="button"
             onClick={onBackToQuestions}
-            className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+            className="text-xs font-semibold text-slate-700 hover:text-[#141e2e] px-2.5 py-1.5 rounded-md hover:bg-[#f3f2ed] transition-colors cursor-pointer"
           >
-            ← Return to Questions
+            &larr; Return to Questions
           </button>
-          <span className="text-[11px] text-slate-400">
-            Select one option to continue diagnosis
+          <span className="text-[11px] text-[#64748b]">
+            Select one option to continue diagnosis (or press Esc)
           </span>
         </div>
       </div>

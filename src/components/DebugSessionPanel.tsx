@@ -55,10 +55,10 @@ export const DebugSessionPanel: React.FC<DebugSessionPanelProps> = ({
         <button
           id="debug-panel-toggle-btn"
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-2xl font-bold shadow-lg transition-all duration-150 border cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl font-bold shadow-sm transition-colors border cursor-pointer ${
             isOpen
-              ? 'bg-slate-900 text-white border-slate-700 ring-2 ring-blue-500/50'
-              : 'bg-slate-900/90 hover:bg-slate-900 text-slate-200 border-slate-700/80 backdrop-blur-md'
+              ? 'bg-[#141e2e] text-white border-slate-700 ring-2 ring-[#0f766e]'
+              : 'bg-[#141e2e] hover:bg-slate-800 text-slate-200 border-slate-700'
           }`}
         >
           <Terminal className="w-3.5 h-3.5 text-emerald-400" />
@@ -161,7 +161,7 @@ export const DebugSessionPanel: React.FC<DebugSessionPanelProps> = ({
                     </div>
                     <div>
                       <span className="text-slate-500 block text-[10px] font-bold uppercase tracking-wider">LOCATION</span>
-                      <span className="text-purple-400 font-semibold truncate block">
+                      <span className="text-teal-400 font-semibold truncate block">
                         {session.location}
                       </span>
                     </div>
@@ -283,14 +283,14 @@ export const DebugSessionPanel: React.FC<DebugSessionPanelProps> = ({
                 <button
                   id="load-scenario-2-btn"
                   onClick={onLoadScenario2}
-                  className="w-full text-left p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-purple-600/50 transition-all cursor-pointer group"
+                  className="w-full text-left p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-teal-600/50 transition-all cursor-pointer group"
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-bold text-white group-hover:text-purple-400 flex items-center gap-1.5">
-                      <Play className="w-3 h-3 text-purple-400" />
+                    <span className="font-bold text-white group-hover:text-teal-400 flex items-center gap-1.5">
+                      <Play className="w-3 h-3 text-teal-400" />
                       Test 2: iPhone 15 / Airalo / No Internet
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 text-[9px] border border-purple-800">
+                    <span className="px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 text-[9px] border border-teal-800">
                       international
                     </span>
                   </div>

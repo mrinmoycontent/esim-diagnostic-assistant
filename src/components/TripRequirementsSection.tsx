@@ -92,8 +92,8 @@ export const TripRequirementsSection: React.FC<TripRequirementsSectionProps> = (
               onClick={() => onChange({ [field]: option })}
               className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                  ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                  : 'bg-white hover:bg-[#f3f2ed] text-[#141e2e] border-slate-300'
               }`}
             >
               {option === 'required' ? 'Required' : 'Not required'}
@@ -107,12 +107,12 @@ export const TripRequirementsSection: React.FC<TripRequirementsSectionProps> = (
   return (
     <section
       id="trip-requirements-section"
-      className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 mb-5"
+      className="bg-white rounded-xl border border-[#e4e2dc] p-5 sm:p-6 mb-5"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100 mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#e4e2dc] mb-4">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <Globe2 className="w-5 h-5 text-blue-600 shrink-0" />
+          <h2 className="text-lg font-bold text-[#141e2e] flex items-center gap-2">
+            <Globe2 className="w-5 h-5 text-[#0f766e] shrink-0" />
             <span>Customer Trip Requirements (Suitability Checker)</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-1">
@@ -124,10 +124,10 @@ export const TripRequirementsSection: React.FC<TripRequirementsSectionProps> = (
         {trip.departureDate && trip.returnDate && (
           <div
             id="trip-duration-summary"
-            className={`shrink-0 px-3 py-1.5 rounded-xl border text-xs font-bold ${
+            className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-bold ${
               tripDuration.isValid && tripDuration.days !== null
-                ? 'bg-blue-50 text-blue-800 border-blue-200'
-                : 'bg-red-50 text-red-700 border-red-200'
+                ? 'bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]'
+                : 'bg-rose-50 text-rose-800 border-rose-200'
             }`}
           >
             {tripDuration.isValid && tripDuration.days !== null
@@ -251,7 +251,7 @@ export const TripRequirementsSection: React.FC<TripRequirementsSectionProps> = (
             id="add-destination-btn"
             type="button"
             onClick={handleAddDestination}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[44px] bg-[#0f766e] hover:bg-[#115e59] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Add Destination</span>
@@ -263,7 +263,7 @@ export const TripRequirementsSection: React.FC<TripRequirementsSectionProps> = (
             {trip.destinations.map((dest) => (
               <span
                 key={dest}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-blue-200 text-xs font-semibold text-blue-900 shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#99f6e4] text-xs font-semibold text-[#134e4a]"
               >
                 <span>{dest}</span>
                 <button

@@ -352,26 +352,26 @@ export const ProviderSupportDirectory: React.FC<ProviderSupportDirectoryProps> =
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
         {/* 1. Customer Care Phone (Domestic) */}
         <div className="print-avoid-break p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-            <Phone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#141e2e]">
+            <Phone className="w-3.5 h-3.5 text-[#0f766e] shrink-0" />
             <span>Customer Care Phone (Domestic)</span>
           </div>
           {renderPhoneList(record.customerCarePhone, website)}
         </div>
 
         {/* 2. International Roaming Support */}
-        <div className="print-avoid-break p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-            <Plane className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+        <div className="print-avoid-break p-3.5 rounded-xl bg-[#faf9f6] border border-[#e4e2dc] space-y-1.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#141e2e]">
+            <Plane className="w-3.5 h-3.5 text-[#0f766e] shrink-0" />
             <span>International Roaming Support (Abroad)</span>
           </div>
           {renderPhoneList(record.internationalRoamingSupport, website)}
         </div>
 
         {/* 3. Official Support Website */}
-        <div className="print-avoid-break p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-            <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+        <div className="print-avoid-break p-3.5 rounded-xl bg-[#faf9f6] border border-[#e4e2dc] space-y-1">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#141e2e]">
+            <Globe className="w-3.5 h-3.5 text-[#0f766e] shrink-0" />
             <span>Official Support Website</span>
           </div>
           {website ? (

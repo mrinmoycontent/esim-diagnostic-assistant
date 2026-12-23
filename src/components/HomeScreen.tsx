@@ -1,20 +1,16 @@
 import React, { useState } from 'react';
 import {
-  Compass,
-  Sliders,
-  ShieldCheck,
-  ArrowRight,
-  Wifi,
-  Sparkles,
-  CheckCircle2,
-  QrCode,
-  Signal,
-  AlertTriangle,
-  Plane,
-  ClipboardCheck,
   Activity,
+  AlertTriangle,
+  ArrowRight,
   BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  Info,
+  Plane,
+  QrCode,
   Scale,
+  Signal,
 } from 'lucide-react';
 import {
   HELP_CENTRE_CATEGORIES,
@@ -46,41 +42,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
+
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-8 sm:py-12">
-      {/* Hero Box */}
-      <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-5 border border-blue-200/70">
-          <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-          <span>Local Rule-Based Support Tool</span>
+    <div className="w-full max-w-5xl mx-auto px-4 py-6 sm:py-10 space-y-8">
+      {/* Primary Troubleshooting Entry Point */}
+      <section
+        aria-labelledby="home-main-heading"
+        className="bg-white rounded-xl border border-[#e4e2dc] p-6 sm:p-8"
+      >
+        <div className="max-w-3xl">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-2">
+            Rule-Based Mobile Support &amp; Diagnostics
+          </p>
+          <h1
+            id="home-main-heading"
+            className="text-2xl sm:text-4xl font-extrabold text-[#141e2e] tracking-tight leading-tight mb-3"
+          >
+            eSIM Troubleshooting &amp; Diagnostic Support
+          </h1>
+          <p className="text-sm sm:text-base text-[#475569] leading-relaxed mb-6">
+            Identify likely causes of eSIM installation, activation, mobile data, roaming, call, and SMS faults using structured device checks and documented carrier policies. Designed for everyday subscribers and international travellers.
+          </p>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-950 tracking-tight leading-tight mb-4">
-          eSIM Diagnostic Assistant
-        </h1>
-
-        <p className="text-base sm:text-lg text-slate-600 leading-relaxed mb-8">
-          Find out what's wrong with your eSIM and get step-by-step help.
-        </p>
-
-        {/* Primary, Travel Mode & Connectivity Test CTAs */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3.5">
+        {/* Prioritized Customer Actions */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pb-6 border-b border-[#e4e2dc]">
           <button
             id="start-diagnosis-btn"
+            type="button"
             onClick={onStart}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-base rounded-xl shadow-lg shadow-blue-600/25 transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-blue-500/20 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] bg-[#0f766e] hover:bg-[#115e59] active:bg-[#134e4a] text-white font-bold text-sm sm:text-base rounded-lg transition-colors cursor-pointer whitespace-nowrap"
           >
-            <span>Start Diagnosis</span>
-            <ArrowRight className="w-5 h-5" />
+            <span>Start eSIM Diagnosis</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
 
           <button
             id="home-open-travel-mode-btn"
+            type="button"
             onClick={onOpenTravelMode}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-900 font-bold text-base rounded-xl border border-slate-300 shadow-xs transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-slate-400/20 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] bg-[#faf9f6] hover:bg-[#f3f2ed] text-[#141e2e] font-semibold text-sm rounded-lg border border-slate-300 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Plane className="w-5 h-5 text-blue-600" />
-            <span>Travel eSIM Mode</span>
+            <Plane className="w-4 h-4 text-[#0f766e]" />
+            <span>Travel eSIM Readiness</span>
           </button>
 
           {onOpenConnectivityTest && (
@@ -88,153 +92,196 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               id="home-connectivity-test-btn"
               type="button"
               onClick={onOpenConnectivityTest}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-900 font-bold text-base rounded-xl border border-emerald-200 shadow-xs transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] bg-[#faf9f6] hover:bg-[#f3f2ed] text-[#141e2e] font-semibold text-sm rounded-lg border border-slate-300 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Activity className="w-5 h-5 text-emerald-600" />
-              <span>Test My Internet</span>
+              <Activity className="w-4 h-4 text-[#0f766e]" />
+              <span>Test Internet Connectivity</span>
             </button>
           )}
+
           {onOpenPlanComparison && (
             <button
               id="home-compare-plans-btn"
               type="button"
               onClick={onOpenPlanComparison}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-bold text-base rounded-xl border border-slate-300 shadow-xs transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-slate-500/20 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] bg-[#faf9f6] hover:bg-[#f3f2ed] text-[#141e2e] font-semibold text-sm rounded-lg border border-slate-300 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Scale className="w-5 h-5 text-blue-600" />
+              <Scale className="w-4 h-4 text-[#0f766e]" />
               <span>Compare eSIM Plans</span>
+            </button>
+          )}
+
+          {onOpenHelpCentre && (
+            <button
+              id="home-open-help-cta-btn"
+              type="button"
+              onClick={onOpenHelpCentre}
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] bg-white hover:bg-[#f3f2ed] text-slate-700 font-semibold text-sm rounded-lg border border-[#e4e2dc] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <BookOpen className="w-4 h-4 text-slate-600" />
+              <span>Open Help Centre</span>
             </button>
           )}
         </div>
 
-        <p className="text-xs text-slate-400 mt-3 flex items-center justify-center gap-1.5">
-          <Wifi className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Runs 100% in your browser • Works completely offline</span>
-        </p>
-      </div>
-
-      {/* 3 Core Benefits */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
-        {/* Benefit 1 */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-colors">
-          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
-            <Compass className="w-6 h-6" />
+        {/* Scope, Preparation & Honest Limitations Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 text-sm">
+          <div className="space-y-1.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#141e2e]">
+              Who It Helps
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+              Customers activating a primary carrier eSIM at home or configuring a secondary travel eSIM alongside their home SIM across Apple iPhone, Samsung Galaxy, Google Pixel, and Android phones.
+            </p>
           </div>
-          <h2 className="text-base font-bold text-slate-900 mb-2">
-            Simple guided diagnosis
-          </h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Answer a few quick questions to identify the root cause of connectivity failures in under 2 minutes.
-          </p>
-        </div>
 
-        {/* Benefit 2 */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-colors">
-          <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
-            <Sliders className="w-6 h-6" />
+          <div className="space-y-1.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#141e2e]">
+              Information You May Need
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+              Your phone model, network provider or travel eSIM brand, whether the profile appears under Cellular/SIM settings, and any activation or QR error shown on screen.
+            </p>
           </div>
-          <h2 className="text-base font-bold text-slate-900 mb-2">
-            Device-specific instructions
-          </h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Get exact menu paths, toggle locations, and copyable APN settings tailored for iPhone, Samsung, or Google Pixel.
-          </p>
-        </div>
 
-        {/* Benefit 3 */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-colors">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
-            <ShieldCheck className="w-6 h-6" />
+          <div className="space-y-1.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#141e2e]">
+              What It Cannot Verify
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+              This browser tool cannot inspect your carrier account status, read EID/ICCID/IMEI numbers, confirm live tower outages, or verify third-party plan terms directly.
+            </p>
           </div>
-          <h2 className="text-base font-bold text-slate-900 mb-2">
-            Private, in-memory diagnostics
-          </h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Zero tracking, no logins, and no personal details or diagnostic answers saved to browser storage—everything resets on refresh or restart. (Only optional Travel Mode checklists save progress locally on your device.)
-          </p>
         </div>
-      </div>
+      </section>
 
-      {/* Travel eSIM Mode Dedicated Feature Section */}
-      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200 mb-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
-            <Plane className="w-4 h-4 shrink-0" />
-            <span>International Trip Companion</span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
-            <span className="text-slate-500 font-medium">iOS &amp; Android</span>
-          </div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-950">
-            Preparing for an international trip? Use Travel eSIM Mode
-          </h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Get a personalized pre-departure setup guide, avoid unexpected roaming charges, track your interactive arrival checklist, follow returning-home steps, and solve common travel eSIM issues offline.
-          </p>
-        </div>
-
-        <button
-          id="home-travel-card-btn"
-          onClick={onOpenTravelMode}
-          className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <ClipboardCheck className="w-4 h-4" />
-          <span>Open Travel eSIM Mode</span>
-        </button>
-      </div>
-
-      {/* Common Symptoms Banner */}
-      <div className="bg-slate-900 rounded-2xl p-6 sm:p-8 text-white mb-10 shadow-lg">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-800">
+      {/* Common Symptoms & Diagnostic Scope */}
+      <section className="bg-white rounded-xl border border-[#e4e2dc] p-6 sm:p-7">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-[#e4e2dc]">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-400 mb-1 block">
-              Troubleshooting Coverage
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] block mb-1">
+              Diagnostic Capabilities
             </span>
-            <h3 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="text-lg sm:text-xl font-bold text-[#141e2e]">
               Common eSIM Issues We Can Help You Troubleshoot
-            </h3>
+            </h2>
           </div>
           <button
             id="home-quick-start-btn"
+            type="button"
             onClick={onStart}
-            className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-lg transition-colors border border-white/10"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#f3f2ed] hover:bg-[#eceae3] text-[#141e2e] text-xs font-semibold rounded-lg border border-slate-300 transition-colors cursor-pointer shrink-0"
           >
-            Launch Diagnostics
+            <span>Start Guided Check</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-          <div className="flex items-center gap-2 text-slate-300">
-            <QrCode className="w-4 h-4 text-blue-400 shrink-0" />
-            <span>Invalid QR Codes</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
+          <div className="p-3.5 rounded-lg bg-[#faf9f6] border border-[#e4e2dc] flex items-start gap-2.5">
+            <QrCode className="w-4 h-4 text-[#0f766e] shrink-0 mt-0.5" />
+            <div>
+              <strong className="block text-[#141e2e] font-semibold">QR &amp; Install Faults</strong>
+              <span className="text-xs text-[#475569]">Scan errors, already-used messages, and profile checks.</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-slate-300">
-            <Signal className="w-4 h-4 text-blue-400 shrink-0" />
-            <span>"No Service" & SOS</span>
+
+          <div className="p-3.5 rounded-lg bg-[#faf9f6] border border-[#e4e2dc] flex items-start gap-2.5">
+            <Signal className="w-4 h-4 text-[#0f766e] shrink-0 mt-0.5" />
+            <div>
+              <strong className="block text-[#141e2e] font-semibold">No Service &amp; SOS</strong>
+              <span className="text-xs text-[#475569]">Activation delays, line status, and network registration.</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-slate-300">
-            <AlertTriangle className="w-4 h-4 text-blue-400 shrink-0" />
-            <span>Data Roaming Toggle</span>
+
+          <div className="p-3.5 rounded-lg bg-[#faf9f6] border border-[#e4e2dc] flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <strong className="block text-[#141e2e] font-semibold">Roaming &amp; Data Line</strong>
+              <span className="text-xs text-[#475569]">Dual-SIM data routing and country-appropriate roaming rules.</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-slate-300">
-            <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
-            <span>APN Gateway Setup</span>
+
+          <div className="p-3.5 rounded-lg bg-[#faf9f6] border border-[#e4e2dc] flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-[#0f766e] shrink-0 mt-0.5" />
+            <div>
+              <strong className="block text-[#141e2e] font-semibold">APN, Voice &amp; SMS</strong>
+              <span className="text-xs text-[#475569]">Verified APN guidance and calling/SMS plan separation.</span>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Secondary Feature Band: Travel Mode + Plan Comparison */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="bg-white rounded-xl border border-[#e4e2dc] p-6 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+              <Plane className="w-4 h-4" />
+              <span>International Trip Companion</span>
+            </div>
+            <h2 className="text-lg font-bold text-[#141e2e]">
+              Travel eSIM Readiness &amp; Arrival Guide
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+              Follow a four-stage travel checklist covering before-departure setup, arrival SIM selection, returning-home steps, and travel troubleshooting. Checklist progress is saved locally in your browser until cleared.
+            </p>
+          </div>
+          <div>
+            <button
+              id="home-travel-card-btn"
+              type="button"
+              onClick={onOpenTravelMode}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] bg-[#141e2e] hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+            >
+              <ClipboardCheck className="w-4 h-4" />
+              <span>Open Travel eSIM Mode</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl border border-[#e4e2dc] p-6 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+              <Scale className="w-4 h-4" />
+              <span>Manual Comparison &amp; Check</span>
+            </div>
+            <h2 className="text-lg font-bold text-[#141e2e]">
+              Compare Travel eSIM Plans &amp; Trip Suitability
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+              Enter 2 or 3 manually verified travel eSIM plans to compare cost per GB and cost per day, and check destinations, travel dates, fair-use limits, and dual-SIM safety reminders in temporary memory.
+            </p>
+          </div>
+          <div>
+            {onOpenPlanComparison && (
+              <button
+                id="home-plan-card-btn"
+                type="button"
+                onClick={onOpenPlanComparison}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] bg-[#faf9f6] hover:bg-[#f3f2ed] text-[#141e2e] border border-slate-300 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+              >
+                <Scale className="w-4 h-4 text-[#0f766e]" />
+                <span>Open Plan Comparison</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Compact FAQ Preview & Help Centre Entry Point */}
-      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200 mb-10">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
+      <section className="bg-white rounded-xl p-6 sm:p-7 border border-[#e4e2dc]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-[#e4e2dc]">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 mb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-1">
               <BookOpen className="w-4 h-4 shrink-0" />
               <span>eSIM Help Centre</span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-950">
-              Frequently Asked Questions
+            <h2 className="text-lg sm:text-xl font-bold text-[#141e2e]">
+              Common Setup &amp; Troubleshooting Questions
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-              Quick answers to common setup, roaming, and QR questions. Browse all {HELP_CENTRE_FAQS.length} topics or save a PDF guide inside the Help Centre.
+            <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
+              Quick factual answers before or during diagnosis. Search all {HELP_CENTRE_FAQS.length} topics or download the complete A4 PDF guide inside the Help Centre.
             </p>
           </div>
 
@@ -243,7 +290,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               id="home-visit-help-centre-btn"
               type="button"
               onClick={onOpenHelpCentre}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] bg-[#0f766e] hover:bg-[#115e59] text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <BookOpen className="w-4 h-4" />
               <span>Visit Help Centre</span>
@@ -259,17 +306,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           showCategoryBadge={false}
           idPrefix="home-faq"
         />
-      </div>
+      </section>
 
-      {/* Supported Providers (Honest Scope) */}
-      <div className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-          Supported Domestic Operators &amp; Travel eSIM Providers
+      {/* Supported Providers (Honest Scope & Privacy Clarification) */}
+      <section className="bg-[#f3f2ed] rounded-xl border border-[#e4e2dc] p-5 sm:p-6 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#141e2e]">
+            Supported Domestic Operators &amp; Travel eSIM Providers
+          </h2>
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#475569]">
+            <Info className="w-3.5 h-3.5 text-[#0f766e]" />
+            <span>Diagnostic answers reset on refresh or restart</span>
+          </span>
+        </div>
+        <p className="text-xs text-[#475569] leading-relaxed">
+          Supports selected domestic mobile carriers and international travel eSIM providers across supported countries, with guidance and support-directory availability varying by provider and country. Unlisted carriers can use manual entry without fabricated APN or phone numbers.
         </p>
-        <p className="text-xs text-slate-500 max-w-2xl mx-auto mb-4 leading-relaxed">
-          Supports selected domestic mobile carriers and international travel eSIM providers across supported countries, with guidance and support-directory availability varying by provider and country. Unlisted carriers can use manual entry.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           {[
             'Airalo',
             'Holafly',
@@ -277,20 +330,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             'Nomad',
             'Ubigi',
             'Telstra',
+            'Optus',
             'Jio',
             'AT&T',
             'EE',
             'Rogers',
+            'Singtel',
           ].map((prov) => (
             <span
               key={prov}
-              className="px-3 py-1 bg-white text-slate-700 text-xs font-semibold rounded-lg border border-slate-200 shadow-2xs"
+              className="px-2.5 py-1 bg-white text-[#141e2e] text-xs font-semibold rounded-md border border-[#e4e2dc]"
             >
               {prov}
             </span>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 };
