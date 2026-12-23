@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -9,15 +9,11 @@ import {
   Smartphone,
   AlertCircle,
   Building2,
-  MapPin,
   Check,
 } from 'lucide-react';
 import {
-  DeviceBrand,
-  DiagnosticAnswers,
   DiagnosticQuestion,
   DiagnosticSession,
-  IssueType,
 } from '../types';
 import { DEVICE_BRANDS } from '../data/deviceData';
 import { getProviderById } from '../data/providerData';
@@ -100,49 +96,49 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
   ) => {
     switch (indicator) {
       case 'positive':
-        return <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />;
+        return <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />;
       case 'negative':
-        return <XCircle className="w-5 h-5 text-rose-600 shrink-0" />;
+        return <XCircle className="w-5 h-5 text-rose-700 shrink-0" />;
       default:
-        return <QuestionIcon className="w-5 h-5 text-slate-400 shrink-0" />;
+        return <QuestionIcon className="w-5 h-5 text-slate-500 shrink-0" />;
     }
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 pt-6 pb-20 sm:py-10 sm:pb-14">
-      {/* Session Context & Animated Questionnaire Progress */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs mb-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+    <div className="w-full max-w-3xl mx-auto px-4 pt-5 pb-16 sm:py-8 sm:pb-12">
+      {/* Session Context & Conditional Progress Header */}
+      <div className="bg-white rounded-xl p-4 sm:p-5 border border-[#e4e2dc] mb-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2 font-medium">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-lg text-slate-800 border border-slate-200/80">
-              <Smartphone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#f3f2ed] rounded-md text-[#141e2e] border border-[#e4e2dc]">
+              <Smartphone className="w-3.5 h-3.5 text-[#0f766e] shrink-0" />
               <span>{session.device.model || brandMeta.name}</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-lg text-slate-800 border border-slate-200/80">
-              <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#f3f2ed] rounded-md text-[#141e2e] border border-[#e4e2dc]">
+              <Building2 className="w-3.5 h-3.5 text-slate-600 shrink-0" />
               <span>{providerName}</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-800 rounded-lg border border-blue-200/70 font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#f0fdfa] text-[#0f766e] rounded-md border border-[#99f6e4] font-semibold">
               <span>{issueMeta.title}</span>
             </span>
           </div>
 
-          <div className="text-slate-500 font-semibold tabular-nums">
+          <div className="text-[#475569] font-semibold tabular-nums">
             <span>
-              {answeredCount} of {questions.length} answered
+              {answeredCount} of {questions.length} active answered
             </span>
           </div>
         </div>
 
-        {/* Accessible Animated Progress Bar */}
-        <div className="pt-1 border-t border-slate-100">
-          <div className="flex items-center justify-between gap-3 text-xs font-semibold text-slate-700 mb-2">
+        {/* Accessible Conditional Progress Bar */}
+        <div className="pt-3 border-t border-[#e4e2dc]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#141e2e] mb-2">
             <span id="question-progress-label">
               {hasReliableTotal
-                ? `Question ${currentIndex + 1} of ${questions.length}`
+                ? `Question ${currentIndex + 1} of ${questions.length} in current path`
                 : `Question ${currentIndex + 1}`}
             </span>
-            <span className="text-blue-700 font-bold tabular-nums">
+            <span className="text-[#0f766e] font-bold tabular-nums">
               {progressPercent}%
             </span>
           </div>
@@ -159,19 +155,19 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
                 ? `Question ${currentIndex + 1} of ${questions.length}, ${progressPercent}% complete`
                 : `Question ${currentIndex + 1}`
             }
-            className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70 pointer-events-none select-none"
+            className="w-full h-2 bg-[#f3f2ed] rounded-full overflow-hidden border border-[#e4e2dc] pointer-events-none select-none"
           >
             <div
               id="question-progress-fill"
               style={{ width: `${progressPercent}%` }}
-              className="h-full bg-blue-600 rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none pointer-events-none"
+              className="h-full bg-[#0f766e] rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none pointer-events-none"
             />
           </div>
 
-          {/* Non-interactive per-question step summary bar (fluid, no horizontal scroll on mobile) */}
+          {/* Non-interactive per-question step indicator */}
           <div
             aria-hidden="true"
-            className="flex items-center gap-1 mt-2.5 select-none pointer-events-none"
+            className="flex items-center gap-1 mt-2 select-none pointer-events-none"
           >
             {questions.map((q, idx) => {
               const isAnswered = session.answers[q.id] !== undefined;
@@ -182,15 +178,19 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
                   data-question-step={idx + 1}
                   className={`flex-1 min-w-0 h-1.5 rounded-full transition-colors duration-300 motion-reduce:transition-none ${
                     isCurrent
-                      ? 'bg-blue-600'
+                      ? 'bg-[#0f766e]'
                       : isAnswered
-                      ? 'bg-emerald-500'
-                      : 'bg-slate-200'
+                      ? 'bg-emerald-600'
+                      : 'bg-[#e4e2dc]'
                   }`}
                 />
               );
             })}
           </div>
+
+          <p className="text-[11px] text-[#64748b] mt-2">
+            Questions adapt dynamically based on your answers—some steps may be added or skipped as you respond.
+          </p>
         </div>
       </div>
 
@@ -198,9 +198,9 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
       {validationError && (
         <div
           role="alert"
-          className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-3"
+          className="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 flex items-center gap-3"
         >
-          <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+          <AlertCircle className="w-5 h-5 text-rose-700 shrink-0" />
           <div className="text-sm font-semibold">
             {validationError}
           </div>
@@ -208,29 +208,29 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
       )}
 
       {/* Main Question Card */}
-      <div className="bg-white rounded-3xl p-5 sm:p-8 border border-slate-200/90 shadow-sm mb-6">
-        <div className="flex items-center justify-between gap-3 text-xs font-semibold text-slate-500 mb-4 uppercase tracking-wider">
+      <div className="bg-white rounded-xl p-5 sm:p-7 border border-[#e4e2dc] mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#64748b] mb-3 uppercase tracking-wider">
           <span>
-            Diagnostic Question {currentIndex + 1}
+            Required Question {currentIndex + 1}
             {hasReliableTotal ? ` of ${questions.length}` : ''}
           </span>
           {selectedAnswer ? (
-            <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1 shrink-0">
+            <span className="text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded font-bold inline-flex items-center gap-1 shrink-0">
               <Check className="w-3 h-3" /> Answered
             </span>
           ) : (
-            <span className="text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold shrink-0">
-              Unanswered
+            <span className="text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded font-bold shrink-0">
+              Required
             </span>
           )}
         </div>
 
-        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug tracking-tight mb-2.5">
+        <h1 className="text-xl sm:text-2xl font-extrabold text-[#141e2e] leading-snug tracking-tight mb-2">
           {currentQuestion.text}
-        </h2>
+        </h1>
 
         {currentQuestion.subtitle && (
-          <p className="text-sm sm:text-[15px] text-slate-600 mb-6 sm:mb-7 leading-relaxed">
+          <p className="text-sm text-[#475569] mb-6 leading-relaxed">
             {currentQuestion.subtitle}
           </p>
         )}
@@ -239,7 +239,7 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
         <div
           role="radiogroup"
           aria-label={currentQuestion.text}
-          className="space-y-3.5 mb-7"
+          className="space-y-3 mb-6"
         >
           {currentQuestion.options.map((opt) => {
             const isSelected = selectedAnswer === opt.id;
@@ -251,36 +251,32 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
                 role="radio"
                 aria-checked={isSelected}
                 onClick={() => handleOptionSelect(opt.id)}
-                className={`w-full p-4 sm:p-4.5 rounded-2xl border text-left transition-all duration-150 motion-reduce:transition-none flex items-center justify-between gap-3 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+                className={`w-full p-4 rounded-xl border text-left transition-colors duration-150 motion-reduce:transition-none flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2 ${
                   isSelected
-                    ? 'border-blue-600 bg-blue-50/85 ring-2 ring-blue-600/25 shadow-xs'
-                    : 'bg-slate-50/70 border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 active:bg-slate-100'
+                    ? 'border-[#0f766e] bg-[#f0fdfa] ring-1 ring-[#0f766e]'
+                    : 'bg-[#faf9f6] border-[#e4e2dc] hover:border-slate-300 hover:bg-[#f3f2ed]'
                 }`}
               >
                 <div className="flex items-start sm:items-center gap-3.5 min-w-0">
                   <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-150 motion-reduce:transition-none ${
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
                       isSelected
-                        ? 'bg-white shadow-xs border border-blue-200'
-                        : 'bg-white border border-slate-200 group-hover:border-blue-200'
+                        ? 'bg-white border-[#99f6e4]'
+                        : 'bg-white border-[#e4e2dc]'
                     }`}
                   >
                     {getIndicatorIcon(opt.indicator)}
                   </div>
                   <div className="min-w-0">
-                    <h3
+                    <h2
                       className={`text-sm sm:text-base font-bold leading-snug ${
-                        isSelected ? 'text-blue-950' : 'text-slate-900'
+                        isSelected ? 'text-[#134e4a]' : 'text-[#141e2e]'
                       }`}
                     >
                       {opt.label}
-                    </h3>
+                    </h2>
                     {opt.sublabel && (
-                      <p
-                        className={`text-xs sm:text-[13px] mt-1 leading-relaxed ${
-                          isSelected ? 'text-blue-800/80' : 'text-slate-500'
-                        }`}
-                      >
+                      <p className="text-xs sm:text-[13px] mt-1 leading-relaxed text-[#475569]">
                         {opt.sublabel}
                       </p>
                     )}
@@ -290,8 +286,8 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
                 <div
                   className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors duration-150 motion-reduce:transition-none ${
                     isSelected
-                      ? 'border-blue-600 bg-blue-600 text-white'
-                      : 'border-slate-300 bg-white group-hover:border-blue-400'
+                      ? 'border-[#0f766e] bg-[#0f766e] text-white'
+                      : 'border-slate-300 bg-white'
                   }`}
                 >
                   {isSelected && (
@@ -305,13 +301,13 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
 
         {/* Device-Specific Settings Path Helper */}
         {brandTip && (
-          <div className="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-4 flex items-start gap-3 text-xs text-slate-700">
-            <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+          <div className="bg-[#f3f2ed] border border-[#e4e2dc] rounded-xl p-4 flex items-start gap-3 text-xs text-[#475569]">
+            <Info className="w-4 h-4 text-[#0f766e] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <strong className="text-blue-900 font-semibold block mb-1">
-                How to check on {brandMeta.name}:
+              <strong className="text-[#141e2e] font-semibold block mb-1">
+                Where to check on {brandMeta.name}:
               </strong>
-              <p className="text-slate-600 leading-relaxed font-mono text-[11px] sm:text-xs break-words">
+              <p className="text-[#141e2e] leading-relaxed font-mono text-[11px] sm:text-xs break-words">
                 {brandTip}
               </p>
             </div>
@@ -326,7 +322,7 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
           type="button"
           onClick={onPrevQuestion}
           disabled={currentIndex === 0}
-          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:text-slate-900 hover:bg-slate-100 hover:border-slate-300 disabled:bg-slate-100/70 disabled:text-slate-400 disabled:border-slate-200/70 disabled:opacity-60 rounded-xl transition-colors duration-150 motion-reduce:transition-none cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-[#141e2e] bg-white border border-slate-300 hover:bg-[#f3f2ed] disabled:bg-[#f3f2ed] disabled:text-slate-400 disabled:border-[#e4e2dc] disabled:opacity-60 rounded-lg transition-colors duration-150 motion-reduce:transition-none cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Previous</span>
@@ -338,10 +334,10 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
             type="button"
             onClick={onSubmitDiagnosis}
             disabled={!allAnswered}
-            className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 text-white text-sm font-bold rounded-xl shadow-md transition-all duration-150 motion-reduce:transition-none cursor-pointer disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+            className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 text-white text-sm font-bold rounded-lg transition-colors duration-150 motion-reduce:transition-none cursor-pointer disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2 ${
               allAnswered
-                ? 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 shadow-blue-600/20'
-                : 'bg-slate-300'
+                ? 'bg-[#0f766e] hover:bg-[#115e59] active:bg-[#134e4a]'
+                : 'bg-slate-200'
             }`}
           >
             <span>Analyze Diagnosis</span>
@@ -353,7 +349,7 @@ export const QuestionsScreen: React.FC<QuestionsScreenProps> = ({
             type="button"
             onClick={onNextQuestion}
             disabled={!selectedAnswer}
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-6 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none text-white text-sm font-bold rounded-xl shadow-md shadow-blue-600/20 transition-all duration-150 motion-reduce:transition-none cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-6 py-3 bg-[#0f766e] hover:bg-[#115e59] active:bg-[#134e4a] disabled:bg-slate-200 disabled:text-slate-500 text-white text-sm font-bold rounded-lg transition-colors duration-150 motion-reduce:transition-none cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2"
           >
             <span>Next Question</span>
             <ChevronRight className="w-4 h-4" />

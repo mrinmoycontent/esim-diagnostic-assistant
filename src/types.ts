@@ -394,7 +394,11 @@ export type AppStep =
   | 'travel'
   | 'connectivity_test'
   | 'help_centre'
-  | 'plan_comparison';
+  | 'plan_comparison'
+  | 'about'
+  | 'privacy'
+  | 'terms'
+  | 'contact';
 
 export type ConnectivityMode = 'mobile_data' | 'wifi';
 

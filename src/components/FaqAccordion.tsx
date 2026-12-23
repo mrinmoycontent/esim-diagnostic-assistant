@@ -31,10 +31,10 @@ export const FaqAccordion: React.FC<FaqAccordionProps> = ({
         return (
           <div
             key={item.id}
-            className={`rounded-2xl border transition-colors bg-white ${
+            className={`rounded-xl border transition-colors bg-white ${
               isExpanded
-                ? 'border-blue-300 shadow-xs'
-                : 'border-slate-200/90 hover:border-slate-300'
+                ? 'border-[#0f766e]'
+                : 'border-[#e4e2dc] hover:border-slate-300'
             }`}
           >
             <button
@@ -42,15 +42,15 @@ export const FaqAccordion: React.FC<FaqAccordionProps> = ({
               type="button"
               aria-expanded={isExpanded}
               onClick={() => onToggle(item.id)}
-              className="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-2xl"
+              className="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] rounded-xl"
             >
               <div className="min-w-0">
                 {showCategoryBadge && categoryTitle && (
-                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200/70 px-2 py-0.5 rounded-full mb-1.5">
+                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#0f766e] bg-[#f0fdfa] border border-[#99f6e4] px-2 py-0.5 rounded mb-1.5">
                     {categoryTitle}
                   </span>
                 )}
-                <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                <h3 className="text-sm sm:text-base font-bold text-[#141e2e] leading-snug">
                   {item.question}
                 </h3>
               </div>
@@ -58,8 +58,8 @@ export const FaqAccordion: React.FC<FaqAccordionProps> = ({
               <span
                 className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-200 ${
                   isExpanded
-                    ? 'bg-blue-50 text-blue-600 rotate-180'
-                    : 'bg-slate-100 text-slate-500'
+                    ? 'bg-[#f0fdfa] text-[#0f766e] rotate-180'
+                    : 'bg-[#f3f2ed] text-slate-600'
                 }`}
               >
                 <ChevronDown className="w-4 h-4" />
@@ -69,9 +69,9 @@ export const FaqAccordion: React.FC<FaqAccordionProps> = ({
             {isExpanded && (
               <div
                 id={`${idPrefix}-panel-${item.id}`}
-                className="px-4 sm:px-5 pb-4 sm:pb-5 pt-0 border-t border-slate-100 mt-1 space-y-2.5"
+                className="px-4 sm:px-5 pb-4 sm:pb-5 pt-0 border-t border-[#e4e2dc] mt-1 space-y-2.5"
               >
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed pt-3">
+                <p className="text-xs sm:text-sm text-[#475569] leading-relaxed pt-3">
                   {item.answer}
                 </p>
 

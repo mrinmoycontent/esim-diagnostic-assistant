@@ -1,0 +1,80 @@
+import React from 'react';
+import { AppStep } from '../types';
+
+interface FooterProps {
+  currentStep: AppStep;
+  onNavigate: (step: 'about' | 'privacy' | 'terms' | 'contact' | 'help_centre') => void;
+}
+
+export const Footer: React.FC<FooterProps> = ({ currentStep, onNavigate }) => {
+  const linkClass = (target: AppStep) =>
+    `text-xs font-medium px-2 py-1.5 rounded-md transition-colors cursor-pointer ${
+      currentStep === target
+        ? 'text-[#0f766e] font-bold underline underline-offset-4'
+        : 'text-slate-600 hover:text-slate-900 hover:bg-[#eceae3]'
+    }`;
+
+  return (
+    <footer
+      id="app-footer"
+      className="w-full bg-[#f3f2ed] border-t border-[#e4e2dc] mt-auto no-print"
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="space-y-1 max-w-xl">
+          <p className="text-xs font-semibold text-[#141e2e]">
+            eSIM Diagnostic Assistant — Independent Client-Side Support Utility
+          </p>
+          <p className="text-[11px] text-[#64748b] leading-relaxed">
+            Not affiliated with any mobile carrier or travel eSIM provider. Guidance is informational only and does not replace official carrier account checks.
+          </p>
+        </div>
+
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap items-center gap-1 sm:gap-2"
+        >
+          <button
+            id="footer-about-btn"
+            type="button"
+            onClick={() => onNavigate('about')}
+            className={linkClass('about')}
+          >
+            About
+          </button>
+          <button
+            id="footer-privacy-btn"
+            type="button"
+            onClick={() => onNavigate('privacy')}
+            className={linkClass('privacy')}
+          >
+            Privacy Policy
+          </button>
+          <button
+            id="footer-terms-btn"
+            type="button"
+            onClick={() => onNavigate('terms')}
+            className={linkClass('terms')}
+          >
+            Terms of Use
+          </button>
+          <button
+            id="footer-contact-btn"
+            type="button"
+            onClick={() => onNavigate('contact')}
+            className={linkClass('contact')}
+          >
+            Contact
+          </button>
+          <button
+            id="footer-help-btn"
+            type="button"
+            onClick={() => onNavigate('help_centre')}
+            className={linkClass('help_centre')}
+          >
+            Help Centre
+          </button>
+        </nav>
+      </div>
+    </footer>
+  );
+};

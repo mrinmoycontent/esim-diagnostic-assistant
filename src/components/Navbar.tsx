@@ -1,109 +1,262 @@
-import React from 'react';
-import { Smartphone, RotateCcw, ShieldCheck, Wifi, Plane, BookOpen } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Activity,
+  BookOpen,
+  Menu,
+  Plane,
+  RotateCcw,
+  Scale,
+  Smartphone,
+  X,
+} from 'lucide-react';
 import { AppStep } from '../types';
 
 interface NavbarProps {
   currentStep: AppStep;
   onReset: () => void;
+  onStartDiagnosis?: () => void;
   onOpenTravelMode?: () => void;
+  onOpenConnectivityTest?: () => void;
+  onOpenPlanComparison?: () => void;
   onOpenHelpCentre?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentStep,
   onReset,
+  onStartDiagnosis,
   onOpenTravelMode,
+  onOpenConnectivityTest,
+  onOpenPlanComparison,
   onOpenHelpCentre,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isDiagnosisWizard =
+    currentStep === 'brand' ||
+    currentStep === 'model' ||
+    currentStep === 'provider' ||
+    currentStep === 'issue' ||
+    currentStep === 'questions' ||
+    currentStep === 'result' ||
+    currentStep === 'report';
   const isTravelMode = currentStep === 'travel';
+  const isConnectivity = currentStep === 'connectivity_test';
+  const isPlanComparison = currentStep === 'plan_comparison';
   const isHelpCentre = currentStep === 'help_centre';
 
+  const navLinkClass = (active: boolean) =>
+    `inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+      active
+        ? 'bg-[#0f766e] text-white border-[#0f766e]'
+        : 'bg-white text-slate-700 border-[#e4e2dc] hover:bg-[#f3f2ed] hover:text-slate-900'
+    }`;
+
+  const handleMobileAction = (action?: () => void) => {
+    setMobileMenuOpen(false);
+    action?.();
+  };
+
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 no-print">
+    <header className="sticky top-0 z-40 bg-white border-b border-[#e4e2dc] no-print">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         {/* Brand / Logo */}
         <button
           id="nav-logo-btn"
-          onClick={onReset}
-          className="flex items-center gap-3 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg p-1 cursor-pointer min-w-0"
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            onReset();
+          }}
+          className="flex items-center gap-3 text-left focus-visible:outline-none rounded-lg py-1 pr-2 cursor-pointer min-w-0"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-sm shadow-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-[#0f766e] flex items-center justify-center text-white shrink-0">
             <Smartphone className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 tracking-tight text-sm sm:text-lg truncate">
-                eSIM Diagnostic Assistant
-              </span>
-              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60 shrink-0">
-                v1.0
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 hidden sm:block truncate">
-              Rule-Based Client Engine • No AI API Required
+            <span className="font-bold text-[#141e2e] tracking-tight text-sm sm:text-base block truncate">
+              eSIM Diagnostic Assistant
+            </span>
+            <p className="text-xs text-[#64748b] hidden sm:block truncate">
+              Rule-Based eSIM Troubleshooting &amp; Travel Guide
             </p>
           </div>
         </button>
 
-        {/* Right Action / Navigation */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          {onOpenHelpCentre && (
+        {/* Desktop Navigation */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden md:flex items-center gap-2 shrink-0"
+        >
+          {onStartDiagnosis && (
             <button
-              id="nav-help-centre-btn"
+              id="nav-diagnose-btn"
               type="button"
-              onClick={onOpenHelpCentre}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors border whitespace-nowrap shrink-0 cursor-pointer ${
-                isHelpCentre
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
+              onClick={onStartDiagnosis}
+              className={navLinkClass(isDiagnosisWizard)}
             >
-              <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>Help</span>
-              <span className="hidden md:inline">Centre</span>
+              <span>Diagnose</span>
             </button>
           )}
 
           {onOpenTravelMode && (
             <button
               id="nav-travel-mode-btn"
+              type="button"
               onClick={onOpenTravelMode}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors border whitespace-nowrap shrink-0 cursor-pointer ${
-                isTravelMode
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-              }`}
+              className={navLinkClass(isTravelMode)}
             >
               <Plane className="w-3.5 h-3.5 shrink-0" />
               <span>Travel Mode</span>
             </button>
           )}
 
-          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200/60 text-xs font-medium whitespace-nowrap">
-            <Wifi className="w-3.5 h-3.5" />
-            <span>Works Offline</span>
-          </div>
+          {onOpenConnectivityTest && (
+            <button
+              id="nav-connectivity-btn"
+              type="button"
+              onClick={onOpenConnectivityTest}
+              className={navLinkClass(isConnectivity)}
+            >
+              <Activity className="w-3.5 h-3.5 shrink-0" />
+              <span>Connectivity</span>
+            </button>
+          )}
 
-          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-medium whitespace-nowrap">
-            <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
-            <span>100% Private</span>
-          </div>
+          {onOpenPlanComparison && (
+            <button
+              id="nav-plan-comparison-btn"
+              type="button"
+              onClick={onOpenPlanComparison}
+              className={navLinkClass(isPlanComparison)}
+            >
+              <Scale className="w-3.5 h-3.5 shrink-0" />
+              <span>Plans</span>
+            </button>
+          )}
+
+          {onOpenHelpCentre && (
+            <button
+              id="nav-help-centre-btn"
+              type="button"
+              onClick={onOpenHelpCentre}
+              className={navLinkClass(isHelpCentre)}
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>Help Centre</span>
+            </button>
+          )}
 
           {currentStep !== 'home' && (
             <button
               id="nav-restart-btn"
+              type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-              title="Start over from beginning"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-[#f3f2ed] rounded-lg transition-colors border border-[#e4e2dc] whitespace-nowrap shrink-0 cursor-pointer"
+              title="Return to home and reset current diagnostic session"
             >
               <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-              <span className="hidden sm:inline">
-                {isTravelMode ? 'Diagnostics Home' : 'Restart'}
-              </span>
+              <span>{isTravelMode ? 'Home' : 'Restart'}</span>
             </button>
           )}
+        </nav>
+
+        {/* Mobile Actions */}
+        <div className="flex md:hidden items-center gap-1.5 shrink-0">
+          {currentStep !== 'home' && (
+            <button
+              id="nav-restart-mobile-btn"
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onReset();
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-[#e4e2dc] hover:bg-[#f3f2ed] rounded-lg cursor-pointer"
+              aria-label="Restart or return home"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Home</span>
+            </button>
+          )}
+
+          <button
+            id="nav-mobile-menu-btn"
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-primary-nav"
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open navigation menu'}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#e4e2dc] bg-white text-slate-700 hover:bg-[#f3f2ed] cursor-pointer"
+          >
+            {mobileMenuOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
+          </button>
         </div>
       </div>
+
+      {/* Collapsible Mobile Nav Drawer */}
+      {mobileMenuOpen && (
+        <nav
+          id="mobile-primary-nav"
+          aria-label="Mobile navigation"
+          className="md:hidden border-t border-[#e4e2dc] bg-[#faf9f6] px-4 py-3 space-y-2"
+        >
+          <div className="grid grid-cols-1 gap-2">
+            {onStartDiagnosis && (
+              <button
+                type="button"
+                onClick={() => handleMobileAction(onStartDiagnosis)}
+                className={`w-full justify-start min-h-[44px] ${navLinkClass(isDiagnosisWizard)}`}
+              >
+                <span>Start eSIM Diagnosis</span>
+              </button>
+            )}
+            {onOpenTravelMode && (
+              <button
+                type="button"
+                onClick={() => handleMobileAction(onOpenTravelMode)}
+                className={`w-full justify-start min-h-[44px] ${navLinkClass(isTravelMode)}`}
+              >
+                <Plane className="w-4 h-4 shrink-0" />
+                <span>Travel eSIM Mode</span>
+              </button>
+            )}
+            {onOpenConnectivityTest && (
+              <button
+                type="button"
+                onClick={() => handleMobileAction(onOpenConnectivityTest)}
+                className={`w-full justify-start min-h-[44px] ${navLinkClass(isConnectivity)}`}
+              >
+                <Activity className="w-4 h-4 shrink-0" />
+                <span>Test Internet Connectivity</span>
+              </button>
+            )}
+            {onOpenPlanComparison && (
+              <button
+                type="button"
+                onClick={() => handleMobileAction(onOpenPlanComparison)}
+                className={`w-full justify-start min-h-[44px] ${navLinkClass(isPlanComparison)}`}
+              >
+                <Scale className="w-4 h-4 shrink-0" />
+                <span>Compare eSIM Plans</span>
+              </button>
+            )}
+            {onOpenHelpCentre && (
+              <button
+                type="button"
+                onClick={() => handleMobileAction(onOpenHelpCentre)}
+                className={`w-full justify-start min-h-[44px] ${navLinkClass(isHelpCentre)}`}
+              >
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>Help Centre &amp; FAQ</span>
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
     </header>
   );
 };

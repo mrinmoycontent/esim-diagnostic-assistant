@@ -140,21 +140,21 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
       {/* Interactive Help Centre UI (hidden when printing PDF) */}
       <div className="no-print space-y-6">
         {/* Top Action & Title Card */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-8">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 mb-6 border-b border-slate-100">
+        <div className="bg-white rounded-xl border border-[#e4e2dc] p-5 sm:p-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 mb-6 border-b border-[#e4e2dc]">
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 border border-blue-200/70 flex items-center justify-center shrink-0">
-                <BookOpen className="w-6 h-6" />
+              <div className="w-11 h-11 rounded-lg bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4] flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 block mb-0.5">
-                  Customer Self-Service Knowledge Base
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#0f766e] block mb-0.5">
+                  Customer Knowledge Base
                 </span>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#141e2e] tracking-tight">
                   eSIM Help Centre &amp; FAQs
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
-                  Plain-language answers on eSIM setup, QR codes, No Service, APN settings, Data Roaming, and contacting supported carriers. Runs locally in memory with zero tracking.
+                <p className="text-xs sm:text-sm text-[#475569] mt-1 max-w-2xl">
+                  Plain-language answers on eSIM setup, QR codes, No Service, APN settings, Data Roaming, and contacting supported carriers. Runs in temporary memory.
                 </p>
               </div>
             </div>
@@ -166,7 +166,7 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
                 disabled={isGeneratingPdf}
                 onClick={handleDownloadHelpGuidePdf}
                 aria-busy={isGeneratingPdf}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 disabled:cursor-wait text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] bg-[#141e2e] hover:bg-slate-800 disabled:opacity-60 disabled:cursor-wait text-white text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer"
               >
                 {isGeneratingPdf ? (
                   <>
@@ -175,7 +175,7 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4 text-blue-300" />
+                    <Download className="w-4 h-4 text-[#99f6e4]" />
                     <span>Download PDF</span>
                   </>
                 )}
@@ -185,9 +185,9 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
                 id="print-help-guide-btn"
                 type="button"
                 onClick={handlePrintHelpGuide}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer"
               >
-                <Printer className="w-4 h-4 text-blue-600" />
+                <Printer className="w-4 h-4 text-[#0f766e]" />
                 <span>Print</span>
               </button>
 
@@ -195,7 +195,7 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
                 id="help-centre-start-diagnosis-btn"
                 type="button"
                 onClick={onStartDiagnosis}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md shadow-blue-600/20 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] bg-[#0f766e] hover:bg-[#115e59] text-white text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer"
               >
                 <span>Start eSIM Diagnosis</span>
                 <ArrowRight className="w-4 h-4" />
@@ -260,10 +260,10 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
                 id="help-cat-all"
                 type="button"
                 onClick={() => setSelectedCategory('all')}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                   selectedCategory === 'all'
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                    ? 'bg-[#141e2e] text-white border-[#141e2e]'
+                    : 'bg-[#faf9f6] text-slate-700 border-[#e4e2dc] hover:border-slate-300 hover:bg-[#f3f2ed]'
                 }`}
               >
                 All Topics ({HELP_CENTRE_FAQS.length})
@@ -278,10 +278,10 @@ export const HelpCentreScreen: React.FC<HelpCentreScreenProps> = ({
                     id={`help-cat-${cat.id}`}
                     type="button"
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                        ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                        : 'bg-[#faf9f6] text-slate-700 border-[#e4e2dc] hover:border-slate-300 hover:bg-[#f3f2ed]'
                     }`}
                   >
                     {cat.title} ({count})

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plane,
   Wrench,
@@ -6,7 +6,13 @@ import {
   Info,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
+  Trash2,
 } from 'lucide-react';
+import {
+  clearTravelModeStorage,
+  getSavedTravelModeKeyCount,
+} from '../../utils/privacyStorage';
 import {
   TravelReadinessScenario,
   TravelReadinessState,
@@ -121,9 +127,20 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   );
   const [selectedTroubleshootId, setSelectedTroubleshootId] =
     useState<TravelTroubleshootingId>('no_network_after_arrival');
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [clearFeedback, setClearFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
-  // Preserve Travel Mode progress across all existing esim_travel_mode_* keys
+  // Prevent persistence effects from recreating deleted keys on mount or after Clear Travel Mode Data
+  const canPersistRef = useRef<boolean>(getSavedTravelModeKeyCount() > 0);
+  const hasMountedRef = useRef<boolean>(false);
+
+  // Preserve Travel Mode progress across all existing esim_travel_mode_* keys once user edits
   useEffect(() => {
+    if (!hasMountedRef.current) return;
+    if (!canPersistRef.current) return;
     try {
       window.localStorage.setItem(STORAGE_KEY_TRIP, JSON.stringify(trip));
     } catch {
@@ -132,6 +149,8 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   }, [trip]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
+    if (!canPersistRef.current) return;
     try {
       window.localStorage.setItem(STORAGE_KEY_READINESS, JSON.stringify(readiness));
     } catch {
@@ -140,6 +159,8 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   }, [readiness]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
+    if (!canPersistRef.current) return;
     try {
       window.localStorage.setItem(STORAGE_KEY_ARRIVAL, JSON.stringify(arrivalChecked));
     } catch {
@@ -148,6 +169,8 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   }, [arrivalChecked]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
+    if (!canPersistRef.current) return;
     try {
       window.localStorage.setItem(STORAGE_KEY_SETUP, JSON.stringify(setupReviewed));
     } catch {
@@ -156,6 +179,8 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   }, [setupReviewed]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
+    if (!canPersistRef.current) return;
     try {
       window.localStorage.setItem(
         STORAGE_KEY_PHASE_A,
@@ -167,12 +192,18 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   }, [preDepartureChecked]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) return;
+    if (!canPersistRef.current) return;
     try {
       window.localStorage.setItem(STORAGE_KEY_RETURN, JSON.stringify(returnChecked));
     } catch {
       // Ignore storage quota errors safely
     }
   }, [returnChecked]);
+
+  useEffect(() => {
+    hasMountedRef.current = true;
+  }, []);
 
   const checklistItems = useMemo(
     () => getArrivalChecklistItems(trip.os, trip.deviceBrand, trip),
@@ -211,6 +242,8 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   );
 
   const handleToggleArrivalItem = (itemId: string) => {
+    canPersistRef.current = true;
+    setClearFeedback(null);
     setArrivalChecked((prev) => ({
       ...prev,
       [itemId]: !prev[itemId],
@@ -218,6 +251,8 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   };
 
   const handleToggleSetupStep = (stepId: string) => {
+    canPersistRef.current = true;
+    setClearFeedback(null);
     setSetupReviewed((prev) => ({
       ...prev,
       [stepId]: !prev[stepId],
@@ -225,6 +260,8 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   };
 
   const handleTogglePreDepartureItem = (itemId: string) => {
+    canPersistRef.current = true;
+    setClearFeedback(null);
     setPreDepartureChecked((prev) => ({
       ...prev,
       [itemId]: !prev[itemId],
@@ -236,6 +273,8 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   };
 
   const handleToggleReturnStep = (stepId: string) => {
+    canPersistRef.current = true;
+    setClearFeedback(null);
     setReturnChecked((prev) => ({
       ...prev,
       [stepId]: !prev[stepId],
@@ -250,7 +289,42 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
     setStageGateNotice(null);
   };
 
+  const handleConfirmClearAllTravelData = () => {
+    const result = clearTravelModeStorage();
+    setConfirmClearOpen(false);
+    if (result.success) {
+      canPersistRef.current = false;
+      setTrip(EMPTY_TRAVEL_TRIP_DETAILS);
+      setReadiness(DEFAULT_READINESS_STATE);
+      setArrivalChecked({});
+      setSetupReviewed({});
+      setPreDepartureChecked({});
+      setReturnChecked({});
+      setActiveScenarioId(null);
+      setBackupBeforeScenario(null);
+      setStageGateNotice(null);
+      setActiveTab('details');
+      setClearFeedback({
+        type: 'success',
+        message:
+          result.removedKeys.length > 0
+            ? `Cleared ${result.removedKeys.length} saved Travel Mode storage ${
+                result.removedKeys.length === 1 ? 'item' : 'items'
+              } and reset Travel Mode. Other browser storage was preserved.`
+            : 'Saved Travel Mode data was already empty; visible Travel Mode state has been reset.',
+      });
+    } else {
+      setClearFeedback({
+        type: 'error',
+        message:
+          result.error || 'Could not clear saved Travel Mode items in this browser.',
+      });
+    }
+  };
+
   const handleApplyScenario = (scenario: TravelReadinessScenario) => {
+    canPersistRef.current = true;
+    setClearFeedback(null);
     if (!backupBeforeScenario) {
       setBackupBeforeScenario({ trip, readiness });
     }
@@ -317,11 +391,11 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-[#0f766e] text-white flex items-center justify-center shrink-0">
               <Plane className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight leading-tight">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#141e2e] tracking-tight leading-tight">
                 Travel Mode Guide
               </h1>
               <p id="travel-trip-summary-line" className="text-xs sm:text-sm text-slate-600 mt-0.5">
@@ -377,7 +451,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
             id="travel-open-troubleshoot-btn"
             type="button"
             onClick={() => handleOpenTroubleshootingIssue()}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-300 hover:border-blue-300 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] bg-white hover:bg-[#f0fdfa] text-slate-700 hover:text-[#0f766e] border border-slate-300 hover:border-[#0f766e] rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Wrench className="w-3.5 h-3.5" />
             <span>Having a problem? Troubleshoot</span>
@@ -389,21 +463,21 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
       {!isTroubleshootingView && (
         <div
           id="travel-journey-stepper"
-          className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 mb-5 space-y-3"
+          className="bg-white border border-[#e4e2dc] rounded-xl p-3.5 sm:p-4 mb-5 space-y-3"
         >
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span id="travel-progress-label" className="font-bold text-blue-700">
+            <span id="travel-progress-label" className="font-bold text-[#0f766e]">
               Stage {currentStageMeta.stepNumber} of {JOURNEY_STAGES.length}:{' '}
               {currentStageMeta.title}
             </span>
-            <span className="font-mono font-semibold text-slate-500 tabular-nums">
+            <span className="font-mono font-semibold text-[#64748b] tabular-nums">
               {progressPercent}%
             </span>
           </div>
 
-          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#f3f2ed] rounded-full overflow-hidden">
             <div
-              className="h-full bg-blue-600 rounded-full transition-all duration-300"
+              className="h-full bg-[#0f766e] rounded-full transition-[width] duration-300 motion-reduce:transition-none"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -422,12 +496,12 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
                   id={`travel-stage-tab-${stage.id}`}
                   type="button"
                   onClick={() => handleSelectStage(stage.id)}
-                  className={`flex items-center gap-2 px-3 py-2 min-h-[42px] rounded-xl text-left text-xs font-semibold border transition-colors cursor-pointer ${
+                  className={`flex items-center gap-2 px-3 py-2 min-h-[42px] rounded-lg text-left text-xs font-semibold border transition-colors cursor-pointer ${
                     isCurrent
-                      ? 'bg-blue-600 text-white border-blue-600'
+                      ? 'bg-[#0f766e] text-white border-[#0f766e]'
                       : isCompleted
                       ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100/70'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      : 'bg-[#faf9f6] text-slate-700 border-[#e4e2dc] hover:bg-[#f3f2ed]'
                   }`}
                 >
                   {isCompleted ? (
@@ -464,12 +538,14 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
       {/* Main Stage Card */}
       <section
         aria-label="Travel eSIM Mode workspace"
-        className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 shadow-2xs"
+        className="bg-white border border-[#e4e2dc] rounded-xl p-5 sm:p-8"
       >
         {activeTab === 'details' && (
           <TravelDetailsForm
             trip={trip}
             onUpdateTrip={(updated) => {
+              canPersistRef.current = true;
+              setClearFeedback(null);
               setTrip(updated);
               setStageGateNotice(null);
             }}
@@ -488,7 +564,11 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
             trip={trip}
             readiness={readiness}
             readinessEval={readinessEval}
-            onUpdateReadiness={setReadiness}
+            onUpdateReadiness={(updatedReadiness) => {
+              canPersistRef.current = true;
+              setClearFeedback(null);
+              setReadiness(updatedReadiness);
+            }}
             onResetReadiness={() => {
               setReadiness(DEFAULT_READINESS_STATE);
               setActiveScenarioId(null);
@@ -549,12 +629,91 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
         )}
       </section>
 
-      {/* Transparent Non-Automated Notice */}
-      <div className="mt-5 px-4 py-3 rounded-xl bg-slate-100/80 border border-slate-200 text-xs text-slate-600 flex items-start gap-2">
-        <Info className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
-        <p className="leading-relaxed">
-          Travel Mode provides offline, rule-based guidance and saves checklist progress only on this device. Supported settings and roaming availability depend on your phone and provider.
-        </p>
+      {/* Transparent Destination-Eligibility & Local Storage Control Footer */}
+      <div className="mt-5 p-4 rounded-xl bg-[#f3f2ed] border border-[#e4e2dc] text-xs text-[#475569] space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="flex items-start gap-2">
+            <Info className="w-4 h-4 text-[#0f766e] mt-0.5 shrink-0" />
+            <div className="space-y-1 leading-relaxed">
+              <p>
+                Destination choices reflect country guidance covered in this app, not a guarantee that every carrier or travel eSIM plan supports that destination. Always confirm coverage and roaming rates with your specific provider.
+              </p>
+              <p>
+                Travel Mode saves your trip details and checklist progress in local browser storage (<code className="font-mono text-[11px]">esim_travel_mode_*</code>) on this device until you clear it.
+              </p>
+            </div>
+          </div>
+
+          {!confirmClearOpen && (
+            <button
+              id="travel-request-clear-data-btn"
+              type="button"
+              onClick={() => {
+                setClearFeedback(null);
+                setConfirmClearOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] bg-white hover:bg-rose-50 text-rose-800 border border-rose-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 self-start"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear Saved Travel Data</span>
+            </button>
+          )}
+        </div>
+
+        {confirmClearOpen && (
+          <div
+            id="travel-confirm-clear-panel"
+            role="alertdialog"
+            aria-labelledby="travel-confirm-clear-title"
+            className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 space-y-2"
+          >
+            <div
+              id="travel-confirm-clear-title"
+              className="text-xs font-bold text-amber-950 flex items-center gap-1.5"
+            >
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                Delete saved Travel Mode trip details and checklist progress?
+              </span>
+            </div>
+            <p className="text-xs text-amber-900">
+              Only the six <code className="font-mono">esim_travel_mode_*</code> keys will be deleted. Unrelated browser storage and sessionStorage will remain unchanged.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                id="travel-confirm-clear-btn"
+                type="button"
+                onClick={handleConfirmClearAllTravelData}
+                className="px-3.5 py-1.5 bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold rounded-lg cursor-pointer"
+              >
+                Yes, Delete Travel Mode Data
+              </button>
+              <button
+                id="travel-cancel-clear-btn"
+                type="button"
+                onClick={() => setConfirmClearOpen(false)}
+                className="px-3.5 py-1.5 bg-white hover:bg-[#f3f2ed] text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {clearFeedback && (
+          <div
+            id="travel-clear-feedback"
+            role="status"
+            className={`p-3 rounded-lg border text-xs flex items-start gap-2 ${
+              clearFeedback.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                : 'bg-rose-50 border-rose-200 text-rose-900'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{clearFeedback.message}</span>
+          </div>
+        )}
       </div>
     </div>
   );
