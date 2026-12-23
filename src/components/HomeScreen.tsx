@@ -17,6 +17,7 @@ import {
   HELP_CENTRE_FAQS,
 } from '../data/helpCentreData';
 import { FaqAccordion } from './FaqAccordion';
+import { HomeEsimIllustration } from './illustrations/HomeEsimIllustration';
 
 interface HomeScreenProps {
   onStart: () => void;
@@ -50,19 +51,27 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         aria-labelledby="home-main-heading"
         className="bg-white rounded-xl border border-[#DFE5E1] p-6 sm:p-8"
       >
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold text-[#087E78] mb-2">
-            Clear guidance for eSIM setup, connectivity and travel.
-          </p>
-          <h1
-            id="home-main-heading"
-            className="text-2xl sm:text-4xl font-extrabold text-[#182635] tracking-tight leading-tight mb-3"
-          >
-            eSIM Troubleshooting &amp; Diagnostic Support
-          </h1>
-          <p className="text-sm sm:text-base text-[#536273] leading-relaxed mb-6">
-            Identify likely causes of eSIM installation, activation, mobile data, roaming, call, and SMS faults using structured device checks and documented carrier policies. Designed for everyday subscribers and international travellers.
-          </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center mb-6">
+          <div className="lg:col-span-7">
+            <p className="text-sm font-semibold text-[#087E78] mb-2">
+              Clear guidance for eSIM setup, connectivity and travel.
+            </p>
+            <h1
+              id="home-main-heading"
+              className="text-2xl sm:text-4xl font-extrabold text-[#182635] tracking-tight leading-tight mb-3"
+            >
+              eSIM Troubleshooting &amp; Diagnostic Support
+            </h1>
+            <p className="text-sm sm:text-base text-[#536273] leading-relaxed">
+              Identify likely causes of eSIM installation, activation, mobile data, roaming, call, and SMS faults using structured device checks and documented carrier policies. Designed for everyday subscribers and international travellers.
+            </p>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="bg-[#F5F6F3] rounded-xl border border-[#DFE5E1] p-3.5 sm:p-4 max-w-[320px] lg:max-w-none mx-auto">
+              <HomeEsimIllustration className="max-h-[175px] sm:max-h-[195px]" />
+            </div>
+          </div>
         </div>
 
         {/* Prioritized Customer Actions */}
