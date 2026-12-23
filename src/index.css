@@ -1,40 +1,40 @@
 @import "tailwindcss";
 
 :root {
-  /* Telecom Product Palette: Warm Neutral Canvas + Deep Navy Ink + Restrained Teal Accent */
-  --bg-canvas: #faf9f6;
-  --bg-surface: #ffffff;
-  --bg-surface-muted: #f3f2ed;
-  --bg-surface-inset: #eceae3;
+  /* Telecom Product Palette: Calm Neutral Canvas + Navy Text + Restrained Teal Accent */
+  --bg-canvas: #F5F6F3;
+  --bg-surface: #FFFFFF;
+  --bg-surface-muted: #EDF2EF;
+  --bg-surface-inset: #E4EBE7;
 
-  --text-primary: #141e2e;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #182635;
+  --text-secondary: #536273;
+  --text-muted: #788593;
 
-  --accent-primary: #0f766e;
-  --accent-primary-hover: #115e59;
-  --accent-primary-soft: #f0fdfa;
-  --accent-primary-border: #99f6e4;
+  --accent-primary: #087E78;
+  --accent-primary-hover: #06665F;
+  --accent-primary-soft: #E8F2EF;
+  --accent-primary-border: #C9DED8;
 
-  --border-subtle: #e4e2dc;
-  --border-strong: #cbd5e1;
+  --border-subtle: #DFE5E1;
+  --border-strong: #C6D0CA;
 
-  --status-success-bg: #f0fdf4;
+  --status-success-bg: #EDF7F2;
   --status-success-text: #166534;
-  --status-success-border: #bbf7d0;
+  --status-success-border: #BBE0CE;
 
-  --status-warn-bg: #fffbeb;
-  --status-warn-text: #92400e;
-  --status-warn-border: #fde68a;
+  --status-warn-bg: #FFFBEB;
+  --status-warn-text: #92400E;
+  --status-warn-border: #FDE68A;
 
-  --status-danger-bg: #fff1f2;
-  --status-danger-text: #9f1239;
-  --status-danger-border: #fecdd3;
+  --status-danger-bg: #FFF1F2;
+  --status-danger-text: #9F1239;
+  --status-danger-border: #FECDD3;
 
-  --focus-ring: #0f766e;
+  --focus-ring: #087E78;
   --radius-card: 0.75rem;
   --radius-control: 0.5rem;
-  --shadow-card: 0 1px 2px 0 rgb(20 30 46 / 0.04);
+  --shadow-card: 0 1px 2px 0 rgb(24 38 53 / 0.04);
 }
 
 @layer base {

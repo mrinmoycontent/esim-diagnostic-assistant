@@ -46,14 +46,14 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141e2e]/65"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#182635]/65"
       role="presentation"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="clarification-dialog-title"
-        className="bg-white w-full max-w-xl rounded-xl p-6 sm:p-7 border border-[#e4e2dc] shadow-lg relative"
+        className="bg-white w-full max-w-xl rounded-xl p-6 sm:p-7 border border-[#DFE5E1] shadow-lg relative"
       >
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
@@ -66,7 +66,7 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
             </span>
             <h2
               id="clarification-dialog-title"
-              className="text-lg sm:text-xl font-extrabold text-[#141e2e]"
+              className="text-lg sm:text-xl font-extrabold text-[#182635]"
             >
               Answer Mismatch Detected
             </h2>
@@ -82,7 +82,7 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
 
         {/* Clarification Question */}
         <div className="mb-6">
-          <p className="text-sm sm:text-base font-bold text-[#141e2e] mb-3.5">
+          <p className="text-sm sm:text-base font-bold text-[#182635] mb-3.5">
             Do you currently see signal bars/carrier name, or does the phone show No Service/SOS?
           </p>
 
@@ -91,19 +91,19 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
               id="clarify-has-signal-btn"
               type="button"
               onClick={onSelectHasSignal}
-              className="w-full text-left p-4 rounded-xl border border-slate-300 hover:border-[#0f766e] hover:bg-[#f0fdfa] transition-colors flex items-start gap-3.5 cursor-pointer"
+              className="w-full text-left p-4 rounded-xl border border-slate-300 hover:border-[#087E78] hover:bg-[#E8F2EF] transition-colors flex items-start gap-3.5 cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-lg bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#E8F2EF] border border-[#C9DED8] text-[#087E78] flex items-center justify-center shrink-0">
                 <Wifi className="w-5 h-5" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm sm:text-base font-bold text-[#141e2e]">
+                  <h3 className="text-sm sm:text-base font-bold text-[#182635]">
                     I see signal bars / carrier name
                   </h3>
-                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#788593] shrink-0" />
                 </div>
-                <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                <p className="text-xs text-[#536273] mt-1 leading-relaxed">
                   The phone connects to the network tower ({providerDisplayName}), but mobile internet data is not loading.
                 </p>
               </div>
@@ -120,12 +120,12 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm sm:text-base font-bold text-[#141e2e]">
+                  <h3 className="text-sm sm:text-base font-bold text-[#182635]">
                     It shows No Service / SOS
                   </h3>
-                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#788593] shrink-0" />
                 </div>
-                <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                <p className="text-xs text-[#536273] mt-1 leading-relaxed">
                   There are zero signal bars or the status bar displays &ldquo;No Service&rdquo; or &ldquo;SOS Only&rdquo;.
                 </p>
               </div>
@@ -134,16 +134,16 @@ export const ClarificationDialog: React.FC<ClarificationDialogProps> = ({
         </div>
 
         {/* Back / Review option */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-[#e4e2dc]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-[#DFE5E1]">
           <button
             id="clarify-back-btn"
             type="button"
             onClick={onBackToQuestions}
-            className="text-xs font-semibold text-slate-700 hover:text-[#141e2e] px-2.5 py-1.5 rounded-md hover:bg-[#f3f2ed] transition-colors cursor-pointer"
+            className="text-xs font-semibold text-[#536273] hover:text-[#182635] px-2.5 py-1.5 rounded-md hover:bg-[#EDF2EF] transition-colors cursor-pointer"
           >
             &larr; Return to Questions
           </button>
-          <span className="text-[11px] text-[#64748b]">
+          <span className="text-[11px] text-[#788593]">
             Select one option to continue diagnosis (or press Esc)
           </span>
         </div>

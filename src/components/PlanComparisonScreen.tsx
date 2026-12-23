@@ -346,7 +346,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
           id="plan-comparison-back-home-btn"
           type="button"
           onClick={onBackToHome}
-          className="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm rounded-xl border border-slate-200 shadow-xs transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] bg-white hover:bg-[#F5F6F3] text-[#536273] font-semibold text-sm rounded-xl border border-[#DFE5E1] shadow-xs transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Home</span>
@@ -357,26 +357,26 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
             id="plan-comparison-start-diagnosis-btn"
             type="button"
             onClick={onStartDiagnosis}
-            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#f0fdfa] hover:bg-teal-100/70 text-[#0f766e] font-semibold text-sm rounded-lg border border-[#99f6e4] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#E8F2EF] hover:bg-[#C9DED8]/60 text-[#087E78] font-semibold text-sm rounded-lg border border-[#C9DED8] transition-colors cursor-pointer"
           >
-            <Stethoscope className="w-4 h-4 text-[#0f766e]" />
+            <Stethoscope className="w-4 h-4 text-[#087E78]" />
             <span>Start eSIM Diagnosis</span>
           </button>
         )}
       </div>
 
       {/* Header & Single Currency Selector */}
-      <section className="bg-white rounded-xl border border-[#e4e2dc] p-5 sm:p-6 mb-5">
+      <section className="bg-white rounded-xl border border-[#DFE5E1] p-5 sm:p-6 mb-5">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-5">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4] rounded text-xs font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#E8F2EF] text-[#087E78] border border-[#C9DED8] rounded text-xs font-bold uppercase tracking-wider mb-3">
               <Scale className="w-3.5 h-3.5" />
               <span>Calculator & Travel eSIM Plan Suitability Checker</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#182635] tracking-tight mb-2">
               eSIM Plan Comparison Calculator
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="text-sm sm:text-base text-[#536273] leading-relaxed">
               Compare 2 or 3 travel eSIM plans side by side and evaluate whether
               each manually entered plan appears suitable for your destinations,
               travel dates, data expectation, and calling/hotspot needs. All inputs
@@ -384,12 +384,12 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
             </p>
           </div>
 
-          <div className="w-full md:w-64 shrink-0 bg-slate-50 rounded-xl border border-slate-200 p-4">
+          <div className="w-full md:w-64 shrink-0 bg-[#F5F6F3] rounded-xl border border-[#DFE5E1] p-4">
             <label
               htmlFor="plan-comparison-currency"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700 mb-2"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#536273] mb-2"
             >
-              <Coins className="w-4 h-4 text-[#0f766e]" />
+              <Coins className="w-4 h-4 text-[#087E78]" />
               <span>Comparison Currency</span>
             </label>
             <select
@@ -398,7 +398,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
               onChange={(e) =>
                 handleCurrencyChange(e.target.value as PlanCurrency)
               }
-              className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e]"
+              className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-[#182635] focus:outline-none focus:ring-2 focus:ring-[#087E78] focus:border-[#087E78]"
             >
               {PLAN_CURRENCIES.map((item) => (
                 <option key={item.code} value={item.code}>
@@ -406,7 +406,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                 </option>
               ))}
             </select>
-            <p className="text-xs text-slate-600 leading-relaxed mt-2">
+            <p className="text-xs text-[#536273] leading-relaxed mt-2">
               {CURRENCY_CONSISTENCY_NOTE}
             </p>
           </div>
@@ -455,15 +455,15 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
               <div
                 key={draft.id}
                 data-plan-card-index={index + 1}
-                className="bg-white rounded-xl border border-[#e4e2dc] p-5 flex flex-col gap-4"
+                className="bg-white rounded-xl border border-[#DFE5E1] p-5 flex flex-col gap-4"
               >
                 {/* Plan Card Header */}
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#0f766e] text-white text-xs font-bold">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#087E78] text-white text-xs font-bold">
                       {index + 1}
                     </span>
-                    <h2 className="text-base font-bold text-slate-900">
+                    <h2 className="text-base font-bold text-[#182635]">
                       Plan {index + 1}
                     </h2>
                   </div>
@@ -480,7 +480,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border transition-colors ${
                       removable
                         ? 'text-red-700 bg-red-50 hover:bg-red-100 border-red-200 cursor-pointer'
-                        : 'text-slate-400 bg-slate-50 border-slate-200 cursor-not-allowed'
+                        : 'text-[#788593] bg-[#F5F6F3] border-[#DFE5E1] cursor-not-allowed'
                     }`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -492,7 +492,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                 <div>
                   <label
                     htmlFor={`${draft.id}-provider`}
-                    className="block text-xs font-bold text-slate-700 mb-1.5"
+                    className="block text-xs font-bold text-[#536273] mb-1.5"
                   >
                     Provider Name
                   </label>
@@ -504,7 +504,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         provider: e.target.value as PlanDraft['provider'],
                       })
                     }
-                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e]"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-[#182635] focus:outline-none focus:ring-2 focus:ring-[#087E78] focus:border-[#087E78]"
                   >
                     {PLAN_PROVIDERS.map((provider) => (
                       <option key={provider} value={provider}>
@@ -518,7 +518,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   <div>
                     <label
                       htmlFor={`${draft.id}-custom-provider`}
-                      className="block text-xs font-bold text-slate-700 mb-1.5"
+                      className="block text-xs font-bold text-[#536273] mb-1.5"
                     >
                       Custom Provider Name (Optional)
                     </label>
@@ -532,7 +532,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         })
                       }
                       placeholder="e.g., Local Carrier eSIM"
-                      className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e]"
+                      className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 focus:ring-[#087E78] focus:border-[#087E78]"
                     />
                   </div>
                 )}
@@ -541,7 +541,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                 <div>
                   <label
                     htmlFor={`${draft.id}-plan-name`}
-                    className="block text-xs font-bold text-slate-700 mb-1.5"
+                    className="block text-xs font-bold text-[#536273] mb-1.5"
                   >
                     Plan Name
                   </label>
@@ -554,10 +554,10 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     }
                     placeholder="e.g., Japan 10GB 30 Days"
                     aria-invalid={Boolean(fieldErrors.planName)}
-                    className={`w-full min-h-[44px] px-3 py-2 bg-white border rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                    className={`w-full min-h-[44px] px-3 py-2 bg-white border rounded-xl text-sm text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 ${
                       fieldErrors.planName
                         ? 'border-red-400 focus:ring-red-500/30 focus:border-red-500'
-                        : 'border-slate-300 focus:ring-[#0f766e] focus:border-[#0f766e]'
+                        : 'border-slate-300 focus:ring-[#087E78] focus:border-[#087E78]'
                     }`}
                   />
                   {fieldErrors.planName && (
@@ -593,12 +593,12 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   <div>
                     <label
                       htmlFor={`${draft.id}-price`}
-                      className="block text-xs font-bold text-slate-700 mb-1.5"
+                      className="block text-xs font-bold text-[#536273] mb-1.5"
                     >
                       Plan Price ({selectedCurrencyMeta.code})
                     </label>
                     <div className="relative">
-                      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-500">
+                      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-[#788593]">
                         {selectedCurrencyMeta.symbol}
                       </span>
                       <input
@@ -615,10 +615,10 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         }
                         placeholder="0.00"
                         aria-invalid={Boolean(fieldErrors.priceInput)}
-                        className={`w-full min-h-[44px] pl-9 pr-3 py-2 bg-white border rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                        className={`w-full min-h-[44px] pl-9 pr-3 py-2 bg-white border rounded-xl text-sm text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 ${
                           fieldErrors.priceInput
                             ? 'border-red-400 focus:ring-red-500/30 focus:border-red-500'
-                            : 'border-slate-300 focus:ring-[#0f766e] focus:border-[#0f766e]'
+                            : 'border-slate-300 focus:ring-[#087E78] focus:border-[#087E78]'
                         }`}
                       />
                     </div>
@@ -635,7 +635,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   <div>
                     <label
                       htmlFor={`${draft.id}-validity`}
-                      className="block text-xs font-bold text-slate-700 mb-1.5"
+                      className="block text-xs font-bold text-[#536273] mb-1.5"
                     >
                       Validity Period (Days)
                     </label>
@@ -653,10 +653,10 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                       }
                       placeholder="e.g., 30"
                       aria-invalid={Boolean(fieldErrors.validityDaysInput)}
-                      className={`w-full min-h-[44px] px-3 py-2 bg-white border rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                      className={`w-full min-h-[44px] px-3 py-2 bg-white border rounded-xl text-sm text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 ${
                         fieldErrors.validityDaysInput
                           ? 'border-red-400 focus:ring-red-500/30 focus:border-red-500'
-                          : 'border-slate-300 focus:ring-[#0f766e] focus:border-[#0f766e]'
+                          : 'border-slate-300 focus:ring-[#087E78] focus:border-[#087E78]'
                       }`}
                     />
                     {fieldErrors.validityDaysInput && (
@@ -674,7 +674,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                 <div>
                   <label
                     htmlFor={`${draft.id}-data-preset`}
-                    className="block text-xs font-bold text-slate-700 mb-1.5"
+                    className="block text-xs font-bold text-[#536273] mb-1.5"
                   >
                     Data Allowance
                   </label>
@@ -686,7 +686,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         dataPreset: e.target.value as PlanDraft['dataPreset'],
                       })
                     }
-                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e]"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-[#182635] focus:outline-none focus:ring-2 focus:ring-[#087E78] focus:border-[#087E78]"
                   >
                     {DATA_ALLOWANCE_PRESETS.map((preset) => (
                       <option key={preset.value} value={preset.value}>
@@ -699,7 +699,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     <div className="mt-2.5">
                       <label
                         htmlFor={`${draft.id}-custom-data`}
-                        className="block text-xs font-semibold text-slate-700 mb-1"
+                        className="block text-xs font-semibold text-[#536273] mb-1"
                       >
                         Custom Data Amount (GB)
                       </label>
@@ -717,10 +717,10 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         }
                         placeholder="e.g., 15"
                         aria-invalid={Boolean(fieldErrors.customDataGbInput)}
-                        className={`w-full min-h-[44px] px-3 py-2 bg-white border rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                        className={`w-full min-h-[44px] px-3 py-2 bg-white border rounded-xl text-sm text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 ${
                           fieldErrors.customDataGbInput
                             ? 'border-red-400 focus:ring-red-500/30 focus:border-red-500'
-                            : 'border-slate-300 focus:ring-[#0f766e] focus:border-[#0f766e]'
+                            : 'border-slate-300 focus:ring-[#087E78] focus:border-[#087E78]'
                         }`}
                       />
                       {fieldErrors.customDataGbInput && (
@@ -735,7 +735,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   )}
 
                   {draft.dataPreset === 'unlimited' && (
-                    <p className="mt-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 leading-relaxed">
+                    <p className="mt-2 text-xs text-[#536273] bg-[#F5F6F3] border border-[#DFE5E1] rounded-lg px-2.5 py-2 leading-relaxed">
                       {UNLIMITED_FAIR_USE_NOTE}
                     </p>
                   )}
@@ -743,7 +743,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
 
                 {/* Hotspot Availability */}
                 <div>
-                  <span className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <span className="block text-xs font-bold text-[#536273] mb-1.5">
                     Hotspot Availability
                   </span>
                   <div
@@ -764,8 +764,8 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                             aria-pressed={selected}
                             className={`min-h-[40px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                               selected
-                                ? 'bg-[#0f766e] text-white border-[#0f766e]'
-                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                                ? 'bg-[#087E78] text-white border-[#087E78]'
+                                : 'bg-[#F5F6F3] hover:bg-[#EDF2EF] text-[#536273] border-[#DFE5E1]'
                             }`}
                           >
                             {formatHotspotLabel(option)}
@@ -777,7 +777,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                 </div>
 
                 {/* Expandable Plan Verification & Suitability Terms */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+                <div className="rounded-xl border border-[#DFE5E1] bg-[#F5F6F3] overflow-hidden">
                   <button
                     id={`${draft.id}-toggle-suitability-details`}
                     type="button"
@@ -788,26 +788,26 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         [draft.id]: !prev[draft.id],
                       }))
                     }
-                    className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-bold text-slate-800 hover:bg-slate-100/70 transition-colors cursor-pointer"
+                    className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-bold text-[#182635] hover:bg-[#EDF2EF]/70 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-[#0f766e] shrink-0" />
+                      <ShieldCheck className="w-4 h-4 text-[#087E78] shrink-0" />
                       <span>Verification, Coverage, Validity & Terms</span>
                     </span>
                     {isExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+                      <ChevronUp className="w-4 h-4 text-[#788593] shrink-0" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+                      <ChevronDown className="w-4 h-4 text-[#788593] shrink-0" />
                     )}
                   </button>
 
                   {isExpanded && (
-                    <div className="p-3.5 pt-2 border-t border-slate-200 space-y-3 bg-white">
+                    <div className="p-3.5 pt-2 border-t border-[#DFE5E1] space-y-3 bg-white">
                       {/* Official URL & Checked Date */}
                       <div>
                         <label
                           htmlFor={`${draft.id}-official-url`}
-                          className="block text-xs font-bold text-slate-700 mb-1"
+                          className="block text-xs font-bold text-[#536273] mb-1"
                         >
                           Official Plan Information URL
                         </label>
@@ -821,14 +821,14 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                             })
                           }
                           placeholder="https://provider.com/plan-details"
-                          className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+                          className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 focus:ring-[#087E78]"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor={`${draft.id}-checked-date`}
-                          className="block text-xs font-bold text-slate-700 mb-1"
+                          className="block text-xs font-bold text-[#536273] mb-1"
                         >
                           Date Information Was Checked
                         </label>
@@ -841,7 +841,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                               checkedDate: e.target.value,
                             })
                           }
-                          className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+                          className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-[#182635] focus:outline-none focus:ring-2 focus:ring-[#087E78]"
                         />
                         {freshness.recheckRecommended && (
                           <p className="mt-1 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
@@ -855,7 +855,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                       <div className="pt-2 border-t border-slate-100">
                         <label
                           htmlFor={`${draft.id}-covered-destinations`}
-                          className="block text-xs font-bold text-slate-700 mb-1"
+                          className="block text-xs font-bold text-[#536273] mb-1"
                         >
                           Covered Destinations Listed on Plan
                         </label>
@@ -869,12 +869,12 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                             })
                           }
                           placeholder="e.g., Japan, Singapore"
-                          className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+                          className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 focus:ring-[#087E78]"
                         />
 
                         {trip.destinations.length > 0 && (
                           <div className="mt-2 space-y-2">
-                            <div className="text-xs font-semibold text-slate-600">
+                            <div className="text-xs font-semibold text-[#536273]">
                               User-confirmed coverage per trip destination:
                             </div>
                             {trip.destinations.map((dest) => {
@@ -885,9 +885,9 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                               return (
                                 <div
                                   key={key}
-                                  className="flex flex-col gap-1 bg-slate-50 p-2 rounded-lg border border-slate-200"
+                                  className="flex flex-col gap-1 bg-[#F5F6F3] p-2 rounded-lg border border-[#DFE5E1]"
                                 >
-                                  <span className="text-xs font-bold text-slate-800">
+                                  <span className="text-xs font-bold text-[#182635]">
                                     {dest}
                                   </span>
                                   <select
@@ -900,7 +900,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                         e.target.value as CoverageStatus
                                       )
                                     }
-                                    className="w-full min-h-[36px] px-2 py-1 bg-white border border-slate-300 rounded-md text-xs text-slate-900"
+                                    className="w-full min-h-[36px] px-2 py-1 bg-white border border-slate-300 rounded-md text-xs text-[#182635]"
                                   >
                                     {(
                                       Object.keys(
@@ -934,7 +934,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         <div>
                           <label
                             htmlFor={`${draft.id}-validity-trigger`}
-                            className="block text-xs font-bold text-slate-700 mb-1"
+                            className="block text-xs font-bold text-[#536273] mb-1"
                           >
                             Validity Starts At
                           </label>
@@ -947,7 +947,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                   .value as ValidityStartTrigger,
                               })
                             }
-                            className="w-full min-h-[40px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                            className="w-full min-h-[40px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-[#182635]"
                           >
                             {(
                               Object.keys(
@@ -964,7 +964,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         <div>
                           <label
                             htmlFor={`${draft.id}-validity-start-date`}
-                            className="block text-xs font-bold text-slate-700 mb-1"
+                            className="block text-xs font-bold text-[#536273] mb-1"
                           >
                             Expected Validity Start Date (Optional)
                           </label>
@@ -977,7 +977,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                 expectedValidityStartDate: e.target.value,
                               })
                             }
-                            className="w-full min-h-[40px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                            className="w-full min-h-[40px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-[#182635]"
                           />
                         </div>
                       </div>
@@ -987,7 +987,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         <div>
                           <label
                             htmlFor={`${draft.id}-fair-use-status`}
-                            className="block text-xs font-bold text-slate-700 mb-1"
+                            className="block text-xs font-bold text-[#536273] mb-1"
                           >
                             Fair-Use / Speed Terms Status
                           </label>
@@ -1000,7 +1000,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                   .value as FairUseTermsStatus,
                               })
                             }
-                            className="w-full min-h-[40px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                            className="w-full min-h-[40px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-[#182635]"
                           >
                             <option value="unknown">Unknown</option>
                             <option value="confirmed">
@@ -1013,7 +1013,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                           <div>
                             <label
                               htmlFor={`${draft.id}-high-speed-limit`}
-                              className="block text-xs font-semibold text-slate-700 mb-1"
+                              className="block text-xs font-semibold text-[#536273] mb-1"
                             >
                               High-Speed Limit (GB)
                             </label>
@@ -1030,14 +1030,14 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                 })
                               }
                               placeholder="Optional"
-                              className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                              className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-[#182635]"
                             />
                           </div>
 
                           <div>
                             <label
                               htmlFor={`${draft.id}-daily-high-speed`}
-                              className="block text-xs font-semibold text-slate-700 mb-1"
+                              className="block text-xs font-semibold text-[#536273] mb-1"
                             >
                               Daily High-Speed (GB/day)
                             </label>
@@ -1054,7 +1054,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                 })
                               }
                               placeholder="Optional"
-                              className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                              className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-[#182635]"
                             />
                           </div>
                         </div>
@@ -1062,7 +1062,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         <div>
                           <label
                             htmlFor={`${draft.id}-throttling-info`}
-                            className="block text-xs font-semibold text-slate-700 mb-1"
+                            className="block text-xs font-semibold text-[#536273] mb-1"
                           >
                             Speed-Throttling Info (Optional)
                           </label>
@@ -1076,7 +1076,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                               })
                             }
                             placeholder="e.g., 512 kbps after 2 GB/day"
-                            className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                            className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-[#182635]"
                           />
                         </div>
                       </div>
@@ -1086,7 +1086,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         <div>
                           <label
                             htmlFor={`${draft.id}-voice-calls`}
-                            className="block text-xs font-bold text-slate-700 mb-1"
+                            className="block text-xs font-bold text-[#536273] mb-1"
                           >
                             Voice Calls
                           </label>
@@ -1099,7 +1099,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                   .value as FeatureSupportStatus,
                               })
                             }
-                            className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                            className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs text-[#182635]"
                           >
                             {(
                               Object.keys(
@@ -1116,7 +1116,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         <div>
                           <label
                             htmlFor={`${draft.id}-sms-support`}
-                            className="block text-xs font-bold text-slate-700 mb-1"
+                            className="block text-xs font-bold text-[#536273] mb-1"
                           >
                             SMS
                           </label>
@@ -1129,7 +1129,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                   .value as FeatureSupportStatus,
                               })
                             }
-                            className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                            className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs text-[#182635]"
                           >
                             {(
                               Object.keys(
@@ -1146,7 +1146,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         <div>
                           <label
                             htmlFor={`${draft.id}-topup-available`}
-                            className="block text-xs font-bold text-slate-700 mb-1"
+                            className="block text-xs font-bold text-[#536273] mb-1"
                           >
                             Top-Ups
                           </label>
@@ -1159,7 +1159,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                   .value as TopUpAvailability,
                               })
                             }
-                            className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                            className="w-full min-h-[38px] px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs text-[#182635]"
                           >
                             <option value="unknown">Unknown</option>
                             <option value="yes">Yes</option>
@@ -1175,7 +1175,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                 <div className="mt-auto">
                   <label
                     htmlFor={`${draft.id}-notes`}
-                    className="block text-xs font-bold text-slate-700 mb-1.5"
+                    className="block text-xs font-bold text-[#536273] mb-1.5"
                   >
                     Optional Notes
                   </label>
@@ -1187,7 +1187,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                       handleUpdateDraft(draft.id, { notes: e.target.value })
                     }
                     placeholder="e.g., 5G included, data-only, top-up available"
-                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f766e] focus:border-[#0f766e]"
+                    className="w-full min-h-[44px] px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 focus:ring-[#087E78] focus:border-[#087E78]"
                   />
                 </div>
               </div>
@@ -1208,7 +1208,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
         )}
 
         {/* Controls Bar */}
-        <div className="bg-white rounded-xl border border-[#e4e2dc] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-white rounded-xl border border-[#DFE5E1] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               id="add-plan-btn"
@@ -1217,8 +1217,8 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
               disabled={!canAddPlan(drafts.length)}
               className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-xl border transition-colors ${
                 canAddPlan(drafts.length)
-                  ? 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-300 cursor-pointer'
-                  : 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'
+                  ? 'bg-[#F5F6F3] hover:bg-[#EDF2EF] text-[#182635] border-slate-300 cursor-pointer'
+                  : 'bg-[#F5F6F3] text-[#788593] border-[#DFE5E1] cursor-not-allowed'
               }`}
             >
               <Plus className="w-4 h-4" />
@@ -1231,7 +1231,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
               id="clear-comparison-btn"
               type="button"
               onClick={handleClearComparison}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm rounded-xl border border-slate-300 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] bg-white hover:bg-[#F5F6F3] text-[#536273] font-semibold text-sm rounded-xl border border-slate-300 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Clear Comparison</span>
@@ -1241,7 +1241,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
           <button
             id="compare-plans-btn"
             type="submit"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] bg-[#0f766e] hover:bg-[#115e59] active:bg-[#134e4a] text-white font-bold text-sm sm:text-base rounded-xl shadow-sm transition-colors cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] bg-[#087E78] hover:bg-[#06665F] active:bg-[#05524C] text-white font-bold text-sm sm:text-base rounded-xl shadow-sm transition-colors cursor-pointer"
           >
             <Scale className="w-4 h-4" />
             <span>Compare Plans</span>
@@ -1256,13 +1256,13 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
             id="plan-comparison-empty-state"
             className="bg-white rounded-2xl border border-dashed border-slate-300 p-6 sm:p-8 text-center"
           >
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 mb-3">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#EDF2EF] text-[#788593] mb-3">
               <Scale className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900 mb-1.5">
+            <h2 className="text-lg font-bold text-[#182635] mb-1.5">
               Ready to Compare & Check Suitability
             </h2>
-            <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
+            <p className="text-sm text-[#536273] max-w-xl mx-auto leading-relaxed">
               Fill in at least 2 plans above with price, data allowance, and
               validity days, optionally add your trip requirements and source
               verification details, then click <strong>Compare Plans</strong>.
@@ -1271,13 +1271,13 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
         ) : (
           <div id="plan-comparison-results" className="space-y-6">
             {/* Distinction Summary Cards */}
-            <div className="bg-white rounded-xl border border-[#e4e2dc] p-5 sm:p-6">
+            <div className="bg-white rounded-xl border border-[#DFE5E1] p-5 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-                <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-                  <Award className="w-5 h-5 text-[#0f766e] shrink-0" />
+                <h2 className="text-lg sm:text-xl font-bold text-[#182635] flex items-center gap-2">
+                  <Award className="w-5 h-5 text-[#087E78] shrink-0" />
                   <span>Cost & Allowance Highlights</span>
                 </h2>
-                <span className="text-xs font-semibold text-slate-500">
+                <span className="text-xs font-semibold text-[#788593]">
                   Currency: {currency} (no conversion performed)
                 </span>
               </div>
@@ -1290,7 +1290,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                       comparisonResult.highlights.lowestCostPerGbPlanIds.length
                     )}
                   </div>
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-sm font-bold text-[#182635]">
                     {comparisonResult.highlights.lowestCostPerGbPlanIds.length > 0
                       ? formatHighlightPlanNames(
                           comparisonResult.highlights.lowestCostPerGbPlanIds,
@@ -1300,14 +1300,14 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#f0fdfa] border border-[#99f6e4]">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-1">
+                <div className="p-3.5 rounded-xl bg-[#E8F2EF] border border-[#C9DED8]">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#087E78] mb-1">
                     {getHighlightLabel(
                       'lowest_cost_per_day',
                       comparisonResult.highlights.lowestCostPerDayPlanIds.length
                     )}
                   </div>
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-sm font-bold text-[#182635]">
                     {formatHighlightPlanNames(
                       comparisonResult.highlights.lowestCostPerDayPlanIds,
                       comparisonResult.plans
@@ -1315,15 +1315,15 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#faf9f6] border border-[#e4e2dc]">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#141e2e] mb-1">
+                <div className="p-3.5 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#182635] mb-1">
                     {getHighlightLabel(
                       'highest_fixed_data',
                       comparisonResult.highlights.highestFixedDataPlanIds
                         .length
                     )}
                   </div>
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-sm font-bold text-[#182635]">
                     {comparisonResult.highlights.highestFixedDataPlanIds
                       .length > 0
                       ? formatHighlightPlanNames(
@@ -1334,14 +1334,14 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                <div className="p-3.5 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#536273] mb-1">
                     {getHighlightLabel(
                       'longest_validity',
                       comparisonResult.highlights.longestValidityPlanIds.length
                     )}
                   </div>
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-sm font-bold text-[#182635]">
                     {formatHighlightPlanNames(
                       comparisonResult.highlights.longestValidityPlanIds,
                       comparisonResult.plans
@@ -1350,9 +1350,9 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                 </div>
               </div>
 
-              <div className="mt-4 p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-2.5">
-                <Info className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <div className="mt-4 p-3.5 bg-[#F5F6F3] border border-[#DFE5E1] rounded-xl flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-[#536273] shrink-0 mt-0.5" />
+                <p className="text-xs sm:text-sm text-[#536273] leading-relaxed">
                   No single plan is declared the overall best, and affordability
                   is separate from trip suitability. Compare price metrics below
                   alongside coverage, validity trigger, data requirement, and
@@ -1362,8 +1362,8 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
             </div>
 
             {hasUnlimitedInComparison && (
-              <div className="p-3.5 bg-[#f0fdfa] border border-[#99f6e4] rounded-lg flex items-start gap-2.5 text-xs sm:text-sm text-[#134e4a]">
-                <Info className="w-4 h-4 text-[#0f766e] shrink-0 mt-0.5" />
+              <div className="p-3.5 bg-[#E8F2EF] border border-[#C9DED8] rounded-lg flex items-start gap-2.5 text-xs sm:text-sm text-[#05524C]">
+                <Info className="w-4 h-4 text-[#087E78] shrink-0 mt-0.5" />
                 <span>
                   For Unlimited plans, price per GB is{' '}
                   <strong>Not applicable</strong>. {UNLIMITED_FAIR_USE_NOTE}
@@ -1378,13 +1378,13 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                 return (
                   <div
                     key={plan.id}
-                    className="bg-white rounded-xl border border-[#e4e2dc] p-5 space-y-3"
+                    className="bg-white rounded-xl border border-[#DFE5E1] p-5 space-y-3"
                   >
                     <div>
-                      <div className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                      <div className="text-xs font-bold uppercase tracking-wider text-[#087E78]">
                         {plan.displayProviderName}
                       </div>
-                      <h3 className="text-lg font-bold text-slate-900">
+                      <h3 className="text-lg font-bold text-[#182635]">
                         {plan.planName}
                       </h3>
                     </div>
@@ -1405,62 +1405,62 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
 
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 pt-2 border-t border-slate-100 text-sm">
                       <div>
-                        <dt className="text-xs font-semibold text-slate-500">
+                        <dt className="text-xs font-semibold text-[#788593]">
                           Total Price
                         </dt>
-                        <dd className="font-bold text-slate-900">
+                        <dd className="font-bold text-[#182635]">
                           {formatMoney(plan.price, plan.currency)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs font-semibold text-slate-500">
+                        <dt className="text-xs font-semibold text-[#788593]">
                           Validity
                         </dt>
-                        <dd className="font-bold text-slate-900">
+                        <dd className="font-bold text-[#182635]">
                           {formatNumberCompact(plan.validityDays)} days
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs font-semibold text-slate-500">
+                        <dt className="text-xs font-semibold text-[#788593]">
                           Data Allowance
                         </dt>
-                        <dd className="font-bold text-slate-900">
+                        <dd className="font-bold text-[#182635]">
                           {plan.isUnlimited
                             ? 'Unlimited'
                             : `${formatNumberCompact(plan.dataAllowanceGb ?? 0)} GB`}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs font-semibold text-slate-500">
+                        <dt className="text-xs font-semibold text-[#788593]">
                           Hotspot
                         </dt>
-                        <dd className="font-bold text-slate-900">
+                        <dd className="font-bold text-[#182635]">
                           {formatHotspotLabel(plan.hotspot)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs font-semibold text-slate-500">
+                        <dt className="text-xs font-semibold text-[#788593]">
                           Cost per GB
                         </dt>
-                        <dd className="font-bold text-slate-900">
+                        <dd className="font-bold text-[#182635]">
                           {plan.pricePerGb === null
                             ? 'Not applicable'
                             : `${formatMoney(plan.pricePerGb, plan.currency)} / GB`}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs font-semibold text-slate-500">
+                        <dt className="text-xs font-semibold text-[#788593]">
                           Cost per Day
                         </dt>
-                        <dd className="font-bold text-slate-900">
+                        <dd className="font-bold text-[#182635]">
                           {formatMoney(plan.pricePerDay, plan.currency)} / day
                         </dd>
                       </div>
                       <div className="col-span-2">
-                        <dt className="text-xs font-semibold text-slate-500">
+                        <dt className="text-xs font-semibold text-[#788593]">
                           Avg. Included Data per Day
                         </dt>
-                        <dd className="font-semibold text-slate-900">
+                        <dd className="font-semibold text-[#182635]">
                           {plan.avgDataPerDayGb === null
                             ? 'Not applicable (Unlimited; fair-use limits may apply)'
                             : `${formatNumberCompact(plan.avgDataPerDayGb)} GB / day`}
@@ -1468,10 +1468,10 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                       </div>
                       {plan.notes && (
                         <div className="col-span-2 pt-1 border-t border-slate-100">
-                          <dt className="text-xs font-semibold text-slate-500">
+                          <dt className="text-xs font-semibold text-[#788593]">
                             Notes
                           </dt>
-                          <dd className="text-xs text-slate-700 mt-0.5">
+                          <dd className="text-xs text-[#536273] mt-0.5">
                             {plan.notes}
                           </dd>
                         </div>
@@ -1483,20 +1483,20 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
             </div>
 
             {/* Desktop Side-by-Side Comparison Table */}
-            <div className="hidden md:block bg-white rounded-xl border border-[#e4e2dc] overflow-hidden">
+            <div className="hidden md:block bg-white rounded-xl border border-[#DFE5E1] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200">
-                      <th className="py-4 px-5 text-xs font-bold uppercase tracking-wider text-slate-500 w-52">
+                    <tr className="bg-[#F5F6F3] border-b border-[#DFE5E1]">
+                      <th className="py-4 px-5 text-xs font-bold uppercase tracking-wider text-[#788593] w-52">
                         Metric
                       </th>
                       {comparisonResult.plans.map((plan) => (
                         <th key={plan.id} className="py-4 px-5 align-top">
-                          <div className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                          <div className="text-xs font-bold uppercase tracking-wider text-[#087E78]">
                             {plan.displayProviderName}
                           </div>
-                          <div className="text-base font-extrabold text-slate-900 mt-0.5">
+                          <div className="text-base font-extrabold text-[#182635] mt-0.5">
                             {plan.planName}
                           </div>
                         </th>
@@ -1505,13 +1505,13 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
                     <tr>
-                      <th className="py-3.5 px-5 font-semibold text-slate-600 bg-slate-50/40">
+                      <th className="py-3.5 px-5 font-semibold text-[#536273] bg-[#F5F6F3]/40">
                         Total Price
                       </th>
                       {comparisonResult.plans.map((plan) => (
                         <td
                           key={plan.id}
-                          className="py-3.5 px-5 font-bold text-slate-900"
+                          className="py-3.5 px-5 font-bold text-[#182635]"
                         >
                           {formatMoney(plan.price, plan.currency)}
                         </td>
@@ -1519,7 +1519,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     </tr>
 
                     <tr>
-                      <th className="py-3.5 px-5 font-semibold text-slate-600 bg-slate-50/40">
+                      <th className="py-3.5 px-5 font-semibold text-[#536273] bg-[#F5F6F3]/40">
                         Data Allowance
                       </th>
                       {comparisonResult.plans.map((plan) => {
@@ -1530,7 +1530,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         return (
                           <td
                             key={plan.id}
-                            className="py-3.5 px-5 font-bold text-slate-900"
+                            className="py-3.5 px-5 font-bold text-[#182635]"
                           >
                             <div>
                               {plan.isUnlimited
@@ -1540,12 +1540,12 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                                   )} GB`}
                             </div>
                             {plan.isUnlimited && (
-                              <div className="text-xs font-normal text-slate-600 mt-0.5">
+                              <div className="text-xs font-normal text-[#536273] mt-0.5">
                                 Fair-use limits may apply
                               </div>
                             )}
                             {isHighest && (
-                              <span className="inline-block mt-1 px-2 py-0.5 rounded bg-[#f3f2ed] text-[#141e2e] border border-[#e4e2dc] text-xs font-semibold">
+                              <span className="inline-block mt-1 px-2 py-0.5 rounded bg-[#EDF2EF] text-[#182635] border border-[#DFE5E1] text-xs font-semibold">
                                 {getHighlightLabel(
                                   'highest_fixed_data',
                                   comparisonResult.highlights
@@ -1559,7 +1559,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     </tr>
 
                     <tr>
-                      <th className="py-3.5 px-5 font-semibold text-slate-600 bg-slate-50/40">
+                      <th className="py-3.5 px-5 font-semibold text-[#536273] bg-[#F5F6F3]/40">
                         Validity
                       </th>
                       {comparisonResult.plans.map((plan) => {
@@ -1570,13 +1570,13 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         return (
                           <td
                             key={plan.id}
-                            className="py-3.5 px-5 font-bold text-slate-900"
+                            className="py-3.5 px-5 font-bold text-[#182635]"
                           >
                             <div>
                               {formatNumberCompact(plan.validityDays)} days
                             </div>
                             {isLongest && (
-                              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold">
+                              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#EDF2EF] text-[#182635] border border-slate-300 text-xs font-semibold">
                                 {getHighlightLabel(
                                   'longest_validity',
                                   comparisonResult.highlights
@@ -1590,13 +1590,13 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     </tr>
 
                     <tr>
-                      <th className="py-3.5 px-5 font-semibold text-slate-600 bg-slate-50/40">
+                      <th className="py-3.5 px-5 font-semibold text-[#536273] bg-[#F5F6F3]/40">
                         Hotspot Availability
                       </th>
                       {comparisonResult.plans.map((plan) => (
                         <td
                           key={plan.id}
-                          className="py-3.5 px-5 font-semibold text-slate-900"
+                          className="py-3.5 px-5 font-semibold text-[#182635]"
                         >
                           {formatHotspotLabel(plan.hotspot)}
                         </td>
@@ -1604,7 +1604,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     </tr>
 
                     <tr>
-                      <th className="py-3.5 px-5 font-semibold text-slate-600 bg-slate-50/40">
+                      <th className="py-3.5 px-5 font-semibold text-[#536273] bg-[#F5F6F3]/40">
                         Cost per GB
                       </th>
                       {comparisonResult.plans.map((plan) => {
@@ -1615,7 +1615,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         return (
                           <td
                             key={plan.id}
-                            className="py-3.5 px-5 font-bold text-slate-900"
+                            className="py-3.5 px-5 font-bold text-[#182635]"
                           >
                             <div>
                               {plan.pricePerGb === null
@@ -1637,7 +1637,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     </tr>
 
                     <tr>
-                      <th className="py-3.5 px-5 font-semibold text-slate-600 bg-slate-50/40">
+                      <th className="py-3.5 px-5 font-semibold text-[#536273] bg-[#F5F6F3]/40">
                         Cost per Day
                       </th>
                       {comparisonResult.plans.map((plan) => {
@@ -1648,13 +1648,13 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                         return (
                           <td
                             key={plan.id}
-                            className="py-3.5 px-5 font-bold text-slate-900"
+                            className="py-3.5 px-5 font-bold text-[#182635]"
                           >
                             <div>
                               {formatMoney(plan.pricePerDay, plan.currency)} / day
                             </div>
                             {isLowest && (
-                              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4] text-xs font-semibold">
+                              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#E8F2EF] text-[#087E78] border border-[#C9DED8] text-xs font-semibold">
                                 {getHighlightLabel(
                                   'lowest_cost_per_day',
                                   comparisonResult.highlights
@@ -1668,13 +1668,13 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     </tr>
 
                     <tr>
-                      <th className="py-3.5 px-5 font-semibold text-slate-600 bg-slate-50/40">
+                      <th className="py-3.5 px-5 font-semibold text-[#536273] bg-[#F5F6F3]/40">
                         Avg. Data per Day
                       </th>
                       {comparisonResult.plans.map((plan) => (
                         <td
                           key={plan.id}
-                          className="py-3.5 px-5 font-semibold text-slate-900"
+                          className="py-3.5 px-5 font-semibold text-[#182635]"
                         >
                           {plan.avgDataPerDayGb === null
                             ? 'Not applicable (fair-use limits may apply)'
@@ -1685,13 +1685,13 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
 
                     {comparisonResult.plans.some((p) => p.notes.length > 0) && (
                       <tr>
-                        <th className="py-3.5 px-5 font-semibold text-slate-600 bg-slate-50/40">
+                        <th className="py-3.5 px-5 font-semibold text-[#536273] bg-[#F5F6F3]/40">
                           Notes
                         </th>
                         {comparisonResult.plans.map((plan) => (
                           <td
                             key={plan.id}
-                            className="py-3.5 px-5 text-xs text-slate-700 leading-relaxed"
+                            className="py-3.5 px-5 text-xs text-[#536273] leading-relaxed"
                           >
                             {plan.notes || '—'}
                           </td>
@@ -1706,14 +1706,14 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
             {/* Per-Plan Suitability Results */}
             <div
               id="plan-suitability-results"
-              className="bg-white rounded-xl border border-[#e4e2dc] p-5 sm:p-6 space-y-5"
+              className="bg-white rounded-xl border border-[#DFE5E1] p-5 sm:p-6 space-y-5"
             >
               <div>
-                <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#0f766e] shrink-0" />
+                <h2 className="text-lg sm:text-xl font-bold text-[#182635] flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-[#087E78] shrink-0" />
                   <span>Travel eSIM Plan Suitability Analysis</span>
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                <p className="text-xs sm:text-sm text-[#536273] mt-1">
                   Each plan is evaluated separately against your destinations,
                   inclusive travel dates, data expectation, required features,
                   and user-confirmed official source freshness.
@@ -1730,26 +1730,26 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                     <article
                       key={evalItem.planId}
                       data-suitability-plan-id={evalItem.planId}
-                      className="rounded-xl border border-[#e4e2dc] p-5 space-y-4 bg-slate-50/40"
+                      className="rounded-xl border border-[#DFE5E1] p-5 space-y-4 bg-[#F5F6F3]/40"
                     >
-                      <div className="flex flex-col gap-2 pb-3 border-b border-slate-200">
-                        <div className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                      <div className="flex flex-col gap-2 pb-3 border-b border-[#DFE5E1]">
+                        <div className="text-xs font-bold uppercase tracking-wider text-[#087E78]">
                           {evalItem.providerLabel}
                         </div>
-                        <h3 className="text-lg font-extrabold text-slate-900">
+                        <h3 className="text-lg font-extrabold text-[#182635]">
                           {evalItem.planName}
                         </h3>
                         <div>{renderSuitabilityBadge(evalItem)}</div>
                       </div>
 
                       {/* Freshness & Official Source */}
-                      <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs space-y-1.5">
+                      <div className="p-3 rounded-xl bg-white border border-[#DFE5E1] text-xs space-y-1.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-bold text-slate-700">
+                          <span className="font-bold text-[#536273]">
                             Information Freshness (User-Confirmed)
                           </span>
                           {details.checkedDate && (
-                            <span className="font-semibold text-slate-600">
+                            <span className="font-semibold text-[#536273]">
                               Checked: {details.checkedDate}
                             </span>
                           )}
@@ -1758,7 +1758,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                           className={
                             evalItem.freshness.recheckRecommended
                               ? 'text-amber-800 font-semibold'
-                              : 'text-slate-600'
+                              : 'text-[#536273]'
                           }
                         >
                           {evalItem.freshness.summary}
@@ -1773,7 +1773,7 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                             href={details.officialUrl.trim()}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[#0f766e] hover:text-[#0f766e] font-semibold underline break-all"
+                            className="inline-flex items-center gap-1 text-[#087E78] hover:text-[#087E78] font-semibold underline break-all"
                           >
                             <span>Official plan source</span>
                             <ExternalLink className="w-3 h-3 shrink-0" />
@@ -1810,11 +1810,11 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
 
                       {/* Structured Dimension Breakdown */}
                       <dl className="space-y-2.5 text-xs">
-                        <div className="bg-white p-3 rounded-xl border border-slate-200">
-                          <dt className="font-bold text-slate-700 mb-1">
+                        <div className="bg-white p-3 rounded-xl border border-[#DFE5E1]">
+                          <dt className="font-bold text-[#536273] mb-1">
                             A. Destination Coverage
                           </dt>
-                          <dd className="text-slate-700 space-y-1">
+                          <dd className="text-[#536273] space-y-1">
                             {evalItem.coverage.items.length > 0 ? (
                               evalItem.coverage.items.map((item) => (
                                 <div key={item.normalizedKey}>
@@ -1827,23 +1827,23 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                           </dd>
                         </div>
 
-                        <div className="bg-white p-3 rounded-xl border border-slate-200">
-                          <dt className="font-bold text-slate-700 mb-1">
+                        <div className="bg-white p-3 rounded-xl border border-[#DFE5E1]">
+                          <dt className="font-bold text-[#536273] mb-1">
                             B. Trip Validity ({evalItem.validity.triggerLabel})
                           </dt>
-                          <dd className="text-slate-700 space-y-1">
+                          <dd className="text-[#536273] space-y-1">
                             <div>{evalItem.validity.message}</div>
-                            <div className="text-slate-500">
+                            <div className="text-[#788593]">
                               {evalItem.validity.activationNote}
                             </div>
                           </dd>
                         </div>
 
-                        <div className="bg-white p-3 rounded-xl border border-slate-200">
-                          <dt className="font-bold text-slate-700 mb-1">
+                        <div className="bg-white p-3 rounded-xl border border-[#DFE5E1]">
+                          <dt className="font-bold text-[#536273] mb-1">
                             C. Data Allowance — {evalItem.data.label}
                           </dt>
-                          <dd className="text-slate-700 space-y-1">
+                          <dd className="text-[#536273] space-y-1">
                             <div>{evalItem.data.message}</div>
                             {evalItem.data.fairUseNote && (
                               <div className="text-amber-900 bg-amber-50/70 rounded-lg px-2 py-1 border border-amber-200">
@@ -1853,11 +1853,11 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                           </dd>
                         </div>
 
-                        <div className="bg-white p-3 rounded-xl border border-slate-200">
-                          <dt className="font-bold text-slate-700 mb-1">
+                        <div className="bg-white p-3 rounded-xl border border-[#DFE5E1]">
+                          <dt className="font-bold text-[#536273] mb-1">
                             D. Hotspot, Voice & SMS Requirements
                           </dt>
-                          <dd className="text-slate-700 space-y-1">
+                          <dd className="text-[#536273] space-y-1">
                             <div>
                               <strong>Hotspot:</strong>{' '}
                               {evalItem.features.hotspot.message}
@@ -1873,17 +1873,17 @@ export const PlanComparisonScreen: React.FC<PlanComparisonScreenProps> = ({
                           </dd>
                         </div>
 
-                        <div className="bg-white p-3 rounded-xl border border-slate-200">
-                          <dt className="font-bold text-slate-700 mb-1">
+                        <div className="bg-white p-3 rounded-xl border border-[#DFE5E1]">
+                          <dt className="font-bold text-[#536273] mb-1">
                             E. Top-Up Availability
                           </dt>
-                          <dd className="text-slate-700">
+                          <dd className="text-[#536273]">
                             {evalItem.topUp.message}
                           </dd>
                         </div>
                       </dl>
 
-                      <p className="text-xs text-slate-500 leading-relaxed pt-1 border-t border-slate-200">
+                      <p className="text-xs text-[#788593] leading-relaxed pt-1 border-t border-[#DFE5E1]">
                         {evalItem.suitabilityDisclaimer}
                       </p>
                     </article>

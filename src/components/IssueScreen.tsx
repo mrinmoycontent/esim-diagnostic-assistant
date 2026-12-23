@@ -26,9 +26,9 @@ export const IssueScreen: React.FC<IssueScreenProps> = ({
   const getIcon = (iconName: string) => {
     switch (iconName) {
       case 'DownloadCloud':
-        return <DownloadCloud className="w-5 h-5 text-[#0f766e]" />;
+        return <DownloadCloud className="w-5 h-5 text-[#087E78]" />;
       case 'QrCode':
-        return <QrCode className="w-5 h-5 text-[#0f766e]" />;
+        return <QrCode className="w-5 h-5 text-[#087E78]" />;
       case 'Loader':
         return <Loader className="w-5 h-5 text-amber-700" />;
       case 'SignalZero':
@@ -40,23 +40,23 @@ export const IssueScreen: React.FC<IssueScreenProps> = ({
       case 'PhoneOff':
         return <PhoneOff className="w-5 h-5 text-amber-800" />;
       case 'MessageSquareOff':
-        return <MessageSquareOff className="w-5 h-5 text-[#0f766e]" />;
+        return <MessageSquareOff className="w-5 h-5 text-[#087E78]" />;
       case 'HelpCircle':
       default:
-        return <HelpCircle className="w-5 h-5 text-slate-600" />;
+        return <HelpCircle className="w-5 h-5 text-[#536273]" />;
     }
   };
 
   return (
     <div className="w-full max-w-3xl mx-auto px-4 py-6 sm:py-8">
-      <div className="mb-6 pb-4 border-b border-[#e4e2dc]">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-1 block">
+      <div className="mb-6 pb-4 border-b border-[#DFE5E1]">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#087E78] mb-1 block">
           Stage 4 · Required Symptom Selection
         </span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#141e2e] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#182635] tracking-tight">
           What problem are you facing?
         </h1>
-        <p className="text-sm text-[#475569] mt-1.5 leading-relaxed">
+        <p className="text-sm text-[#536273] mt-1.5 leading-relaxed">
           Select the symptom that best matches what appears on your device. Next, we ask only the diagnostic questions needed for this specific symptom.
         </p>
       </div>
@@ -73,23 +73,23 @@ export const IssueScreen: React.FC<IssueScreenProps> = ({
               aria-pressed={isSelected}
               className={`p-4 sm:p-5 rounded-xl border text-left transition-colors flex items-start justify-between cursor-pointer ${
                 isSelected
-                  ? 'border-[#0f766e] bg-[#f0fdfa] ring-1 ring-[#0f766e]'
-                  : 'bg-white border-[#e4e2dc] hover:border-slate-300 hover:bg-[#faf9f6]'
+                  ? 'border-[#087E78] bg-[#E8F2EF] ring-1 ring-[#087E78]'
+                  : 'bg-white border-[#DFE5E1] hover:border-slate-300 hover:bg-[#F5F6F3]'
               }`}
             >
               <div className="flex items-start gap-3.5 min-w-0">
                 <div
                   className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
                     isSelected
-                      ? 'bg-white border-[#99f6e4]'
-                      : 'bg-[#f3f2ed] border-[#e4e2dc]'
+                      ? 'bg-white border-[#C9DED8]'
+                      : 'bg-[#EDF2EF] border-[#DFE5E1]'
                   }`}
                 >
                   {getIcon(issue.iconName)}
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-bold text-[#141e2e] text-sm sm:text-base">
+                    <h2 className="font-bold text-[#182635] text-sm sm:text-base">
                       {issue.title}
                     </h2>
                     {issue.badge && (
@@ -97,14 +97,14 @@ export const IssueScreen: React.FC<IssueScreenProps> = ({
                         className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
                           issue.badge === 'Most Common'
                             ? 'bg-amber-50 text-amber-900 border-amber-200'
-                            : 'bg-[#f3f2ed] text-[#475569] border-[#e4e2dc]'
+                            : 'bg-[#EDF2EF] text-[#536273] border-[#DFE5E1]'
                         }`}
                       >
                         {issue.badge}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#475569] mt-1 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-[#536273] mt-1 line-clamp-2 leading-relaxed">
                     {issue.description}
                   </p>
                 </div>
@@ -112,7 +112,7 @@ export const IssueScreen: React.FC<IssueScreenProps> = ({
 
               <ChevronRight
                 className={`w-5 h-5 shrink-0 ml-2 mt-1 ${
-                  isSelected ? 'text-[#0f766e]' : 'text-slate-400'
+                  isSelected ? 'text-[#087E78]' : 'text-[#788593]'
                 }`}
               />
             </button>

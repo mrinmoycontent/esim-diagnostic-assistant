@@ -98,18 +98,18 @@ function getNodeStatusStyles(status: ReadinessStatus | 'active_step'): {
       };
     case 'active_step':
       return {
-        border: 'border-blue-200',
-        bg: 'bg-blue-50/40',
+        border: 'border-[#C9DED8]',
+        bg: 'bg-[#E8F2EF]',
         statusText: 'Travel Stage',
-        statusColor: 'text-blue-700',
-        icon: <Circle className="w-3.5 h-3.5 text-blue-600 shrink-0" />,
+        statusColor: 'text-[#087E78]',
+        icon: <Circle className="w-3.5 h-3.5 text-[#087E78] shrink-0" />,
       };
     default:
       return {
-        border: 'border-slate-200',
+        border: 'border-[#DFE5E1]',
         bg: 'bg-white',
         statusText: READINESS_STATUS_LABELS.not_checked,
-        statusColor: 'text-slate-500',
+        statusColor: 'text-[#788593]',
         icon: <Circle className="w-3.5 h-3.5 text-slate-300 shrink-0" />,
       };
   }
@@ -462,15 +462,15 @@ export const TravelReadinessDiagrams: React.FC<TravelReadinessDiagramsProps> = (
   return (
     <div
       id="travel-readiness-diagrams"
-      className="border border-slate-200 rounded-2xl bg-white p-5 sm:p-6 space-y-5"
+      className="border border-[#DFE5E1] rounded-2xl bg-white p-5 sm:p-6 space-y-5"
     >
       {/* Header & Diagram Selector */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#DFE5E1] pb-4">
         <div>
-          <h3 className="text-base sm:text-lg font-bold text-slate-950">
+          <h3 className="text-base sm:text-lg font-bold text-[#182635]">
             Interactive Visual Flow Diagrams
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#536273] mt-0.5">
             Select any diagram and click a stage to inspect live status, device paths, and guidance.
           </p>
         </div>
@@ -478,7 +478,7 @@ export const TravelReadinessDiagrams: React.FC<TravelReadinessDiagramsProps> = (
         <div
           role="tablist"
           aria-label="Travel readiness flow diagrams"
-          className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 overflow-x-auto"
+          className="flex items-center gap-1 p-1 bg-[#EDF2EF] rounded-xl border border-[#DFE5E1]/80 overflow-x-auto"
         >
           {diagrams.map((diag) => {
             const isActive = diag.id === currentDiagram.id;
@@ -495,8 +495,8 @@ export const TravelReadinessDiagrams: React.FC<TravelReadinessDiagramsProps> = (
                 }}
                 className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-white text-slate-950 shadow-2xs border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-950'
+                    ? 'bg-white text-[#182635] shadow-2xs border border-[#DFE5E1]/80'
+                    : 'text-[#536273] hover:text-[#182635]'
                 }`}
               >
                 {diag.shortTitle}
@@ -508,10 +508,10 @@ export const TravelReadinessDiagrams: React.FC<TravelReadinessDiagramsProps> = (
 
       {/* Active Diagram Title & Subtitle */}
       <div>
-        <h4 className="text-sm sm:text-base font-bold text-slate-900">
+        <h4 className="text-sm sm:text-base font-bold text-[#182635]">
           {currentDiagram.title}
         </h4>
-        <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+        <p className="text-xs sm:text-sm text-[#536273] mt-0.5">
           {currentDiagram.description}
         </p>
       </div>
@@ -533,32 +533,32 @@ export const TravelReadinessDiagrams: React.FC<TravelReadinessDiagramsProps> = (
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedNodeId(node.id)}
-                className={`flex-1 text-left p-3.5 rounded-xl border transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 flex flex-col justify-between gap-2 min-w-0 ${
+                className={`flex-1 text-left p-3.5 rounded-xl border transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087E78] flex flex-col justify-between gap-2 min-w-0 ${
                   styles.bg
                 } ${
                   isSelected
-                    ? 'border-blue-600 ring-2 ring-blue-600/20'
+                    ? 'border-[#087E78] ring-2 ring-[#087E78]/20'
                     : `${styles.border} hover:border-slate-400`
                 }`}
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-bold text-slate-400 tabular-nums">
+                    <span className="font-mono text-[11px] font-bold text-[#788593] tabular-nums">
                       {node.stepNumber}
                     </span>
-                    <span className="text-slate-600" aria-hidden="true">
+                    <span className="text-[#536273]" aria-hidden="true">
                       {node.icon}
                     </span>
                   </div>
-                  <div className="text-sm font-bold text-slate-950 leading-snug">
+                  <div className="text-sm font-bold text-[#182635] leading-snug">
                     {node.title}
                   </div>
-                  <div className="text-xs text-slate-600 leading-snug break-words">
+                  <div className="text-xs text-[#536273] leading-snug break-words">
                     {node.subtitle}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 pt-2 border-t border-slate-200/70">
+                <div className="flex items-center gap-1.5 pt-2 border-t border-[#DFE5E1]/70">
                   {styles.icon}
                   <span className={`text-[11px] font-semibold truncate ${styles.statusColor}`}>
                     {styles.statusText}
@@ -608,9 +608,9 @@ export const TravelReadinessDiagrams: React.FC<TravelReadinessDiagramsProps> = (
       </div>
 
       {/* Selected Node Inspection Panel */}
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+      <div className="p-4 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1] space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="text-sm font-bold text-slate-950">
+          <div className="text-sm font-bold text-[#182635]">
             Stage {activeNode.stepNumber}: {activeNode.detailTitle}
           </div>
           <div className="flex items-center gap-2">
@@ -618,7 +618,7 @@ export const TravelReadinessDiagrams: React.FC<TravelReadinessDiagramsProps> = (
               <button
                 type="button"
                 onClick={() => onJumpToCheck('A')}
-                className="text-xs font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2 cursor-pointer"
+                className="text-xs font-semibold text-[#087E78] hover:text-[#05524C] underline underline-offset-2 cursor-pointer"
               >
                 Update Check A
               </button>
@@ -629,7 +629,7 @@ export const TravelReadinessDiagrams: React.FC<TravelReadinessDiagramsProps> = (
                 <button
                   type="button"
                   onClick={() => onOpenTroubleshooting('mobile_data_not_working')}
-                  className="text-xs font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2 cursor-pointer"
+                  className="text-xs font-semibold text-[#087E78] hover:text-[#05524C] underline underline-offset-2 cursor-pointer"
                 >
                   Open Mobile Data Troubleshooting
                 </button>
@@ -637,16 +637,16 @@ export const TravelReadinessDiagrams: React.FC<TravelReadinessDiagramsProps> = (
           </div>
         </div>
 
-        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#536273] leading-relaxed">
           {activeNode.detailBody}
         </p>
 
         {activeNode.devicePath && (
-          <div className="text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-3 py-2">
-            <span className="font-semibold text-slate-500 mr-2">
+          <div className="text-xs text-[#536273] bg-white border border-[#DFE5E1] rounded-lg px-3 py-2">
+            <span className="font-semibold text-[#788593] mr-2">
               {osLabel} Path:
             </span>
-            <code className="font-mono text-slate-900 break-words">
+            <code className="font-mono text-[#182635] break-words">
               {activeNode.devicePath}
             </code>
           </div>

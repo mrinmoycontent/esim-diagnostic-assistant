@@ -43,7 +43,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   const percent = Math.round(((currentIndex + 1) / STEP_DEFINITIONS.length) * 100);
 
   return (
-    <div className="w-full bg-[#faf9f6] border-b border-[#e4e2dc] px-4 py-3 no-print">
+    <div className="w-full bg-[#F5F6F3] border-b border-[#DFE5E1] px-4 py-3 no-print">
       <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
         {/* Back Button */}
         {canGoBack && onBack ? (
@@ -51,7 +51,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
             id="wizard-back-btn"
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 hover:text-slate-950 bg-white hover:bg-[#f3f2ed] border border-[#e4e2dc] rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#536273] hover:text-[#182635] bg-white hover:bg-[#EDF2EF] border border-[#DFE5E1] rounded-lg transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Back</span>
@@ -62,24 +62,24 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
 
         {/* Stepper info & progress meter */}
         <div className="flex-1 max-w-md text-center">
-          <div className="flex items-center justify-between text-xs font-medium text-[#475569] mb-1.5">
-            <span className="font-semibold text-[#0f766e]">
+          <div className="flex items-center justify-between text-xs font-medium text-[#536273] mb-1.5">
+            <span className="font-semibold text-[#087E78]">
               Stage {currentStepDef.stepNumber} of {STEP_DEFINITIONS.length}: {currentStepDef.label}
             </span>
-            <span className="text-[#64748b] tabular-nums">{percent}%</span>
+            <span className="text-[#788593] tabular-nums">{percent}%</span>
           </div>
 
           {/* Progress bar line */}
-          <div className="w-full h-1.5 bg-[#e4e2dc] rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#DFE5E1] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#0f766e] rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none"
+              className="h-full bg-[#087E78] rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none"
               style={{ width: `${percent}%` }}
             />
           </div>
         </div>
 
         <div className="w-16 text-right">
-          <span className="text-xs font-semibold text-[#64748b] tabular-nums">
+          <span className="text-xs font-semibold text-[#788593] tabular-nums">
             {currentStepDef.stepNumber}/{STEP_DEFINITIONS.length}
           </span>
         </div>

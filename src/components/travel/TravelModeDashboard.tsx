@@ -374,34 +374,34 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
   return (
     <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
       {/* Compact Context Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-[#DFE5E1]">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-1.5">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#788593] mb-1.5">
             <button
               id="travel-back-home-btn"
               type="button"
               onClick={onBackToHome}
-              className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-950 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[#536273] hover:text-[#182635] transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Home</span>
             </button>
             <span aria-hidden="true">/</span>
-            <span className="text-slate-900 font-semibold">Travel eSIM Mode</span>
+            <span className="text-[#182635] font-semibold">Travel eSIM Mode</span>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#0f766e] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-[#087E78] text-white flex items-center justify-center shrink-0">
               <Plane className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#141e2e] tracking-tight leading-tight">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#182635] tracking-tight leading-tight">
                 Travel Mode Guide
               </h1>
-              <p id="travel-trip-summary-line" className="text-xs sm:text-sm text-slate-600 mt-0.5">
+              <p id="travel-trip-summary-line" className="text-xs sm:text-sm text-[#536273] mt-0.5">
                 {homeName && destName ? (
                   <>
-                    <span className="font-semibold text-slate-800">
+                    <span className="font-semibold text-[#182635]">
                       {homeName} &rarr; {destName}
                     </span>
                     {trip.os && (
@@ -451,7 +451,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
             id="travel-open-troubleshoot-btn"
             type="button"
             onClick={() => handleOpenTroubleshootingIssue()}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] bg-white hover:bg-[#f0fdfa] text-slate-700 hover:text-[#0f766e] border border-slate-300 hover:border-[#0f766e] rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] bg-white hover:bg-[#E8F2EF] text-[#536273] hover:text-[#087E78] border border-slate-300 hover:border-[#087E78] rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Wrench className="w-3.5 h-3.5" />
             <span>Having a problem? Troubleshoot</span>
@@ -463,21 +463,21 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
       {!isTroubleshootingView && (
         <div
           id="travel-journey-stepper"
-          className="bg-white border border-[#e4e2dc] rounded-xl p-3.5 sm:p-4 mb-5 space-y-3"
+          className="bg-white border border-[#DFE5E1] rounded-xl p-3.5 sm:p-4 mb-5 space-y-3"
         >
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span id="travel-progress-label" className="font-bold text-[#0f766e]">
+            <span id="travel-progress-label" className="font-bold text-[#087E78]">
               Stage {currentStageMeta.stepNumber} of {JOURNEY_STAGES.length}:{' '}
               {currentStageMeta.title}
             </span>
-            <span className="font-mono font-semibold text-[#64748b] tabular-nums">
+            <span className="font-mono font-semibold text-[#788593] tabular-nums">
               {progressPercent}%
             </span>
           </div>
 
-          <div className="w-full h-1.5 bg-[#f3f2ed] rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#EDF2EF] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#0f766e] rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+              className="h-full bg-[#087E78] rounded-full transition-[width] duration-300 motion-reduce:transition-none"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -498,10 +498,10 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
                   onClick={() => handleSelectStage(stage.id)}
                   className={`flex items-center gap-2 px-3 py-2 min-h-[42px] rounded-lg text-left text-xs font-semibold border transition-colors cursor-pointer ${
                     isCurrent
-                      ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                      ? 'bg-[#087E78] text-white border-[#087E78]'
                       : isCompleted
                       ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100/70'
-                      : 'bg-[#faf9f6] text-slate-700 border-[#e4e2dc] hover:bg-[#f3f2ed]'
+                      : 'bg-[#F5F6F3] text-[#536273] border-[#DFE5E1] hover:bg-[#EDF2EF]'
                   }`}
                 >
                   {isCompleted ? (
@@ -511,7 +511,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
                       className={`w-5 h-5 rounded-full text-[11px] font-mono flex items-center justify-center shrink-0 ${
                         isCurrent
                           ? 'bg-white/20 text-white'
-                          : 'bg-white text-slate-600 border border-slate-300'
+                          : 'bg-white text-[#536273] border border-slate-300'
                       }`}
                     >
                       {stage.stepNumber}
@@ -538,7 +538,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
       {/* Main Stage Card */}
       <section
         aria-label="Travel eSIM Mode workspace"
-        className="bg-white border border-[#e4e2dc] rounded-xl p-5 sm:p-8"
+        className="bg-white border border-[#DFE5E1] rounded-xl p-5 sm:p-8"
       >
         {activeTab === 'details' && (
           <TravelDetailsForm
@@ -630,10 +630,10 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
       </section>
 
       {/* Transparent Destination-Eligibility & Local Storage Control Footer */}
-      <div className="mt-5 p-4 rounded-xl bg-[#f3f2ed] border border-[#e4e2dc] text-xs text-[#475569] space-y-3">
+      <div className="mt-5 p-4 rounded-xl bg-[#EDF2EF] border border-[#DFE5E1] text-xs text-[#536273] space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div className="flex items-start gap-2">
-            <Info className="w-4 h-4 text-[#0f766e] mt-0.5 shrink-0" />
+            <Info className="w-4 h-4 text-[#087E78] mt-0.5 shrink-0" />
             <div className="space-y-1 leading-relaxed">
               <p>
                 Destination choices reflect country guidance covered in this app, not a guarantee that every carrier or travel eSIM plan supports that destination. Always confirm coverage and roaming rates with your specific provider.
@@ -692,7 +692,7 @@ export const TravelModeDashboard: React.FC<TravelModeDashboardProps> = ({
                 id="travel-cancel-clear-btn"
                 type="button"
                 onClick={() => setConfirmClearOpen(false)}
-                className="px-3.5 py-1.5 bg-white hover:bg-[#f3f2ed] text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg cursor-pointer"
+                className="px-3.5 py-1.5 bg-white hover:bg-[#EDF2EF] text-[#536273] border border-slate-300 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancel
               </button>

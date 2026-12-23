@@ -12,21 +12,21 @@ export const Footer: React.FC<FooterProps> = ({ currentStep, onNavigate }) => {
   const linkClass = (target: AppStep) =>
     `text-xs font-medium px-2.5 py-1.5 rounded-md transition-colors cursor-pointer ${
       currentStep === target
-        ? 'text-[#0f766e] font-bold underline underline-offset-4'
-        : 'text-slate-600 hover:text-slate-900 hover:bg-[#eceae3]'
+        ? 'text-[#087E78] font-bold underline underline-offset-4'
+        : 'text-[#536273] hover:text-[#182635] hover:bg-[#E4EBE7]'
     }`;
 
   return (
     <footer
       id="app-footer"
-      className="w-full bg-[#f3f2ed] border-t border-[#e4e2dc] mt-auto no-print"
+      className="w-full bg-[#EDF2EF] border-t border-[#DFE5E1] mt-auto no-print"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1 max-w-xl">
-          <p className="text-xs font-semibold text-[#141e2e]">
+          <p className="text-xs font-semibold text-[#182635]">
             eSIM Diagnostic Assistant — Client-Side Mobile Troubleshooting &amp; Travel Utility
           </p>
-          <p className="text-[11px] text-[#64748b] leading-relaxed">
+          <p className="text-[11px] text-[#788593] leading-relaxed">
             Independent informational guidance for mobile subscribers and international travellers. Always follow official instructions from your carrier or travel eSIM provider before modifying or deleting an installed eSIM profile.
           </p>
         </div>

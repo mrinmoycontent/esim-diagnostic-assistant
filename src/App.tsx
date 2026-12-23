@@ -9,7 +9,6 @@ import { IssueScreen } from './components/IssueScreen';
 import { QuestionsScreen } from './components/QuestionsScreen';
 import { ResultScreen } from './components/ResultScreen';
 import { ReportView } from './components/ReportView';
-import { DebugSessionPanel } from './components/DebugSessionPanel';
 import { ClarificationDialog } from './components/ClarificationDialog';
 import { TravelModeDashboard } from './components/travel/TravelModeDashboard';
 import { InternetConnectivityTest } from './components/InternetConnectivityTest';
@@ -143,15 +142,6 @@ export default function App() {
       setQuestionIndex(activeQuestions.length - 1);
     }
   }, [activeQuestions.length, questionIndex]);
-
-  // Check which questions are unanswered
-  const missingQuestions = useMemo(() => {
-    return activeQuestions
-      .filter((q) => session.answers[q.id] === undefined)
-      .map((q) => q.id);
-  }, [activeQuestions, session.answers]);
-
-  const isSessionValid = missingQuestions.length === 0 && Boolean(session.problem);
 
   // Handle start from home - always start with a clean session
   const handleStart = () => {
@@ -479,119 +469,8 @@ export default function App() {
     }
   };
 
-  // =========================================================================
-  // TEST SCENARIO INJECTORS FOR FAST DEVELOPER / TEST VALIDATION
-  // =========================================================================
-  const handleLoadScenario1 = () => {
-    const test1Session: DiagnosticSession = {
-      device: {
-        brand: 'samsung',
-        model: 'Galaxy S23 Ultra',
-      },
-      provider: {
-        providerId: 'boost_mobile',
-        customName: '',
-      },
-      problem: 'installed_no_signal',
-      location: 'home_country',
-      answers: {
-        esim_installed: 'yes',
-        esim_enabled: 'yes',
-        signal_bars: 'no',
-        data_roaming_on: 'yes',
-        roaming_enabled: 'yes',
-        restarted_device: 'yes',
-        carrier_locked: 'unlocked',
-        carrier_activation_status: 'active',
-        volte_status: 'yes',
-        is_traveling_abroad: 'home_country',
-        location_scope: 'everywhere',
-      },
-    };
-
-    setSession(test1Session);
-    const evalResult = evaluateDiagnosis(test1Session);
-    setEvaluation(evalResult);
-    setEvaluatedSnapshot(JSON.parse(JSON.stringify(test1Session)));
-    setReportTimestamp(formatReportTimestamp(new Date()));
-    setIsClarificationOpen(false);
-    setCurrentStep('result');
-  };
-
-  const handleLoadScenario2 = () => {
-    const test2Session: DiagnosticSession = {
-      device: {
-        brand: 'apple',
-        model: 'iPhone 15',
-      },
-      provider: {
-        providerId: 'airalo',
-        customName: '',
-      },
-      problem: 'signal_no_internet',
-      location: 'international',
-      answers: {
-        esim_installed: 'yes',
-        esim_enabled: 'yes',
-        signal_bars: 'yes',
-        mobile_data_turned_on: 'yes',
-        esim_selected_for_data: 'yes',
-        roaming_enabled: 'no',
-        restarted_device: 'yes',
-        apn_configured: 'yes',
-        carrier_activation_status: 'active',
-        is_traveling_abroad: 'international',
-        location_scope: 'everywhere',
-      },
-    };
-
-    setSession(test2Session);
-    const evalResult = evaluateDiagnosis(test2Session);
-    setEvaluation(evalResult);
-    setEvaluatedSnapshot(JSON.parse(JSON.stringify(test2Session)));
-    setReportTimestamp(formatReportTimestamp(new Date()));
-    setIsClarificationOpen(false);
-    setCurrentStep('result');
-  };
-
-  const handleLoadScenario3 = () => {
-    // Scenario 3: Contradiction Check (Signal available but no internet + Signal=No Service/SOS + APN=Not Sure + Basement)
-    const test3Session: DiagnosticSession = {
-      device: {
-        brand: 'apple',
-        model: 'iPhone 15 Pro',
-      },
-      provider: {
-        providerId: 'optus',
-        customName: '',
-      },
-      problem: 'signal_no_internet',
-      location: 'home_country',
-      answers: {
-        esim_installed: 'yes',
-        esim_enabled: 'yes',
-        signal_bars: 'no', // Contradiction with signal_no_internet
-        mobile_data_turned_on: 'yes',
-        esim_selected_for_data: 'yes',
-        roaming_enabled: 'yes',
-        restarted_device: 'yes',
-        apn_configured: 'not_sure',
-        carrier_activation_status: 'active',
-        is_traveling_abroad: 'home_country',
-        location_scope: 'specific_spot', // basement
-      },
-    };
-
-    setSession(test3Session);
-    setEvaluatedSnapshot(null);
-    setEvaluation(null);
-    setQuestionIndex(10); // Last question
-    setCurrentStep('questions');
-    setIsClarificationOpen(true); // Open the clarification modal directly
-  };
-
   return (
-    <div className="app-shell min-h-screen bg-[#faf9f6] text-[#141e2e] flex flex-col font-sans selection:bg-teal-100 selection:text-teal-950">
+    <div className="app-shell min-h-screen bg-[#F5F6F3] text-[#182635] flex flex-col font-sans selection:bg-[#E8F2EF] selection:text-[#087E78]">
       {/* Top Navbar */}
       <Navbar
         currentStep={currentStep}
@@ -750,19 +629,6 @@ export default function App() {
         onSelectHasSignal={handleClarificationHasSignal}
         onSelectNoService={handleClarificationNoService}
         onBackToQuestions={handleClarificationBack}
-      />
-
-      {/* Interactive Developer / Session State Debug Panel */}
-      <DebugSessionPanel
-        session={session}
-        activeQuestions={activeQuestions}
-        evaluation={evaluation}
-        isValid={isSessionValid}
-        missingQuestions={missingQuestions}
-        onLoadScenario1={handleLoadScenario1}
-        onLoadScenario2={handleLoadScenario2}
-        onLoadScenario3={handleLoadScenario3}
-        onResetSession={handleReset}
       />
     </div>
   );

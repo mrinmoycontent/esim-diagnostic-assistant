@@ -148,8 +148,8 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
         onClick={() => handleProviderClick(p)}
         className={`p-4 rounded-xl border text-left transition-colors flex flex-col justify-between cursor-pointer relative ${
           isSelected || (p.id === 'other' && showCustomInput)
-            ? 'border-[#0f766e] bg-[#f0fdfa] ring-1 ring-[#0f766e]'
-            : 'bg-white border-[#e4e2dc] hover:border-slate-300 hover:bg-[#faf9f6]'
+            ? 'border-[#087E78] bg-[#E8F2EF] ring-1 ring-[#087E78]'
+            : 'bg-white border-[#DFE5E1] hover:border-slate-300 hover:bg-[#F5F6F3]'
         }`}
       >
         <div>
@@ -158,12 +158,12 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
               <div
                 className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                   isSelected || (p.id === 'other' && showCustomInput)
-                    ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                    ? 'bg-[#087E78] text-white border-[#087E78]'
                     : isTravel
-                    ? 'bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]'
+                    ? 'bg-[#E8F2EF] text-[#087E78] border-[#C9DED8]'
                     : isOtherOrUnknown
-                    ? 'bg-[#f3f2ed] text-slate-600 border-[#e4e2dc]'
-                    : 'bg-[#f3f2ed] text-[#141e2e] border-[#e4e2dc]'
+                    ? 'bg-[#EDF2EF] text-[#536273] border-[#DFE5E1]'
+                    : 'bg-[#EDF2EF] text-[#182635] border-[#DFE5E1]'
                 }`}
               >
                 {isTravel ? (
@@ -175,10 +175,10 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                 )}
               </div>
               <div className="min-w-0">
-                <h3 className="font-bold text-[#141e2e] text-sm sm:text-base leading-tight truncate">
+                <h3 className="font-bold text-[#182635] text-sm sm:text-base leading-tight truncate">
                   {p.providerName || p.name}
                 </h3>
-                <span className="text-[11px] text-[#64748b] font-medium block truncate">
+                <span className="text-[11px] text-[#788593] font-medium block truncate">
                   {p.countryOrRegion || p.countryRegion}
                 </span>
               </div>
@@ -187,7 +187,7 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
             <div
               className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-1 ${
                 isSelected || (p.id === 'other' && showCustomInput)
-                  ? 'border-[#0f766e] bg-[#0f766e] text-white'
+                  ? 'border-[#087E78] bg-[#087E78] text-white'
                   : 'border-slate-300 bg-white'
               }`}
             >
@@ -197,14 +197,14 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
             </div>
           </div>
 
-          <p className="text-xs text-[#475569] line-clamp-2 leading-relaxed mb-3">
+          <p className="text-xs text-[#536273] line-clamp-2 leading-relaxed mb-3">
             {p.tagline}
           </p>
         </div>
 
-        <div className="pt-2 border-t border-[#e4e2dc] flex flex-wrap items-center gap-1.5">
+        <div className="pt-2 border-t border-[#DFE5E1] flex flex-wrap items-center gap-1.5">
           {p.apnStatus === 'verified' && p.defaultApn ? (
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#f3f2ed] text-[#141e2e] font-medium border border-[#e4e2dc]">
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#EDF2EF] text-[#182635] font-medium border border-[#DFE5E1]">
               APN: {p.defaultApn}
             </span>
           ) : p.apnStatus === 'partially_verified' && p.defaultApn ? (
@@ -212,7 +212,7 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
               APN varies: {p.defaultApn}
             </span>
           ) : p.apnStatus === 'automatic' ? (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#f3f2ed] text-[#475569] font-medium border border-[#e4e2dc]">
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EDF2EF] text-[#536273] font-medium border border-[#DFE5E1]">
               APN: Automatic / Verify with carrier
             </span>
           ) : (
@@ -226,12 +226,12 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
             </span>
           )}
           {p.providerType === 'domestic_mvno' && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#f0fdfa] text-[#0f766e] font-medium border border-[#99f6e4]">
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#E8F2EF] text-[#087E78] font-medium border border-[#C9DED8]">
               Domestic MVNO
             </span>
           )}
           {isTravel && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium border border-slate-200">
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EDF2EF] text-[#536273] font-medium border border-[#DFE5E1]">
               Travel eSIM
             </span>
           )}
@@ -242,21 +242,21 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-6 sm:py-8">
-      <div className="mb-6 pb-4 border-b border-[#e4e2dc]">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-1 block">
+      <div className="mb-6 pb-4 border-b border-[#DFE5E1]">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#087E78] mb-1 block">
           Stage 3 · Required Country &amp; Provider Selection
         </span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#141e2e] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#182635] tracking-tight">
           Choose your country, then select your provider
         </h1>
-        <p className="text-sm text-[#475569] mt-1.5 max-w-2xl leading-relaxed">
+        <p className="text-sm text-[#536273] mt-1.5 max-w-2xl leading-relaxed">
           Country and provider selection tailors activation rules, roaming guidance, APN details, and support contacts to your service. Next, you will select your symptom.
         </p>
       </div>
 
       {/* Quick Global Search Bar */}
       <div className="relative max-w-md mb-6">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[#788593] absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
           id="provider-search-input"
           type="text"
@@ -265,13 +265,13 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
           placeholder="Search country or provider (e.g., India, Jio, AT&T, Airalo)..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full min-h-[44px] pl-10 pr-16 py-2 bg-white border border-slate-300 rounded-lg text-sm text-[#141e2e] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+          className="w-full min-h-[44px] pl-10 pr-16 py-2 bg-white border border-slate-300 rounded-lg text-sm text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 focus:ring-[#087E78]"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md px-2 py-0.5 cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#788593] hover:text-[#182635] bg-[#EDF2EF] hover:bg-slate-200 rounded-md px-2 py-0.5 cursor-pointer"
           >
             Clear
           </button>
@@ -283,7 +283,7 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
         <div className="space-y-6 mb-8">
           {matchingCountrySuggestions.length > 0 && (
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#788593] mb-2.5">
                 Matching Countries
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -293,9 +293,9 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                     id={`country-btn-${c.code}`}
                     type="button"
                     onClick={() => handleSelectCountry(c.code)}
-                    className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 text-xs font-bold text-slate-800 cursor-pointer flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-xl bg-white border border-[#DFE5E1] hover:border-[#087E78] hover:bg-[#E8F2EF]/60 text-xs font-bold text-[#182635] cursor-pointer flex items-center gap-1.5"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-blue-600" />
+                    <MapPin className="w-3.5 h-3.5 text-[#087E78]" />
                     <span>{c.name}</span>
                   </button>
                 ))}
@@ -304,7 +304,7 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
           )}
 
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#788593] mb-2.5">
               Matching Providers ({searchMatches.length})
             </h3>
             {searchMatches.length > 0 ? (
@@ -312,8 +312,8 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                 {searchMatches.map(renderProviderCard)}
               </div>
             ) : (
-              <div className="text-center py-8 bg-slate-50 rounded-2xl border border-slate-200">
-                <p className="text-sm text-slate-700 font-medium mb-3">
+              <div className="text-center py-8 bg-[#F5F6F3] rounded-2xl border border-[#DFE5E1]">
+                <p className="text-sm text-[#536273] font-medium mb-3">
                   No directory provider matched &ldquo;{searchQuery}&rdquo;.
                 </p>
                 <button
@@ -324,7 +324,7 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                     setCountryCode('OTHER');
                     setShowCustomInput(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0f766e] hover:bg-[#115e59] text-white text-xs font-bold rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#087E78] hover:bg-[#06665F] text-white text-xs font-bold rounded-lg cursor-pointer"
                 >
                   <span>Enter &ldquo;{searchQuery.trim()}&rdquo; manually</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -336,13 +336,13 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
       ) : (
         <>
           {/* Step 1: Country Selection Grid / Selector */}
-          <div className="bg-white rounded-xl border border-[#e4e2dc] p-4 sm:p-5 mb-6">
+          <div className="bg-white rounded-xl border border-[#DFE5E1] p-4 sm:p-5 mb-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
               <div>
-                <h2 className="text-sm font-extrabold text-[#141e2e]">
+                <h2 className="text-sm font-extrabold text-[#182635]">
                   1. Select Your Country or eSIM Type
                 </h2>
-                <p className="text-xs text-[#475569]">
+                <p className="text-xs text-[#536273]">
                   Pick the home country of your SIM/eSIM carrier, or choose International Travel eSIM.
                 </p>
               </div>
@@ -353,7 +353,7 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                     setCountryCode(null);
                     setShowCustomInput(false);
                   }}
-                  className="self-start text-xs font-semibold text-[#0f766e] hover:text-[#115e59] inline-flex items-center gap-1 cursor-pointer"
+                  className="self-start text-xs font-semibold text-[#087E78] hover:text-[#06665F] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <ChevronDown className="w-3.5 h-3.5" />
                   <span>Show all countries</span>
@@ -372,8 +372,8 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                     onClick={() => handleSelectCountry(c.code)}
                     className={`px-3 py-2.5 min-h-[42px] rounded-lg border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                       isActive
-                        ? 'bg-[#141e2e] text-white border-[#141e2e]'
-                        : 'bg-[#faf9f6] hover:bg-[#f3f2ed] border-[#e4e2dc] text-[#141e2e]'
+                        ? 'bg-[#182635] text-white border-[#182635]'
+                        : 'bg-[#F5F6F3] hover:bg-[#EDF2EF] border-[#DFE5E1] text-[#182635]'
                     }`}
                   >
                     <span className="text-xs font-bold truncate">{c.name}</span>
@@ -388,8 +388,8 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                 onClick={() => handleSelectCountry('GLOBAL')}
                 className={`px-3 py-2.5 min-h-[42px] rounded-lg border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                   countryCode === 'GLOBAL'
-                    ? 'bg-[#0f766e] text-white border-[#0f766e]'
-                    : 'bg-[#f0fdfa] hover:bg-teal-100/70 border-[#99f6e4] text-[#0f766e]'
+                    ? 'bg-[#087E78] text-white border-[#087E78]'
+                    : 'bg-[#E8F2EF] hover:bg-[#C9DED8]/60 border-[#C9DED8] text-[#087E78]'
                 }`}
               >
                 <span className="text-xs font-bold flex items-center gap-1.5 truncate">
@@ -405,8 +405,8 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                 onClick={() => handleSelectCountry('OTHER')}
                 className={`px-3 py-2.5 min-h-[42px] rounded-lg border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                   countryCode === 'OTHER'
-                    ? 'bg-[#141e2e] text-white border-[#141e2e]'
-                    : 'bg-white hover:bg-[#f3f2ed] border-[#e4e2dc] text-slate-700'
+                    ? 'bg-[#182635] text-white border-[#182635]'
+                    : 'bg-white hover:bg-[#EDF2EF] border-[#DFE5E1] text-[#536273]'
                 }`}
               >
                 <span className="text-xs font-bold flex items-center gap-1.5 truncate">
@@ -426,11 +426,11 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                 <section aria-label={`Domestic Mobile Operators in ${activeCountryName}`}>
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <h3 className="text-sm font-extrabold text-[#182635] flex items-center gap-1.5">
                         <Building2 className="w-4 h-4 text-emerald-700" />
                         <span>2. Domestic Mobile Operators in {activeCountryName}</span>
                       </h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-[#788593]">
                         Local mobile networks regulated in {activeCountryName}.
                       </p>
                     </div>
@@ -444,10 +444,10 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
               {/* Separate International Travel eSIM Section */}
               <section
                 aria-label="International Travel eSIM Providers"
-                className="pt-4 border-t border-slate-200"
+                className="pt-4 border-t border-[#DFE5E1]"
               >
                 <div className="mb-3">
-                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <h3 className="text-sm font-extrabold text-[#182635] flex items-center gap-1.5">
                     <Plane className="w-4 h-4 text-sky-700" />
                     <span>
                       {countryCode === 'GLOBAL'
@@ -455,7 +455,7 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
                         : `Using an International Travel eSIM instead of a local ${activeCountryName} carrier?`}
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#788593]">
                     Global data-pack eSIM providers kept separate from domestic mobile operators.
                   </p>
                 </div>
@@ -467,11 +467,11 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
               {/* Other / Unknown Section */}
               <section
                 aria-label="Other or Unknown Provider"
-                className="pt-4 border-t border-slate-200"
+                className="pt-4 border-t border-[#DFE5E1]"
               >
                 <div className="mb-3">
-                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <HelpCircle className="w-4 h-4 text-slate-600" />
+                  <h3 className="text-sm font-extrabold text-[#182635] flex items-center gap-1.5">
+                    <HelpCircle className="w-4 h-4 text-[#536273]" />
                     <span>Other or Unknown Provider</span>
                   </h3>
                 </div>
@@ -483,7 +483,7 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
           )}
 
           {!countryCode && (
-            <div className="text-center py-6 px-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-600">
+            <div className="text-center py-6 px-4 bg-[#F5F6F3] border border-[#DFE5E1] rounded-2xl text-xs text-[#536273]">
               Select a country above (for example <strong>India</strong>,{' '}
               <strong>Australia</strong>, <strong>United States</strong>, or{' '}
               <strong>Travel eSIM</strong>) to view matching carriers and verified support details.
@@ -494,10 +494,10 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
 
       {/* Custom Provider Manual Entry Panel */}
       {showCustomInput && (
-        <div className="bg-white border border-[#99f6e4] rounded-xl p-5 mt-5">
+        <div className="bg-white border border-[#C9DED8] rounded-xl p-5 mt-5">
           <label
             htmlFor="custom-provider-input"
-            className="block text-xs font-bold text-[#141e2e] uppercase tracking-wider mb-2"
+            className="block text-xs font-bold text-[#182635] uppercase tracking-wider mb-2"
           >
             Enter Provider / Carrier Name (Optional):
           </label>
@@ -512,13 +512,13 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleContinueCustom();
               }}
-              className="flex-1 min-h-[44px] px-3.5 py-2 bg-[#faf9f6] border border-slate-300 rounded-lg text-sm text-[#141e2e] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+              className="flex-1 min-h-[44px] px-3.5 py-2 bg-[#F5F6F3] border border-slate-300 rounded-lg text-sm text-[#182635] placeholder:text-[#788593] focus:outline-none focus:ring-2 focus:ring-[#087E78]"
             />
             <button
               id="continue-custom-provider-btn"
               type="button"
               onClick={handleContinueCustom}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[#0f766e] hover:bg-[#115e59] text-white text-sm font-bold rounded-lg cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[#087E78] hover:bg-[#06665F] text-white text-sm font-bold rounded-lg cursor-pointer shrink-0"
             >
               <span>
                 {customName.trim()
@@ -528,8 +528,8 @@ export const ProviderScreen: React.FC<ProviderScreenProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-          <p className="text-xs text-[#475569] mt-2.5 flex items-center gap-1.5">
-            <HelpCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+          <p className="text-xs text-[#536273] mt-2.5 flex items-center gap-1.5">
+            <HelpCircle className="w-3.5 h-3.5 text-[#788593] shrink-0" />
             <span>
               Because this provider is outside our verified directory, we will use standard GSMA checks without inventing unverified APNs or phone numbers.
             </span>

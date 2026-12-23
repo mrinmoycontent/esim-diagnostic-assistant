@@ -78,7 +78,7 @@ function renderStatusInline(status: ReadinessStatus) {
       );
     default:
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#788593]">
           <Circle className="w-3.5 h-3.5 text-slate-300 shrink-0" />
           <span>{READINESS_STATUS_LABELS.not_checked}</span>
         </span>
@@ -168,13 +168,13 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#DFE5E1] pb-5">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-950 tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#182635] tracking-tight">
             Travel eSIM Readiness Check
           </h2>
-          <p className="text-sm text-slate-600 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-semibold text-slate-800">
+          <p className="text-sm text-[#536273] mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold text-[#182635]">
               {homeName} &rarr; {destName}
             </span>
             <span aria-hidden="true" className="text-slate-300">·</span>
@@ -188,7 +188,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
               </>
             )}
             <span aria-hidden="true" className="text-slate-300">·</span>
-            <span className="font-mono tabular-nums font-semibold text-blue-700">
+            <span className="font-mono tabular-nums font-semibold text-[#087E78]">
               {evaluation.verifiedCount}/4 checks verified
             </span>
           </p>
@@ -198,7 +198,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           <button
             type="button"
             onClick={() => scrollToElement('travel-readiness-diagrams')}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            className="px-3.5 py-2 text-xs font-semibold text-[#536273] bg-white border border-slate-300 hover:bg-[#F5F6F3] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
           >
             Jump to Diagrams
           </button>
@@ -206,7 +206,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
             id="readiness-reset-btn"
             type="button"
             onClick={onResetReadiness}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#536273] hover:text-[#182635] bg-white border border-slate-300 hover:bg-[#F5F6F3] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Checks</span>
@@ -234,7 +234,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
       {activeScenario && (
         <div className="p-4 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-blue-300">
+            <div className="text-xs font-semibold text-[#C9DED8]">
               Real-World Scenario Preview · {activeScenario.category}
             </div>
             <div className="text-sm font-bold">{activeScenario.title}</div>
@@ -268,7 +268,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                 onClick={() =>
                   onOpenTroubleshooting(activeScenario.recommendedTroubleshootingId!)
                 }
-                className="px-3 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                className="px-3 py-2 text-xs font-semibold bg-[#087E78] hover:bg-[#06665F] text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
                 Open Troubleshooting
               </button>
@@ -315,9 +315,9 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
             key={card.id}
             type="button"
             onClick={() => scrollToElement(`readiness-check-${card.id}`)}
-            className="text-left p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 transition-colors cursor-pointer space-y-1.5"
+            className="text-left p-3.5 rounded-xl border border-[#DFE5E1] bg-[#F5F6F3] hover:bg-[#EDF2EF]/70 transition-colors cursor-pointer space-y-1.5"
           >
-            <div className="text-xs font-bold text-slate-900 truncate">
+            <div className="text-xs font-bold text-[#182635] truncate">
               {card.label}
             </div>
             <div>{renderStatusInline(card.status)}</div>
@@ -326,34 +326,34 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
       </div>
 
       {/* Real-World Travel Scenarios Explorer */}
-      <div className="border border-slate-200 rounded-2xl bg-slate-50/60 overflow-hidden">
+      <div className="border border-[#DFE5E1] rounded-2xl bg-[#F5F6F3] overflow-hidden">
         <button
           id="toggle-readiness-scenarios-btn"
           type="button"
           aria-expanded={scenariosExpanded}
           onClick={() => setScenariosExpanded((prev) => !prev)}
-          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-100/70 transition-colors cursor-pointer"
+          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#EDF2EF]/70 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <FlaskConical className="w-4 h-4 text-blue-600 shrink-0" />
+            <FlaskConical className="w-4 h-4 text-[#087E78] shrink-0" />
             <div className="min-w-0">
-              <span className="text-sm font-bold text-slate-900 block">
+              <span className="text-sm font-bold text-[#182635] block">
                 Explore Real-World Travel Scenarios (7 Cases)
               </span>
-              <span className="text-xs text-slate-600 block">
+              <span className="text-xs text-[#536273] block">
                 Test regional iPhone/Android hardware differences, airport Wi-Fi failures, missing QR profiles, and SIM selection errors.
               </span>
             </div>
           </div>
           {scenariosExpanded ? (
-            <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+            <ChevronUp className="w-4 h-4 text-[#788593] shrink-0" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+            <ChevronDown className="w-4 h-4 text-[#788593] shrink-0" />
           )}
         </button>
 
         {scenariosExpanded && (
-          <div className="p-4 pt-1 grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-slate-200 bg-white">
+          <div className="p-4 pt-1 grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-[#DFE5E1] bg-white">
             {READINESS_TEST_SCENARIOS.map((scenario) => {
               const isSelected = activeScenarioId === scenario.id;
               return (
@@ -364,17 +364,17 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   onClick={() => handleScenarioClick(scenario)}
                   className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
                     isSelected
-                      ? 'border-blue-600 bg-blue-50/50'
-                      : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                      ? 'border-[#087E78] bg-[#E8F2EF]'
+                      : 'border-[#DFE5E1] hover:border-slate-300 hover:bg-[#F5F6F3]'
                   }`}
                 >
-                  <div className="text-[11px] font-semibold text-blue-700">
+                  <div className="text-[11px] font-semibold text-[#087E78]">
                     {scenario.category} · Check {scenario.focusCheck}
                   </div>
-                  <div className="text-xs sm:text-sm font-bold text-slate-950">
+                  <div className="text-xs sm:text-sm font-bold text-[#182635]">
                     {scenario.title}
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs text-[#536273] leading-relaxed">
                     {scenario.summary}
                   </p>
                   {scenario.regionalWarning && (
@@ -412,26 +412,26 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
       {/* ===================================================================== */}
       <section
         id="readiness-check-A"
-        className="border border-slate-200 rounded-2xl bg-white p-5 sm:p-6 space-y-5"
+        className="border border-[#DFE5E1] rounded-2xl bg-white p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-200 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#DFE5E1] pb-4">
           <div>
-            <div className="text-xs font-mono font-semibold text-blue-700">
+            <div className="text-xs font-mono font-semibold text-[#087E78]">
               Check A
             </div>
-            <h3 className="text-lg font-bold text-slate-950">
+            <h3 className="text-lg font-bold text-[#182635]">
               Device Compatibility &amp; Regional Variant Verification
             </h3>
-            <p className="text-sm text-slate-600 mt-0.5">
+            <p className="text-sm text-[#536273] mt-0.5">
               Active device:{' '}
-              <strong className="font-semibold text-slate-900">
+              <strong className="font-semibold text-[#182635]">
                 {modelName} ({osLabel})
               </strong>{' '}
               ·{' '}
               <button
                 type="button"
                 onClick={onEditTripDetails}
-                className="text-blue-700 hover:text-blue-900 font-semibold underline underline-offset-2 cursor-pointer"
+                className="text-[#087E78] hover:text-[#05524C] font-semibold underline underline-offset-2 cursor-pointer"
               >
                 Change model
               </button>
@@ -460,7 +460,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           <div>
             <label
               htmlFor="readiness-purchase-region"
-              className="block text-sm font-semibold text-slate-800 mb-1.5"
+              className="block text-sm font-semibold text-[#182635] mb-1.5"
             >
               Country or region where the phone was purchased
             </label>
@@ -473,7 +473,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   purchaseRegion: e.target.value as PurchaseRegionId,
                 })
               }
-              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-[#182635] focus:outline-none focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/20"
             >
               <option value="">Select purchase region...</option>
               {PURCHASE_REGION_OPTIONS.map((opt) => (
@@ -483,7 +483,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
               ))}
             </select>
             {selectedRegionMeta && (
-              <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+              <p className="mt-2 text-xs text-[#536273] leading-relaxed">
                 {isIos
                   ? selectedRegionMeta.iosHardwareNote
                   : selectedRegionMeta.androidHardwareNote}
@@ -494,7 +494,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           <div>
             <label
               htmlFor="readiness-regional-variant"
-              className="block text-sm font-semibold text-slate-800 mb-1.5"
+              className="block text-sm font-semibold text-[#182635] mb-1.5"
             >
               Exact model number / regional variant (optional)
             </label>
@@ -514,28 +514,28 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   ? 'e.g. A3102 (Global), A2848 (US), A3104 (Mainland China)'
                   : 'e.g. SM-S918B (Global), SM-S9180 (HK/China)'
               }
-              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-[#182635] placeholder:text-[#788593] focus:outline-none focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/20"
             />
             <datalist id="regional-variant-suggestions">
               {matchingVariantPresets.map((preset) => (
                 <option key={preset.id} value={preset.label} />
               ))}
             </datalist>
-            <p className="mt-2 text-xs text-slate-500">
-              Find on device: <code className="font-mono text-slate-700">{paths.modelCheck}</code>
+            <p className="mt-2 text-xs text-[#788593]">
+              Find on device: <code className="font-mono text-[#536273]">{paths.modelCheck}</code>
             </p>
           </div>
         </div>
 
         {/* Visible Regional Model Variant Reference Selector */}
         {matchingVariantPresets.length > 0 && (
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div className="p-4 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-800">
+              <span className="text-xs font-bold text-[#182635]">
                 Known {osLabel} Regional Model Variant Examples (Click to Apply &amp; Compare)
               </span>
               {!isIos && (
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-[#788593]">
                   Android hardware &amp; menus vary by manufacturer and version.
                 </span>
               )}
@@ -558,8 +558,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                       isSelectedPreset
                         ? preset.knownNoEsimHardware
                           ? 'bg-red-50 border-red-300 text-red-950'
-                          : 'bg-blue-50 border-blue-400 text-blue-950'
-                        : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
+                          : 'bg-[#E8F2EF] border-[#087E78] text-[#182635]'
+                        : 'bg-white border-[#DFE5E1] hover:border-slate-300 text-[#182635]'
                     }`}
                   >
                     <div className="font-bold flex items-center justify-between gap-2">
@@ -570,7 +570,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                    <p className="text-[11px] text-[#536273] mt-0.5 leading-snug">
                       {preset.note}
                     </p>
                   </button>
@@ -583,20 +583,20 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
         {/* Manual Hardware Verification Controls */}
         <div className="space-y-4 pt-1">
           {/* EID Check */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div className="p-4 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-bold text-[#182635]">
                   1. EID Verification (Dial *#06#)
                 </div>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  Open the Phone dialer and enter <code className="font-mono font-semibold text-slate-900">*#06#</code>. Does a 32-digit EID number appear?
+                <p className="text-xs text-[#536273] mt-0.5">
+                  Open the Phone dialer and enter <code className="font-mono font-semibold text-[#182635]">*#06#</code>. Does a 32-digit EID number appear?
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopy('eid-code', '*#06#')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#536273] hover:text-[#182635] bg-white border border-[#DFE5E1] rounded-lg cursor-pointer"
               >
                 {copiedKey === 'eid-code' ? (
                   <>
@@ -633,8 +633,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                     readiness.eidCheck === opt.id
                       ? opt.id === 'not_visible'
                         ? 'bg-red-600 text-white border-red-600'
-                        : 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                        : 'bg-[#087E78] text-white border-[#087E78]'
+                      : 'bg-white text-[#536273] border-slate-300 hover:bg-[#EDF2EF]'
                   }`}
                 >
                   {opt.label}
@@ -644,20 +644,20 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           </div>
 
           {/* Add eSIM Availability */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div className="p-4 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-bold text-[#182635]">
                   2. &ldquo;Add eSIM&rdquo; Menu Availability
                 </div>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  Check <code className="font-mono text-slate-800">{paths.addEsim}</code>. Is the option to add/download an eSIM visible?
+                <p className="text-xs text-[#536273] mt-0.5">
+                  Check <code className="font-mono text-[#182635]">{paths.addEsim}</code>. Is the option to add/download an eSIM visible?
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopy('add-esim-path', paths.addEsim)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#536273] hover:text-[#182635] bg-white border border-[#DFE5E1] rounded-lg cursor-pointer"
               >
                 {copiedKey === 'add-esim-path' ? (
                   <>
@@ -694,8 +694,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                     readiness.addEsimCheck === opt.id
                       ? opt.id === 'missing'
                         ? 'bg-red-600 text-white border-red-600'
-                        : 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                        : 'bg-[#087E78] text-white border-[#087E78]'
+                      : 'bg-white text-[#536273] border-slate-300 hover:bg-[#EDF2EF]'
                   }`}
                 >
                   {opt.label}
@@ -705,13 +705,13 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           </div>
 
           {/* Carrier-Lock Verification */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div className="p-4 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-bold text-[#182635]">
                   3. Carrier-Lock Verification
                 </div>
-                <p className="text-xs text-slate-600 mt-0.5">
+                <p className="text-xs text-[#536273] mt-0.5">
                   {isIos
                     ? `Check ${paths.carrierLockCheck} and verify it says "No SIM restrictions".`
                     : `Check ${paths.carrierLockCheck} or confirm directly with your home carrier in ${homeName}.`}
@@ -720,7 +720,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
               <button
                 type="button"
                 onClick={() => handleCopy('lock-path', paths.carrierLockCheck)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#536273] hover:text-[#182635] bg-white border border-[#DFE5E1] rounded-lg cursor-pointer"
               >
                 {copiedKey === 'lock-path' ? (
                   <>
@@ -758,8 +758,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                     readiness.carrierLockCheck === opt.id
                       ? opt.id === 'locked'
                         ? 'bg-red-600 text-white border-red-600'
-                        : 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                        : 'bg-[#087E78] text-white border-[#087E78]'
+                      : 'bg-white text-[#536273] border-slate-300 hover:bg-[#EDF2EF]'
                   }`}
                 >
                   {opt.label}
@@ -770,8 +770,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
         </div>
 
         {/* Official Manufacturer & Provider Compatibility References */}
-        <div className="pt-2 border-t border-slate-200 space-y-2.5">
-          <div className="text-xs font-bold text-slate-700">
+        <div className="pt-2 border-t border-[#DFE5E1] space-y-2.5">
+          <div className="text-xs font-bold text-[#536273]">
             Official Manufacturer &amp; Provider Compatibility References
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -781,17 +781,17 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                 href={ref.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition-colors flex items-start justify-between gap-2 group"
+                className="p-3 rounded-xl border border-[#DFE5E1] hover:border-[#C9DED8] hover:bg-[#E8F2EF]/60 transition-colors flex items-start justify-between gap-2 group"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-blue-700 group-hover:text-blue-900">
+                  <div className="text-xs font-bold text-[#087E78] group-hover:text-[#05524C]">
                     {ref.label}
                   </div>
-                  <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                  <p className="text-[11px] text-[#536273] mt-0.5 leading-relaxed">
                     {ref.description}
                   </p>
                 </div>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 shrink-0 mt-0.5" />
+                <ExternalLink className="w-3.5 h-3.5 text-[#788593] group-hover:text-[#087E78] shrink-0 mt-0.5" />
               </a>
             ))}
           </div>
@@ -803,17 +803,17 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
       {/* ===================================================================== */}
       <section
         id="readiness-check-B"
-        className="border border-slate-200 rounded-2xl bg-white p-5 sm:p-6 space-y-4"
+        className="border border-[#DFE5E1] rounded-2xl bg-white p-5 sm:p-6 space-y-4"
       >
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-200 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#DFE5E1] pb-4">
           <div>
-            <div className="text-xs font-mono font-semibold text-blue-700">
+            <div className="text-xs font-mono font-semibold text-[#087E78]">
               Check B
             </div>
-            <h3 className="text-lg font-bold text-slate-950">
+            <h3 className="text-lg font-bold text-[#182635]">
               Internet Readiness for eSIM Download
             </h3>
-            <p className="text-sm text-slate-600 mt-0.5">
+            <p className="text-sm text-[#536273] mt-0.5">
               Downloading an eSIM profile requires an active, stable internet connection to communicate with your provider’s SM-DP+ provisioning server.
             </p>
           </div>
@@ -821,7 +821,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
         </div>
 
         <div className="space-y-3">
-          <span className="block text-sm font-semibold text-slate-800">
+          <span className="block text-sm font-semibold text-[#182635]">
             What internet connection will you use to install the travel eSIM?
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="radiogroup" aria-label="Internet connection status">
@@ -866,18 +866,18 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                         ? 'bg-red-50 border-red-400 text-red-950'
                         : opt.id === 'airport_or_weak'
                         ? 'bg-amber-50 border-amber-400 text-amber-950'
-                        : 'bg-blue-50 border-blue-600 text-blue-950'
-                      : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                        : 'bg-[#E8F2EF] border-[#087E78] text-[#182635]'
+                      : 'bg-white border-[#DFE5E1] hover:border-slate-300 hover:bg-[#F5F6F3]'
                   }`}
                 >
                   <div className="text-xs sm:text-sm font-bold">{opt.title}</div>
-                  <div className="text-xs text-slate-600 mt-0.5">{opt.sub}</div>
+                  <div className="text-xs text-[#536273] mt-0.5">{opt.sub}</div>
                 </button>
               );
             })}
           </div>
 
-          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
+          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 cursor-pointer">
             <input
               id="readiness-internet-understand"
               type="checkbox"
@@ -888,9 +888,9 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   understandsInternetNeed: e.target.checked,
                 })
               }
-              className="mt-0.5 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+              className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#087E78] focus:ring-[#087E78]"
             />
-            <span className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <span className="text-xs sm:text-sm text-[#536273] leading-relaxed">
               I understand an active internet connection is required to download an eSIM, and I will not wait until reaching the airport or {destName} without reliable Wi-Fi.
             </span>
           </label>
@@ -916,19 +916,19 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
       {/* ===================================================================== */}
       <section
         id="readiness-check-C"
-        className="border border-slate-200 rounded-2xl bg-white p-5 sm:p-6 space-y-5"
+        className="border border-[#DFE5E1] rounded-2xl bg-white p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-200 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#DFE5E1] pb-4">
           <div>
-            <div className="text-xs font-mono font-semibold text-blue-700">
+            <div className="text-xs font-mono font-semibold text-[#087E78]">
               Check C
             </div>
-            <h3 className="text-lg font-bold text-slate-950">
+            <h3 className="text-lg font-bold text-[#182635]">
               Installation Readiness &amp; Profile Verification
             </h3>
-            <p className="text-sm text-slate-600 mt-0.5">
+            <p className="text-sm text-[#536273] mt-0.5">
               Choose how {providerRef} delivers your eSIM and verify whether the downloaded profile appears in{' '}
-              <code className="font-mono text-xs text-slate-800">{paths.esimMenu}</code>.
+              <code className="font-mono text-xs text-[#182635]">{paths.esimMenu}</code>.
             </p>
           </div>
           <div className="shrink-0">{renderStatusInline(evaluation.checkCStatus)}</div>
@@ -936,7 +936,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
 
         {/* Installation Methods Comparison */}
         <div className="space-y-2.5">
-          <span className="block text-sm font-semibold text-slate-800">
+          <span className="block text-sm font-semibold text-[#182635]">
             Select your installation method
           </span>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3" role="radiogroup" aria-label="eSIM installation method">
@@ -972,12 +972,12 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   }
                   className={`p-3.5 text-left rounded-xl border transition-colors cursor-pointer space-y-1 ${
                     selected
-                      ? 'bg-blue-50 border-blue-600 text-blue-950'
-                      : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                      ? 'bg-[#E8F2EF] border-[#087E78] text-[#182635]'
+                      : 'bg-white border-[#DFE5E1] hover:border-slate-300 hover:bg-[#F5F6F3]'
                   }`}
                 >
                   <div className="text-sm font-bold">{method.title}</div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs text-[#536273] leading-relaxed">
                     {method.desc}
                   </p>
                 </button>
@@ -987,8 +987,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
         </div>
 
         {/* Profile Appears in Settings Question */}
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-          <div className="text-sm font-bold text-slate-900">
+        <div className="p-4 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 space-y-3">
+          <div className="text-sm font-bold text-[#182635]">
             Does the travel eSIM profile appear in {paths.esimMenu}?
           </div>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="eSIM profile presence in settings">
@@ -1013,8 +1013,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   readiness.profileInSettings === opt.id
                     ? opt.id === 'missing' || opt.id === 'error'
                       ? 'bg-red-600 text-white border-red-600'
-                      : 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                      : 'bg-[#087E78] text-white border-[#087E78]'
+                    : 'bg-white text-[#536273] border-slate-300 hover:bg-[#EDF2EF]'
                 }`}
               >
                 {opt.label}
@@ -1024,8 +1024,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
 
           {(readiness.profileInSettings === 'missing' ||
             readiness.profileInSettings === 'error') && (
-            <div className="pt-2 space-y-2 text-xs text-slate-700">
-              <div className="font-bold text-slate-900">
+            <div className="pt-2 space-y-2 text-xs text-[#536273]">
+              <div className="font-bold text-[#182635]">
                 Common installation failure causes:
               </div>
               <ul className="list-disc pl-5 space-y-1">
@@ -1037,7 +1037,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenTroubleshooting('unable_to_activate')}
-                className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2 cursor-pointer"
+                className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-[#087E78] hover:text-[#05524C] underline underline-offset-2 cursor-pointer"
               >
                 <Wrench className="w-3.5 h-3.5" />
                 <span>Open &ldquo;Unable to activate travel eSIM&rdquo; guide</span>
@@ -1058,7 +1058,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                 acknowledgedProfileWarning: e.target.checked,
               })
             }
-            className="mt-0.5 w-4 h-4 rounded border-amber-400 text-blue-600 focus:ring-blue-600"
+            className="mt-0.5 w-4 h-4 rounded border-amber-400 text-[#087E78] focus:ring-[#087E78]"
           />
           <span className="text-xs sm:text-sm text-amber-950 leading-relaxed">
             I understand I should <strong>never delete an installed eSIM profile</strong> to retry setup, and should not assume a QR code can be reused without contacting {providerRef}.
@@ -1085,17 +1085,17 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
       {/* ===================================================================== */}
       <section
         id="readiness-check-D"
-        className="border border-slate-200 rounded-2xl bg-white p-5 sm:p-6 space-y-5"
+        className="border border-[#DFE5E1] rounded-2xl bg-white p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-200 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#DFE5E1] pb-4">
           <div>
-            <div className="text-xs font-mono font-semibold text-blue-700">
+            <div className="text-xs font-mono font-semibold text-[#087E78]">
               Check D
             </div>
-            <h3 className="text-lg font-bold text-slate-950">
+            <h3 className="text-lg font-bold text-[#182635]">
               Activation Timing &amp; Destination Coverage Readiness
             </h3>
-            <p className="text-sm text-slate-600 mt-0.5">
+            <p className="text-sm text-[#536273] mt-0.5">
               Installing an eSIM downloads the profile onto your phone; activation starts your plan validity and cellular service according to {providerInfo.possessiveName} rules.
             </p>
           </div>
@@ -1104,8 +1104,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Reviewed provider instructions */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-            <div className="text-xs font-bold text-slate-900">
+          <div className="p-4 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 space-y-2.5">
+            <div className="text-xs font-bold text-[#182635]">
               1. Reviewed {providerInfo.possessiveName} activation guide?
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -1127,8 +1127,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   }
                   className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border cursor-pointer ${
                     readiness.reviewedProviderGuide === opt.id
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                      ? 'bg-[#087E78] text-white border-[#087E78]'
+                      : 'bg-white text-[#536273] border-slate-300 hover:bg-[#EDF2EF]'
                   }`}
                 >
                   {opt.label}
@@ -1138,8 +1138,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           </div>
 
           {/* Validity & timing */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-            <div className="text-xs font-bold text-slate-900">
+          <div className="p-4 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 space-y-2.5">
+            <div className="text-xs font-bold text-[#182635]">
               2. Confirmed when plan validity starts?
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -1161,8 +1161,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                   }
                   className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border cursor-pointer ${
                     readiness.confirmedValidityTiming === opt.id
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                      ? 'bg-[#087E78] text-white border-[#087E78]'
+                      : 'bg-white text-[#536273] border-slate-300 hover:bg-[#EDF2EF]'
                   }`}
                 >
                   {opt.label}
@@ -1172,8 +1172,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           </div>
 
           {/* Destination coverage */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-            <div className="text-xs font-bold text-slate-900">
+          <div className="p-4 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 space-y-2.5">
+            <div className="text-xs font-bold text-[#182635]">
               3. Confirmed {destName} is covered by this plan?
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -1198,8 +1198,8 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                     readiness.confirmedDestinationCoverage === opt.id
                       ? opt.id === 'not_covered'
                         ? 'bg-red-600 text-white border-red-600'
-                        : 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                        : 'bg-[#087E78] text-white border-[#087E78]'
+                      : 'bg-white text-[#536273] border-slate-300 hover:bg-[#EDF2EF]'
                   }`}
                 >
                   {opt.label}
@@ -1209,7 +1209,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           </div>
         </div>
 
-        <label className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
+        <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1]/80 cursor-pointer">
           <input
             id="readiness-understand-install-vs-activate"
             type="checkbox"
@@ -1220,9 +1220,9 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
                 understandsInstallVsActivation: e.target.checked,
               })
             }
-            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#087E78] focus:ring-[#087E78]"
           />
-          <span className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <span className="text-xs sm:text-sm text-[#536273] leading-relaxed">
             I understand that <strong>installing</strong> an eSIM before departure and <strong>activating</strong> it (or switching mobile data) are different steps, and I will follow {providerInfo.possessiveName} exact activation timing.
           </span>
         </label>
@@ -1260,7 +1260,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
         <button
           type="button"
           onClick={() => onOpenTroubleshooting('unable_to_activate')}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#536273] bg-white border border-slate-300 hover:bg-[#F5F6F3] rounded-xl transition-colors cursor-pointer"
         >
           <Wrench className="w-4 h-4" />
           <span>Open Travel Troubleshooting</span>
@@ -1270,7 +1270,7 @@ export const TravelReadinessCheck: React.FC<TravelReadinessCheckProps> = ({
           id="readiness-continue-setup-btn"
           type="button"
           onClick={onContinueToSetupGuide}
-          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-[#087E78] hover:bg-[#06665F] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
         >
           <BookOpen className="w-4 h-4" />
           <span>Continue to 8-Step Setup Guide</span>
