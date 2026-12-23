@@ -162,5 +162,10 @@ test('Privacy & cleanup implementation avoids IndexedDB name-matching deletion a
   }
   assert.match(legalSource, /one\.one\.one\.one\/cdn-cgi\/trace/);
   assert.match(legalSource, /never sends an email automatically/i);
-  assert.match(legalSource, /\[Placeholder/i);
+  assert.equal(
+    legalSource.includes('[Placeholder — Data Controller'),
+    false,
+    'Privacy Policy must not display internal placeholder heading'
+  );
+  assert.match(legalSource, /Operator Identity, Privacy Contact &amp; Hosting-Log Retention/);
 });
