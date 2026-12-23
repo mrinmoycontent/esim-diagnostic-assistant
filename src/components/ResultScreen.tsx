@@ -120,7 +120,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       case 'High':
         return 'bg-emerald-50 text-emerald-800 border-emerald-200';
       case 'Medium':
-        return 'bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]';
+        return 'bg-[#E8F2EF] text-[#087E78] border-[#C9DED8]';
       default:
         return 'bg-amber-50 text-amber-900 border-amber-200';
     }
@@ -143,7 +143,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       case 'info':
       default:
         return {
-          classes: 'bg-[#f3f2ed] text-[#475569] border-[#e4e2dc]',
+          classes: 'bg-[#EDF2EF] text-[#536273] border-[#DFE5E1]',
           label: 'Informational',
           Icon: Info,
         };
@@ -216,9 +216,9 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       case 'APN/configuration problem':
       case 'Roaming problem':
       case 'Mobile data configuration problem':
-        return 'bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]';
+        return 'bg-[#E8F2EF] text-[#087E78] border-[#C9DED8]';
       default:
-        return 'bg-[#f3f2ed] text-[#141e2e] border-[#e4e2dc]';
+        return 'bg-[#EDF2EF] text-[#182635] border-[#DFE5E1]';
     }
   };
 
@@ -227,43 +227,43 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       {/* 1. Reported Problem & Session Context */}
       <section
         aria-labelledby="result-reported-problem-heading"
-        className="bg-white rounded-xl border border-[#e4e2dc] p-5 sm:p-6"
+        className="bg-white rounded-xl border border-[#DFE5E1] p-5 sm:p-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#e4e2dc]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#DFE5E1]">
           <h2
             id="result-reported-problem-heading"
-            className="text-xs font-bold uppercase tracking-wider text-[#0f766e]"
+            className="text-xs font-bold uppercase tracking-wider text-[#087E78]"
           >
             1. Reported Problem &amp; Context
           </h2>
-          <span className="inline-flex items-center gap-1.5 text-xs text-[#475569]">
-            <MapPin className="w-3.5 h-3.5 text-[#0f766e]" />
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#536273]">
+            <MapPin className="w-3.5 h-3.5 text-[#087E78]" />
             <span>{getLocationLabel()}</span>
           </span>
         </div>
 
         <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
           <div>
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-0.5">
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-[#788593] mb-0.5">
               Device
             </dt>
-            <dd className="font-bold text-[#141e2e]">
+            <dd className="font-bold text-[#182635]">
               {model || brandMeta.name} ({brandMeta.osName})
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-0.5">
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-[#788593] mb-0.5">
               Provider / Carrier
             </dt>
-            <dd className="font-bold text-[#141e2e]">
+            <dd className="font-bold text-[#182635]">
               {providerDisplayName} ({providerCountryLabel})
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-0.5">
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-[#788593] mb-0.5">
               Selected Symptom
             </dt>
-            <dd className="font-bold text-[#141e2e]">{issueMeta.title}</dd>
+            <dd className="font-bold text-[#182635]">{issueMeta.title}</dd>
           </div>
         </dl>
       </section>
@@ -271,10 +271,10 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       {/* 2. Assessment & 3. Supporting Evidence */}
       <section
         aria-labelledby="result-assessment-heading"
-        className="bg-white rounded-xl border border-[#e4e2dc] p-6 sm:p-7 space-y-6"
+        className="bg-white rounded-xl border border-[#DFE5E1] p-6 sm:p-7 space-y-6"
       >
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] block mb-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#087E78] block mb-2">
             2. Assessment
           </span>
 
@@ -304,32 +304,32 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
           <h1
             id="result-assessment-heading"
-            className="text-2xl sm:text-3xl font-extrabold text-[#141e2e] tracking-tight mb-2.5"
+            className="text-2xl sm:text-3xl font-extrabold text-[#182635] tracking-tight mb-2.5"
           >
             {evaluation.title}
           </h1>
 
-          <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#536273] leading-relaxed">
             {evaluation.summaryReason}
           </p>
 
-          <p className="text-xs text-[#64748b] mt-2">
+          <p className="text-xs text-[#788593] mt-2">
             Rule-based assessment derived from your responses and reference rules — not an independently confirmed carrier fault diagnosis.
           </p>
         </div>
 
         {/* Why This Was Assessed */}
-        <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc]">
-          <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider mb-2">
+        <div className="bg-[#F5F6F3] rounded-lg p-4 border border-[#DFE5E1]">
+          <h3 className="text-xs font-bold text-[#182635] uppercase tracking-wider mb-2">
             Assessment Basis
           </h3>
           <ul className="space-y-1.5">
             {evaluation.whyIdentified.map((reason, idx) => (
               <li
                 key={idx}
-                className="text-xs sm:text-sm text-[#475569] flex items-start gap-2.5"
+                className="text-xs sm:text-sm text-[#536273] flex items-start gap-2.5"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#0f766e] shrink-0 mt-2" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#087E78] shrink-0 mt-2" />
                 <span className="leading-relaxed">{reason}</span>
               </li>
             ))}
@@ -337,29 +337,29 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         </div>
 
         {/* 3. Supporting Evidence (User-Reported vs Provider-Documented vs Possible Causes) */}
-        <div className="pt-4 border-t border-[#e4e2dc] space-y-4">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+        <div className="pt-4 border-t border-[#DFE5E1] space-y-4">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#087E78]">
             3. Supporting Evidence &amp; Reference Parameters
           </h2>
 
           {(confirmedFacts.length > 0 || possibleCauses.length > 0) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {confirmedFacts.length > 0 && (
-                <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc] border-l-4 border-l-emerald-700">
+                <div className="bg-[#F5F6F3] rounded-lg p-4 border border-[#DFE5E1] border-l-4 border-l-emerald-700">
                   <div className="flex items-center gap-2 mb-1">
                     <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                    <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider">
+                    <h3 className="text-xs font-bold text-[#182635] uppercase tracking-wider">
                       Customer-Reported Facts
                     </h3>
                   </div>
-                  <p className="text-[11px] text-[#64748b] mb-2.5">
+                  <p className="text-[11px] text-[#788593] mb-2.5">
                     Directly supplied in your answers. Unanswered items are never assumed confirmed.
                   </p>
                   <ul className="space-y-1.5">
                     {confirmedFacts.map((fact, idx) => (
                       <li
                         key={idx}
-                        className="text-xs text-[#141e2e] flex items-start gap-2"
+                        className="text-xs text-[#182635] flex items-start gap-2"
                       >
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 shrink-0 mt-1.5" />
                         <span className="leading-relaxed">{fact}</span>
@@ -370,21 +370,21 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               )}
 
               {possibleCauses.length > 0 && (
-                <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc] border-l-4 border-l-amber-600">
+                <div className="bg-[#F5F6F3] rounded-lg p-4 border border-[#DFE5E1] border-l-4 border-l-amber-600">
                   <div className="flex items-center gap-2 mb-1">
                     <HelpCircle className="w-4 h-4 text-amber-700 shrink-0" />
-                    <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider">
+                    <h3 className="text-xs font-bold text-[#182635] uppercase tracking-wider">
                       Possible Causes (Needs Verification)
                     </h3>
                   </div>
-                  <p className="text-[11px] text-[#64748b] mb-2.5">
+                  <p className="text-[11px] text-[#788593] mb-2.5">
                     Unconfirmed explanations to check in the steps below — not verified faults.
                   </p>
                   <ul className="space-y-1.5">
                     {possibleCauses.map((cause, idx) => (
                       <li
                         key={idx}
-                        className="text-xs text-[#141e2e] flex items-start gap-2"
+                        className="text-xs text-[#182635] flex items-start gap-2"
                       >
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0 mt-1.5" />
                         <span className="leading-relaxed">{cause}</span>
@@ -397,23 +397,23 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           )}
 
           {providerVerifiedFacts.length > 0 && (
-            <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc] border-l-4 border-l-[#0f766e]">
+            <div className="bg-[#F5F6F3] rounded-lg p-4 border border-[#DFE5E1] border-l-4 border-l-[#087E78]">
               <div className="flex items-center gap-2 mb-1">
-                <Info className="w-4 h-4 text-[#0f766e] shrink-0" />
-                <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider">
+                <Info className="w-4 h-4 text-[#087E78] shrink-0" />
+                <h3 className="text-xs font-bold text-[#182635] uppercase tracking-wider">
                   Provider-Documented Policies &amp; References
                 </h3>
               </div>
-              <p className="text-[11px] text-[#64748b] mb-2.5">
+              <p className="text-[11px] text-[#788593] mb-2.5">
                 Official timeframes, recovery rules, APN guidance, and roaming rules verified (or explicitly flagged as unpublished) for {providerDisplayName}.
               </p>
               <ul className="space-y-1.5">
                 {providerVerifiedFacts.map((fact, idx) => (
                   <li
                     key={idx}
-                    className="text-xs text-[#141e2e] flex items-start gap-2"
+                    className="text-xs text-[#182635] flex items-start gap-2"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0f766e] shrink-0 mt-1.5" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#087E78] shrink-0 mt-1.5" />
                     <span className="leading-relaxed">{fact}</span>
                   </li>
                 ))}
@@ -423,20 +423,20 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
           {/* Reference Spec Grid */}
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2">
-            <div className="p-3 bg-[#f3f2ed] rounded-lg border border-[#e4e2dc]">
-              <dt className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] mb-1">
+            <div className="p-3 bg-[#EDF2EF] rounded-lg border border-[#DFE5E1]">
+              <dt className="text-[#788593] font-bold uppercase tracking-wider text-[10px] mb-1">
                 Host Core Network
               </dt>
-              <dd className="text-[#141e2e] font-semibold truncate">
+              <dd className="text-[#182635] font-semibold truncate">
                 {providerMeta.hostNetwork || 'Standard Carrier'}
               </dd>
             </div>
 
             <div
-              className="p-3 bg-[#f3f2ed] rounded-lg border border-[#e4e2dc]"
+              className="p-3 bg-[#EDF2EF] rounded-lg border border-[#DFE5E1]"
               title={providerMeta.apnNote || undefined}
             >
-              <dt className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] mb-1">
+              <dt className="text-[#788593] font-bold uppercase tracking-wider text-[10px] mb-1">
                 {session.problem === 'cant_install' ||
                 session.problem === 'qr_code_error' ||
                 session.problem === 'wont_activate'
@@ -451,7 +451,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                         : 'Unverified'
                     })`}
               </dt>
-              <dd className="text-[#141e2e] font-semibold truncate font-mono">
+              <dd className="text-[#182635] font-semibold truncate font-mono">
                 {session.problem === 'cant_install' ||
                 session.problem === 'qr_code_error' ||
                 session.problem === 'wont_activate'
@@ -467,13 +467,13 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             </div>
 
             <div
-              className="p-3 bg-[#f3f2ed] rounded-lg border border-[#e4e2dc]"
+              className="p-3 bg-[#EDF2EF] rounded-lg border border-[#DFE5E1]"
               title={providerMeta.roamingProfile?.nationalRoamingNote || undefined}
             >
-              <dt className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] mb-1">
+              <dt className="text-[#788593] font-bold uppercase tracking-wider text-[10px] mb-1">
                 Data Roaming Req.
               </dt>
-              <dd className="text-[#141e2e] font-semibold">
+              <dd className="text-[#182635] font-semibold">
                 {isTravelProvider
                   ? 'YES (Travel eSIM)'
                   : isManualProvider
@@ -489,11 +489,11 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               </dd>
             </div>
 
-            <div className="p-3 bg-[#f3f2ed] rounded-lg border border-[#e4e2dc]">
-              <dt className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] mb-1">
+            <div className="p-3 bg-[#EDF2EF] rounded-lg border border-[#DFE5E1]">
+              <dt className="text-[#788593] font-bold uppercase tracking-wider text-[10px] mb-1">
                 VoLTE Calling
               </dt>
-              <dd className="text-[#141e2e] font-semibold">
+              <dd className="text-[#182635] font-semibold">
                 {providerMeta.volteRequired ? 'Mandatory (Post-3G)' : 'Recommended'}
               </dd>
             </div>
@@ -560,38 +560,38 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       {primaryRecommendedStep && (
         <section
           aria-labelledby="result-recommended-action-heading"
-          className="bg-white rounded-xl border border-[#e4e2dc] border-l-4 border-l-[#0f766e] p-5 sm:p-6"
+          className="bg-white rounded-xl border border-[#DFE5E1] border-l-4 border-l-[#087E78] p-5 sm:p-6"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] block mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#087E78] block mb-1">
                 4. Recommended Next Action (Step 1)
               </span>
               <h2
                 id="result-recommended-action-heading"
-                className="text-base sm:text-lg font-bold text-[#141e2e] mb-1.5"
+                className="text-base sm:text-lg font-bold text-[#182635] mb-1.5"
               >
                 {primaryRecommendedStep.title}
               </h2>
-              <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#536273] leading-relaxed">
                 {primaryRecommendedStep.whatToCheck}
               </p>
               {primaryRecommendedStep.devicePath && (
-                <div className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] bg-[#f3f2ed] text-[#141e2e] px-2.5 py-1 rounded border border-[#e4e2dc] max-w-full overflow-x-auto">
-                  <span className="text-[#0f766e] font-bold">Path:</span>{' '}
+                <div className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] bg-[#EDF2EF] text-[#182635] px-2.5 py-1 rounded border border-[#DFE5E1] max-w-full overflow-x-auto">
+                  <span className="text-[#087E78] font-bold">Path:</span>{' '}
                   {primaryRecommendedStep.devicePath}
                 </div>
               )}
             </div>
 
-            <div className="bg-[#faf9f6] rounded-lg border border-[#e4e2dc] p-4">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#141e2e] block mb-1">
+            <div className="bg-[#F5F6F3] rounded-lg border border-[#DFE5E1] p-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#182635] block mb-1">
                 5. Expected Outcome to Observe
               </span>
-              <p className="text-xs sm:text-sm text-[#475569] leading-relaxed mb-2">
+              <p className="text-xs sm:text-sm text-[#536273] leading-relaxed mb-2">
                 {primaryRecommendedStep.expectedResult}
               </p>
-              <p className="text-[11px] text-[#64748b]">
+              <p className="text-[11px] text-[#788593]">
                 Verify this change directly on your phone before assuming the issue is resolved.
               </p>
             </div>
@@ -609,16 +609,16 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       </div>
 
       {/* Customer Safety Guideline Banner */}
-      <div className="p-4 bg-[#f3f2ed] border border-[#e4e2dc] rounded-xl flex items-start gap-3 text-xs text-[#141e2e]">
-        <ShieldCheck className="w-4 h-4 text-[#0f766e] shrink-0 mt-0.5" />
+      <div className="p-4 bg-[#EDF2EF] border border-[#DFE5E1] rounded-xl flex items-start gap-3 text-xs text-[#182635]">
+        <ShieldCheck className="w-4 h-4 text-[#087E78] shrink-0 mt-0.5" />
         <div>
           <strong className="font-bold block mb-0.5">
             Profile Safety Rules:
           </strong>
-          <ul className="text-[#475569] list-disc list-inside space-y-0.5 leading-relaxed">
+          <ul className="text-[#536273] list-disc list-inside space-y-0.5 leading-relaxed">
             {!shouldShowDoNotDeleteWarning && (
               <li>
-                <strong className="text-[#141e2e]">{SAFE_DEFAULT_DELETE_WARNING}</strong>
+                <strong className="text-[#182635]">{SAFE_DEFAULT_DELETE_WARNING}</strong>
               </li>
             )}
             <li>
@@ -632,20 +632,20 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       <section aria-labelledby="result-troubleshooting-heading">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] block mb-0.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#087E78] block mb-0.5">
               6. Further Troubleshooting Sequence
             </span>
             <h2
               id="result-troubleshooting-heading"
-              className="text-lg sm:text-xl font-extrabold text-[#141e2e]"
+              className="text-lg sm:text-xl font-extrabold text-[#182635]"
             >
               Step-by-Step Verification Plan
             </h2>
-            <p className="text-xs text-[#475569] mt-0.5">
+            <p className="text-xs text-[#536273] mt-0.5">
               Tailored for {model || brandMeta.name} on {providerDisplayName}.
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#141e2e] bg-white px-3 py-1 rounded-md border border-[#e4e2dc] tabular-nums">
+          <span className="text-xs font-semibold text-[#182635] bg-white px-3 py-1 rounded-md border border-[#DFE5E1] tabular-nums">
             {Object.values(completedSteps).filter(Boolean).length} / {planSteps.length} Checked
           </span>
         </div>
@@ -658,8 +658,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                 key={step.stepNumber}
                 className={`p-5 rounded-xl border transition-colors ${
                   isDone
-                    ? 'bg-[#f3f2ed] border-[#e4e2dc] opacity-85'
-                    : 'bg-white border-[#e4e2dc]'
+                    ? 'bg-[#EDF2EF] border-[#DFE5E1] opacity-85'
+                    : 'bg-white border-[#DFE5E1]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
@@ -671,8 +671,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                       aria-pressed={isDone}
                       className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 transition-colors cursor-pointer ${
                         isDone
-                          ? 'bg-[#0f766e] text-white'
-                          : 'bg-[#f3f2ed] text-[#141e2e] hover:bg-[#eceae3] border border-slate-300'
+                          ? 'bg-[#087E78] text-white'
+                          : 'bg-[#EDF2EF] text-[#182635] hover:bg-[#E4EBE7] border border-slate-300'
                       }`}
                       title={isDone ? 'Mark as incomplete' : 'Mark step checked'}
                     >
@@ -681,7 +681,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
                     <h3
                       className={`text-sm sm:text-base font-bold ${
-                        isDone ? 'text-slate-500 line-through' : 'text-[#141e2e]'
+                        isDone ? 'text-[#788593] line-through' : 'text-[#182635]'
                       }`}
                     >
                       {step.title}
@@ -691,21 +691,21 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
                 <div className="space-y-2.5 text-xs sm:text-sm pl-0 sm:pl-10">
                   <div>
-                    <span className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] block mb-0.5">
+                    <span className="text-[#788593] font-bold uppercase tracking-wider text-[10px] block mb-0.5">
                       1. Action / Check:
                     </span>
-                    <p className="text-[#141e2e] leading-relaxed font-medium">
+                    <p className="text-[#182635] leading-relaxed font-medium">
                       {step.whatToCheck}
                     </p>
                   </div>
 
                   {step.devicePath && (
                     <div className="py-0.5">
-                      <span className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] block mb-1">
+                      <span className="text-[#788593] font-bold uppercase tracking-wider text-[10px] block mb-1">
                         2. Device Settings Path:
                       </span>
-                      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] bg-[#f3f2ed] text-[#141e2e] px-3 py-1.5 rounded-md border border-[#e4e2dc] font-semibold max-w-full overflow-x-auto">
-                        <span className="text-[#0f766e] font-bold">Path:</span>{' '}
+                      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] bg-[#EDF2EF] text-[#182635] px-3 py-1.5 rounded-md border border-[#DFE5E1] font-semibold max-w-full overflow-x-auto">
+                        <span className="text-[#087E78] font-bold">Path:</span>{' '}
                         {step.devicePath}
                       </div>
                     </div>
@@ -713,7 +713,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
                   {step.copyableValue && (
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      <code className="px-3 py-1 bg-[#f0fdfa] border border-[#99f6e4] rounded-md text-[#134e4a] font-mono text-xs font-bold">
+                      <code className="px-3 py-1 bg-[#E8F2EF] border border-[#C9DED8] rounded-md text-[#05524C] font-mono text-xs font-bold">
                         {step.copyableValue}
                       </code>
                       <button
@@ -722,7 +722,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                         onClick={() =>
                           handleCopy(step.copyableValue!, `step-${step.stepNumber}`)
                         }
-                        className="inline-flex items-center gap-1 px-3 py-1 bg-[#f3f2ed] hover:bg-[#eceae3] text-[#141e2e] border border-[#e4e2dc] text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1 bg-[#EDF2EF] hover:bg-[#E4EBE7] text-[#182635] border border-[#DFE5E1] text-xs font-semibold rounded-md transition-colors cursor-pointer"
                       >
                         {copiedKey === `step-${step.stepNumber}` ? (
                           <>
@@ -731,7 +731,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                           </>
                         ) : (
                           <>
-                            <Copy className="w-3.5 h-3.5 text-slate-500" />
+                            <Copy className="w-3.5 h-3.5 text-[#788593]" />
                             <span>Copy {step.copyableLabel || 'Value'}</span>
                           </>
                         )}
@@ -740,10 +740,10 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                   )}
 
                   <div className="pt-1">
-                    <span className="text-[#64748b] font-bold uppercase tracking-wider text-[10px] block mb-0.5">
+                    <span className="text-[#788593] font-bold uppercase tracking-wider text-[10px] block mb-0.5">
                       3. Expected Observation:
                     </span>
-                    <p className="text-[#475569] leading-relaxed">
+                    <p className="text-[#536273] leading-relaxed">
                       {step.expectedResult}
                     </p>
                   </div>
@@ -777,13 +777,13 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       {/* 7. Carrier Escalation Guidance & Provider Contacts */}
       <section aria-labelledby="result-escalation-heading" className="space-y-6">
         {evaluation.escalationMessage && (
-          <div className="bg-white rounded-xl p-6 sm:p-7 border border-[#e4e2dc]">
-            <div className="flex items-center gap-2.5 mb-3 text-[#141e2e]">
-              <div className="w-8 h-8 rounded-lg bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] flex items-center justify-center shrink-0">
+          <div className="bg-white rounded-xl p-6 sm:p-7 border border-[#DFE5E1]">
+            <div className="flex items-center gap-2.5 mb-3 text-[#182635]">
+              <div className="w-8 h-8 rounded-lg bg-[#E8F2EF] border border-[#C9DED8] text-[#087E78] flex items-center justify-center shrink-0">
                 <MessageSquare className="w-4 h-4" />
               </div>
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] block">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#087E78] block">
                   7. Carrier Escalation Guidance
                 </span>
                 <h2 id="result-escalation-heading" className="text-base font-bold">
@@ -793,17 +793,17 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             </div>
 
             {evaluation.whenToEscalate && (
-              <div className="mb-3 text-xs text-[#475569] bg-[#faf9f6] p-3.5 rounded-lg border border-[#e4e2dc]">
-                <strong className="text-[#141e2e] block font-semibold mb-0.5">
+              <div className="mb-3 text-xs text-[#536273] bg-[#F5F6F3] p-3.5 rounded-lg border border-[#DFE5E1]">
+                <strong className="text-[#182635] block font-semibold mb-0.5">
                   When to Escalate:
                 </strong>
                 <p className="leading-relaxed">{evaluation.whenToEscalate}</p>
               </div>
             )}
 
-            <div className="bg-[#faf9f6] text-[#141e2e] p-4 rounded-lg border border-slate-300 font-mono text-xs leading-relaxed">
-              <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[#e4e2dc] text-[11px] text-[#475569] font-sans">
-                <span className="font-semibold text-[#141e2e]">
+            <div className="bg-[#F5F6F3] text-[#182635] p-4 rounded-lg border border-slate-300 font-mono text-xs leading-relaxed">
+              <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[#DFE5E1] text-[11px] text-[#536273] font-sans">
+                <span className="font-semibold text-[#182635]">
                   Support Summary to Copy
                 </span>
                 <button
@@ -812,7 +812,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                   onClick={() =>
                     handleCopy(evaluation.escalationMessage!, 'escalation-msg')
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#EDF2EF] border border-slate-300 text-[#182635] text-xs font-semibold rounded-md transition-colors cursor-pointer"
                 >
                   {copiedKey === 'escalation-msg' ? (
                     <>
@@ -821,13 +821,13 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-slate-500" />
+                      <Copy className="w-3.5 h-3.5 text-[#788593]" />
                       <span>Copy Message</span>
                     </>
                   )}
                 </button>
               </div>
-              <p className="text-[#141e2e] whitespace-pre-wrap">
+              <p className="text-[#182635] whitespace-pre-wrap">
                 &ldquo;{evaluation.escalationMessage}&rdquo;
               </p>
             </div>
@@ -841,10 +841,10 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         />
 
         {evaluation.preventionAdvice && (
-          <div className="p-4 bg-[#faf9f6] border border-[#e4e2dc] rounded-xl flex items-start gap-3 text-xs text-[#475569]">
-            <ShieldCheck className="w-4 h-4 text-[#0f766e] shrink-0 mt-0.5" />
+          <div className="p-4 bg-[#F5F6F3] border border-[#DFE5E1] rounded-xl flex items-start gap-3 text-xs text-[#536273]">
+            <ShieldCheck className="w-4 h-4 text-[#087E78] shrink-0 mt-0.5" />
             <div>
-              <strong className="text-[#141e2e] font-semibold block mb-0.5">
+              <strong className="text-[#182635] font-semibold block mb-0.5">
                 Preventive Guidance:
               </strong>
               <p className="leading-relaxed">{evaluation.preventionAdvice}</p>
@@ -854,13 +854,13 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       </section>
 
       {/* Bottom Action Footer Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-6 border-t border-[#e4e2dc]">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-6 border-t border-[#DFE5E1]">
         <div className="flex flex-wrap items-center gap-2">
           <button
             id="edit-answers-btn"
             type="button"
             onClick={onEditAnswers}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-white hover:bg-[#EDF2EF] border border-slate-300 text-[#182635] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>Edit Answers</span>
@@ -870,7 +870,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             id="start-over-btn"
             type="button"
             onClick={onTryAgain}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-white hover:bg-[#EDF2EF] border border-slate-300 text-[#182635] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Start New Diagnosis</span>
@@ -881,7 +881,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               id="result-connectivity-test-btn"
               type="button"
               onClick={onOpenConnectivityTest}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-[#f0fdfa] hover:bg-teal-100/70 border border-[#99f6e4] text-[#0f766e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] bg-[#E8F2EF] hover:bg-[#C9DED8]/60 border border-[#C9DED8] text-[#087E78] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
               <Activity className="w-4 h-4" />
               <span>Test Internet Connectivity</span>
@@ -893,7 +893,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           id="open-report-btn"
           type="button"
           onClick={onOpenReport}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-[#0f766e] hover:bg-[#115e59] active:bg-[#134e4a] text-white text-sm font-bold rounded-lg transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-[#087E78] hover:bg-[#06665F] active:bg-[#05524C] text-white text-sm font-bold rounded-lg transition-colors cursor-pointer"
         >
           <FileText className="w-4 h-4" />
           <span>View Technical Diagnostic Audit Report</span>

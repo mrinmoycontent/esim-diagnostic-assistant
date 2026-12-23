@@ -48,8 +48,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navLinkClass = (active: boolean) =>
     `inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
       active
-        ? 'bg-[#0f766e] text-white border-[#0f766e]'
-        : 'bg-white text-slate-700 border-[#e4e2dc] hover:bg-[#f3f2ed] hover:text-slate-900'
+        ? 'bg-[#087E78] text-white border-[#087E78]'
+        : 'bg-white text-[#536273] border-[#DFE5E1] hover:bg-[#EDF2EF] hover:text-[#182635]'
     }`;
 
   const handleMobileAction = (action?: () => void) => {
@@ -58,7 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-[#e4e2dc] no-print">
+    <header className="sticky top-0 z-40 bg-white border-b border-[#DFE5E1] no-print">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         {/* Brand / Logo */}
         <button
@@ -70,15 +70,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           }}
           className="flex items-center gap-3 text-left focus-visible:outline-none rounded-lg py-1 pr-2 cursor-pointer min-w-0"
         >
-          <div className="w-9 h-9 rounded-lg bg-[#0f766e] flex items-center justify-center text-white shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-[#087E78] flex items-center justify-center text-white shrink-0">
             <Smartphone className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <span className="font-bold text-[#141e2e] tracking-tight text-sm sm:text-base block truncate">
+            <span className="font-bold text-[#182635] tracking-tight text-sm sm:text-base block truncate">
               eSIM Diagnostic Assistant
             </span>
-            <p className="text-xs text-[#64748b] hidden sm:block truncate">
-              Rule-Based eSIM Troubleshooting &amp; Travel Guide
+            <p className="text-xs text-[#536273] hidden sm:block truncate">
+              Clear guidance for eSIM setup, connectivity and travel.
             </p>
           </div>
         </button>
@@ -152,10 +152,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               id="nav-restart-btn"
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-[#f3f2ed] rounded-lg transition-colors border border-[#e4e2dc] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#536273] hover:text-[#182635] hover:bg-[#EDF2EF] rounded-lg transition-colors border border-[#DFE5E1] whitespace-nowrap shrink-0 cursor-pointer"
               title="Return to home and reset current diagnostic session"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#788593]" />
               <span>{isTravelMode ? 'Home' : 'Restart'}</span>
             </button>
           )}
@@ -171,7 +171,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setMobileMenuOpen(false);
                 onReset();
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-[#e4e2dc] hover:bg-[#f3f2ed] rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-[#536273] bg-white border border-[#DFE5E1] hover:bg-[#EDF2EF] rounded-lg cursor-pointer"
               aria-label="Restart or return home"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -186,7 +186,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-primary-nav"
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open navigation menu'}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#e4e2dc] bg-white text-slate-700 hover:bg-[#f3f2ed] cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#DFE5E1] bg-white text-[#536273] hover:bg-[#EDF2EF] cursor-pointer"
           >
             {mobileMenuOpen ? (
               <X className="w-5 h-5" />
@@ -202,7 +202,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <nav
           id="mobile-primary-nav"
           aria-label="Mobile navigation"
-          className="md:hidden border-t border-[#e4e2dc] bg-[#faf9f6] px-4 py-3 space-y-2"
+          className="md:hidden border-t border-[#DFE5E1] bg-[#F5F6F3] px-4 py-3 space-y-2"
         >
           <div className="grid grid-cols-1 gap-2">
             {onStartDiagnosis && (

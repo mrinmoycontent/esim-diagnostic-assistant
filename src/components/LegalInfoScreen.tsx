@@ -5,7 +5,6 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
-  ExternalLink,
   FileText,
   Info,
   Mail,
@@ -82,7 +81,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
           id="legal-back-home-btn"
           type="button"
           onClick={onBackToHome}
-          className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] bg-white hover:bg-[#f3f2ed] text-slate-700 font-semibold text-xs sm:text-sm rounded-lg border border-[#e4e2dc] cursor-pointer"
+          className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] bg-white hover:bg-[#EDF2EF] text-[#536273] font-semibold text-xs sm:text-sm rounded-lg border border-[#DFE5E1] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Home</span>
@@ -112,8 +111,8 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
                 onClick={() => onNavigatePage(tab)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#0f766e] text-white border-[#0f766e]'
-                    : 'bg-white text-slate-700 border-[#e4e2dc] hover:bg-[#f3f2ed]'
+                    ? 'bg-[#087E78] text-white border-[#087E78]'
+                    : 'bg-white text-[#536273] border-[#DFE5E1] hover:bg-[#EDF2EF]'
                 }`}
               >
                 {labels[tab]}
@@ -123,26 +122,26 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
         </div>
       </div>
 
-      <article className="bg-white rounded-xl border border-[#e4e2dc] p-6 sm:p-8 space-y-6 text-[#141e2e]">
+      <article className="bg-white rounded-xl border border-[#DFE5E1] p-6 sm:p-8 space-y-6 text-[#182635]">
         {/* ======================== ABOUT ======================== */}
         {page === 'about' && (
           <>
-            <header className="border-b border-[#e4e2dc] pb-5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-2">
+            <header className="border-b border-[#DFE5E1] pb-5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#087E78] mb-2">
                 <Info className="w-4 h-4" />
                 <span>About This Application</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 About eSIM Diagnostic Assistant
               </h1>
-              <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+              <p className="text-sm text-[#536273] mt-2 leading-relaxed">
                 A structured, browser-based mobile support utility designed to help smartphone users understand, isolate, and troubleshoot common eSIM setup and connectivity problems.
               </p>
             </header>
 
-            <section className="space-y-5 text-sm text-[#475569] leading-relaxed">
+            <section className="space-y-5 text-sm text-[#536273] leading-relaxed">
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   What eSIM Diagnostic Assistant Is &amp; Why It Exists
                 </h2>
                 <p>
@@ -151,7 +150,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   Who Can Use It
                 </h2>
                 <p>
@@ -160,7 +159,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   How the Rule-Based Diagnostic Engine Works
                 </h2>
                 <p>
@@ -169,7 +168,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   Supported Device Categories &amp; Provider Information
                 </h2>
                 <p>
@@ -178,8 +177,8 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                <div className="p-4 rounded-lg bg-[#faf9f6] border border-[#e4e2dc] space-y-1.5">
-                  <h3 className="text-sm font-bold text-[#141e2e]">
+                <div className="p-4 rounded-lg bg-[#F5F6F3] border border-[#DFE5E1] space-y-1.5">
+                  <h3 className="text-sm font-bold text-[#182635]">
                     Guided Troubleshooting &amp; Audit Reports
                   </h3>
                   <p className="text-xs leading-relaxed">
@@ -187,8 +186,8 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
                   </p>
                 </div>
 
-                <div className="p-4 rounded-lg bg-[#faf9f6] border border-[#e4e2dc] space-y-1.5">
-                  <h3 className="text-sm font-bold text-[#141e2e]">
+                <div className="p-4 rounded-lg bg-[#F5F6F3] border border-[#DFE5E1] space-y-1.5">
+                  <h3 className="text-sm font-bold text-[#182635]">
                     Travel eSIM Mode &amp; Readiness Checks
                   </h3>
                   <p className="text-xs leading-relaxed">
@@ -196,8 +195,8 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
                   </p>
                 </div>
 
-                <div className="p-4 rounded-lg bg-[#faf9f6] border border-[#e4e2dc] space-y-1.5">
-                  <h3 className="text-sm font-bold text-[#141e2e]">
+                <div className="p-4 rounded-lg bg-[#F5F6F3] border border-[#DFE5E1] space-y-1.5">
+                  <h3 className="text-sm font-bold text-[#182635]">
                     Internet Connectivity Testing
                   </h3>
                   <p className="text-xs leading-relaxed">
@@ -205,8 +204,8 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
                   </p>
                 </div>
 
-                <div className="p-4 rounded-lg bg-[#faf9f6] border border-[#e4e2dc] space-y-1.5">
-                  <h3 className="text-sm font-bold text-[#141e2e]">
+                <div className="p-4 rounded-lg bg-[#F5F6F3] border border-[#DFE5E1] space-y-1.5">
+                  <h3 className="text-sm font-bold text-[#182635]">
                     Plan Comparison &amp; Trip Suitability
                   </h3>
                   <p className="text-xs leading-relaxed">
@@ -216,7 +215,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   Privacy-Conscious Browser Functionality
                 </h2>
                 <p>
@@ -230,37 +229,37 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
         {/* ======================== PRIVACY POLICY ======================== */}
         {page === 'privacy' && (
           <>
-            <header className="border-b border-[#e4e2dc] pb-5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-2">
+            <header className="border-b border-[#DFE5E1] pb-5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#087E78] mb-2">
                 <ShieldAlert className="w-4 h-4" />
                 <span>Data Handling &amp; Customer Controls</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Privacy Policy
               </h1>
-              <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+              <p className="text-sm text-[#536273] mt-2 leading-relaxed">
                 This policy explains factually how browser memory, local storage, network requests, and report sharing work inside eSIM Diagnostic Assistant.
               </p>
             </header>
 
-            <section className="space-y-5 text-sm text-[#475569] leading-relaxed">
+            <section className="space-y-5 text-sm text-[#536273] leading-relaxed">
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   1. Diagnostic, Help Centre &amp; Plan Comparison Information
                 </h2>
                 <p>
-                  Your selected device brand, model, carrier, symptom, diagnostic questionnaire responses, Help Centre searches, and Plan Comparison / Suitability entries are processed transiently inside browser application memory. When you reload the browser tab, close it, or click Restart, those temporary in-memory inputs are cleared. They are distinct from Travel Mode, which optionally persists checklist progress in <code className="text-xs bg-[#f3f2ed] px-1.5 py-0.5 rounded">localStorage</code> as described below.
+                  Your selected device brand, model, carrier, symptom, diagnostic questionnaire responses, Help Centre searches, and Plan Comparison / Suitability entries are processed transiently inside browser application memory. When you reload the browser tab, close it, or click Restart, those temporary in-memory inputs are cleared. They are distinct from Travel Mode, which optionally persists checklist progress in <code className="text-xs bg-[#EDF2EF] px-1.5 py-0.5 rounded">localStorage</code> as described below.
                 </p>
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   2. Travel Mode Browser Storage (<code className="text-xs">localStorage</code>)
                 </h2>
                 <p className="mb-2.5">
-                  To prevent travellers from losing multi-stage trip notes when switching apps or refreshing before a flight, Travel Mode saves your entered trip details, readiness check selections, setup review flags, and arrival/return-home checklist progress locally in your browser&apos;s <code className="text-xs bg-[#f3f2ed] px-1.5 py-0.5 rounded">localStorage</code> under these six exact keys:
+                  To prevent travellers from losing multi-stage trip notes when switching apps or refreshing before a flight, Travel Mode saves your entered trip details, readiness check selections, setup review flags, and arrival/return-home checklist progress locally in your browser&apos;s <code className="text-xs bg-[#EDF2EF] px-1.5 py-0.5 rounded">localStorage</code> under these six exact keys:
                 </p>
-                <ul className="list-disc pl-5 font-mono text-xs text-[#141e2e] space-y-1 bg-[#faf9f6] border border-[#e4e2dc] rounded-lg p-3.5">
+                <ul className="list-disc pl-5 font-mono text-xs text-[#182635] space-y-1 bg-[#F5F6F3] border border-[#DFE5E1] rounded-lg p-3.5">
                   {TRAVEL_MODE_STORAGE_KEYS.map((key) => (
                     <li key={key}>{key}</li>
                   ))}
@@ -271,25 +270,25 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   3. Internet Connectivity Testing
                 </h2>
                 <p>
-                  When you click Run Connectivity Test, your browser initiates three HTTPS <code className="text-xs bg-[#f3f2ed] px-1.5 py-0.5 rounded">GET</code> requests to Cloudflare&apos;s connectivity endpoint (<code className="text-xs bg-[#f3f2ed] px-1.5 py-0.5 rounded">one.one.one.one/cdn-cgi/trace</code>). Because these are live network requests from your device, Cloudflare may receive your public IP address and standard HTTP/network request metadata. No diagnostic answers, carrier selections, device selections, or plan inputs are sent in the request body. This reachability check measures only browser access to that endpoint and does not confirm which SIM/eSIM carried the traffic or verify a carrier outage.
+                  When you click Run Connectivity Test, your browser initiates three HTTPS <code className="text-xs bg-[#EDF2EF] px-1.5 py-0.5 rounded">GET</code> requests to Cloudflare&apos;s connectivity endpoint (<code className="text-xs bg-[#EDF2EF] px-1.5 py-0.5 rounded">one.one.one.one/cdn-cgi/trace</code>). Because these are live network requests from your device, Cloudflare may receive your public IP address and standard HTTP/network request metadata. No diagnostic answers, carrier selections, device selections, or plan inputs are sent in the request body. This reachability check measures only browser access to that endpoint and does not confirm which SIM/eSIM carried the traffic or verify a carrier outage.
                 </p>
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   4. Diagnostic &amp; Help Guide Reports
                 </h2>
                 <p>
-                  Downloadable PDF reports and printable views are generated locally inside your browser. Report sharing only takes place when you explicitly click Share / Email Report: if your browser supports file sharing, the Web Share API hands the generated PDF to your operating system&apos;s share menu; otherwise, the PDF saves to your downloads folder and a <code className="text-xs bg-[#f3f2ed] px-1.5 py-0.5 rounded">mailto:</code> link opens a draft inside your default email program. Opening an email composer never automatically sends a message — you choose the recipient and decide whether to send the email.
+                  Downloadable PDF reports and printable views are generated locally inside your browser. Report sharing only takes place when you explicitly click Share / Email Report: if your browser supports file sharing, the Web Share API hands the generated PDF to your operating system&apos;s share menu; otherwise, the PDF saves to your downloads folder and a <code className="text-xs bg-[#EDF2EF] px-1.5 py-0.5 rounded">mailto:</code> link opens a draft inside your default email program. Opening an email composer never automatically sends a message — you choose the recipient and decide whether to send the email.
                 </p>
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   5. External Services &amp; Platform Hosting
                 </h2>
                 <p>
@@ -300,14 +299,14 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               {/* 6. Customer Controls */}
               <div
                 id="privacy-clear-travel-data-box"
-                className="p-4 sm:p-5 rounded-xl bg-[#faf9f6] border border-[#e4e2dc] space-y-3"
+                className="p-4 sm:p-5 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1] space-y-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-bold text-[#141e2e]">
+                    <h2 className="text-base font-bold text-[#182635]">
                       6. Customer Storage Controls — Clear Saved Travel Mode Data
                     </h2>
-                    <p className="text-xs text-[#475569] mt-1">
+                    <p className="text-xs text-[#536273] mt-1">
                       Deleting Travel Mode data removes only the six <code className="text-[11px]">esim_travel_mode_*</code> keys listed above. All unrelated <code className="text-[11px]">localStorage</code> keys and all <code className="text-[11px]">sessionStorage</code> entries are left completely intact. Currently stored Travel Mode keys: <strong className="tabular-nums">{savedKeyCount}</strong> of {TRAVEL_MODE_STORAGE_KEYS.length}.
                     </p>
                   </div>
@@ -360,7 +359,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
                         id="privacy-cancel-clear-btn"
                         type="button"
                         onClick={() => setConfirmClearOpen(false)}
-                        className="px-3.5 py-1.5 min-h-[36px] bg-white hover:bg-[#f3f2ed] text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg cursor-pointer"
+                        className="px-3.5 py-1.5 min-h-[36px] bg-white hover:bg-[#EDF2EF] text-[#536273] border border-slate-300 text-xs font-semibold rounded-lg cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -390,22 +389,22 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
         {/* ======================== DISCLAIMER ======================== */}
         {page === 'disclaimer' && (
           <>
-            <header className="border-b border-[#e4e2dc] pb-5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-2">
+            <header className="border-b border-[#DFE5E1] pb-5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#087E78] mb-2">
                 <Scale className="w-4 h-4" />
                 <span>Troubleshooting Scope &amp; Limitations</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Telecommunications Troubleshooting Disclaimer
               </h1>
-              <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+              <p className="text-sm text-[#536273] mt-2 leading-relaxed">
                 Important boundaries regarding rule-based mobile diagnostics, carrier policies, and device compatibility.
               </p>
             </header>
 
-            <section className="space-y-5 text-sm text-[#475569] leading-relaxed">
+            <section className="space-y-5 text-sm text-[#536273] leading-relaxed">
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   1. Informational Diagnostic Guidance Only
                 </h2>
                 <p>
@@ -414,7 +413,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   2. No Direct Access to Carrier Systems or Account Status
                 </h2>
                 <p>
@@ -423,7 +422,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   3. Device Compatibility, Plans &amp; Provider-Controlled Terms
                 </h2>
                 <p>
@@ -442,7 +441,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   5. No Guarantees &amp; Non-Replacement of Official Support
                 </h2>
                 <p>
@@ -456,22 +455,22 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
         {/* ======================== TERMS OF USE ======================== */}
         {page === 'terms' && (
           <>
-            <header className="border-b border-[#e4e2dc] pb-5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-2">
+            <header className="border-b border-[#DFE5E1] pb-5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#087E78] mb-2">
                 <FileText className="w-4 h-4" />
                 <span>Conditions of Use</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Terms of Use
               </h1>
-              <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+              <p className="text-sm text-[#536273] mt-2 leading-relaxed">
                 By using eSIM Diagnostic Assistant, you acknowledge the informational scope, provider dependencies, and safe-use conditions outlined below.
               </p>
             </header>
 
-            <section className="space-y-4 text-sm text-[#475569] leading-relaxed">
+            <section className="space-y-4 text-sm text-[#536273] leading-relaxed">
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1">
+                <h2 className="text-base font-bold text-[#182635] mb-1">
                   1. Permitted Use of the Application
                 </h2>
                 <p>
@@ -480,7 +479,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1">
+                <h2 className="text-base font-bold text-[#182635] mb-1">
                   2. Diagnostic Guidance Limitations
                 </h2>
                 <p>
@@ -489,7 +488,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1">
+                <h2 className="text-base font-bold text-[#182635] mb-1">
                   3. Accuracy &amp; Verification of Provider Information
                 </h2>
                 <p>
@@ -498,7 +497,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1">
+                <h2 className="text-base font-bold text-[#182635] mb-1">
                   4. Customer Responsibility for Plan Conditions
                 </h2>
                 <p>
@@ -507,7 +506,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1">
+                <h2 className="text-base font-bold text-[#182635] mb-1">
                   5. Safe Handling of eSIM Profiles &amp; QR Codes
                 </h2>
                 <p>
@@ -516,7 +515,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1">
+                <h2 className="text-base font-bold text-[#182635] mb-1">
                   6. Report Generation &amp; Sharing
                 </h2>
                 <p>
@@ -525,7 +524,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1">
+                <h2 className="text-base font-bold text-[#182635] mb-1">
                   7. External Websites &amp; Third-Party Services
                 </h2>
                 <p>
@@ -534,7 +533,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1">
+                <h2 className="text-base font-bold text-[#182635] mb-1">
                   8. Availability &amp; General Limitation of Liability
                 </h2>
                 <p>
@@ -548,22 +547,22 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
         {/* ======================== CONTACT ======================== */}
         {page === 'contact' && (
           <>
-            <header className="border-b border-[#e4e2dc] pb-5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-2">
+            <header className="border-b border-[#DFE5E1] pb-5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#087E78] mb-2">
                 <Mail className="w-4 h-4" />
                 <span>Support Channels &amp; Escalation Guide</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 How to Get Support &amp; Contact Your Provider
               </h1>
-              <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+              <p className="text-sm text-[#536273] mt-2 leading-relaxed">
                 Knowing whether to troubleshoot device settings, contact your network operator, or report an issue with this web tool saves time and avoids unnecessary eSIM re-issuance.
               </p>
             </header>
 
-            <section className="space-y-5 text-sm text-[#475569] leading-relaxed">
+            <section className="space-y-5 text-sm text-[#536273] leading-relaxed">
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   1. Resolving an Active eSIM Problem (Step by Step)
                 </h2>
                 <p>
@@ -571,8 +570,8 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
                 </p>
               </div>
 
-              <div className="p-4 sm:p-5 rounded-xl bg-[#faf9f6] border border-[#e4e2dc] space-y-3">
-                <h2 className="text-base font-bold text-[#141e2e]">
+              <div className="p-4 sm:p-5 rounded-xl bg-[#F5F6F3] border border-[#DFE5E1] space-y-3">
+                <h2 className="text-base font-bold text-[#182635]">
                   2. Finding Verified Carrier Support Channels
                 </h2>
                 <p className="text-xs sm:text-sm">
@@ -584,7 +583,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
                       id="contact-start-diagnosis-btn"
                       type="button"
                       onClick={onStartDiagnosis}
-                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] bg-[#0f766e] hover:bg-[#115e59] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] bg-[#087E78] hover:bg-[#06665F] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                     >
                       <Stethoscope className="w-4 h-4" />
                       <span>Run Diagnosis to View Provider Contacts</span>
@@ -596,9 +595,9 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
                       id="contact-help-centre-btn"
                       type="button"
                       onClick={onOpenHelpCentre}
-                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] bg-white hover:bg-[#f3f2ed] text-[#141e2e] border border-slate-300 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] bg-white hover:bg-[#EDF2EF] text-[#182635] border border-slate-300 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                     >
-                      <BookOpen className="w-4 h-4 text-[#0f766e]" />
+                      <BookOpen className="w-4 h-4 text-[#087E78]" />
                       <span>Browse Help Centre FAQs</span>
                     </button>
                   )}
@@ -606,7 +605,7 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   3. What to Prepare Before Contacting Your Carrier
                 </h2>
                 <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
@@ -626,33 +625,12 @@ export const LegalInfoScreen: React.FC<LegalInfoScreenProps> = ({
               </div>
 
               <div>
-                <h2 className="text-base font-bold text-[#141e2e] mb-1.5">
+                <h2 className="text-base font-bold text-[#182635] mb-1.5">
                   4. Using Your Diagnostic Report Safely During Support Conversations
                 </h2>
                 <p>
                   Every diagnosis generates a ready-to-copy <strong>Support Summary</strong> and a complete <strong>Technical Diagnostic Audit Report</strong> (via <em>Copy for Support Chat</em>, <em>Download PDF</em>, or <em>Email Report</em>). Paste the summary or attach the downloaded PDF in your carrier&apos;s verified support ticket to avoid repeating basic troubleshooting steps. Keep security best practices in mind: never post unused QR codes, one-time verification passcodes, or full identity documents in public forums.
                 </p>
-              </div>
-
-              <div className="p-4 sm:p-5 rounded-xl bg-[#f3f2ed] border border-[#e4e2dc] space-y-2">
-                <h2 className="text-base font-bold text-[#141e2e]">
-                  5. Network-Provider Support vs. Application Feedback
-                </h2>
-                <p className="text-xs sm:text-sm">
-                  <strong>Carrier &amp; Account Issues:</strong> This assistant cannot access mobile accounts, issue replacement QR codes, unlock phones, or resolve outages — always contact your mobile operator or travel eSIM provider directly for service actions.
-                </p>
-                <p className="text-xs sm:text-sm">
-                  <strong>Application Feedback &amp; Bug Reports:</strong> No separate telephone desk or private operator inbox is operated inside this application. To report a software bug, inaccurate carrier documentation, or translation/UI issue in the open-source tool itself, submit an issue via the public project repository:
-                </p>
-                <a
-                  href="https://github.com/mrinmoycontent/esim-diagnostic-assistant/issues"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f766e] hover:text-[#115e59] underline"
-                >
-                  <span>github.com/mrinmoycontent/esim-diagnostic-assistant/issues</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
               </div>
             </section>
           </>

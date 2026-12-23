@@ -82,7 +82,7 @@ export const CountrySearchSelect: React.FC<CountrySearchSelectProps> = ({
     <div ref={containerRef} className="relative">
       <label
         htmlFor={id}
-        className="block text-sm font-semibold text-slate-800 mb-1.5"
+        className="block text-sm font-semibold text-[#182635] mb-1.5"
       >
         {label}
       </label>
@@ -94,28 +94,28 @@ export const CountrySearchSelect: React.FC<CountrySearchSelectProps> = ({
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`w-full min-h-[44px] px-3.5 py-2.5 text-left rounded-xl border bg-white flex items-center justify-between gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer ${
+          className={`w-full min-h-[44px] px-3.5 py-2.5 text-left rounded-xl border bg-white flex items-center justify-between gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087E78] cursor-pointer ${
             error
               ? 'border-red-400 bg-red-50/30'
               : isOpen
-              ? 'border-blue-600 ring-2 ring-blue-600/15'
+              ? 'border-[#087E78] ring-2 ring-[#087E78]/20'
               : 'border-slate-300 hover:border-slate-400'
           }`}
         >
           {selectedCountry ? (
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-mono text-xs font-semibold text-slate-500 shrink-0">
+              <span className="font-mono text-xs font-semibold text-[#788593] shrink-0">
                 {selectedCountry.code}
               </span>
-              <span className="text-sm font-medium text-slate-900 truncate">
+              <span className="text-sm font-medium text-[#182635] truncate">
                 {selectedCountry.name}
               </span>
-              <span className="text-xs text-slate-400 hidden sm:inline shrink-0">
+              <span className="text-xs text-[#788593] hidden sm:inline shrink-0">
                 · {selectedCountry.region}
               </span>
             </div>
           ) : (
-            <span className="text-sm text-slate-400 truncate">{placeholder}</span>
+            <span className="text-sm text-[#788593] truncate">{placeholder}</span>
           )}
 
           <div className="flex items-center gap-1 shrink-0">
@@ -129,14 +129,14 @@ export const CountrySearchSelect: React.FC<CountrySearchSelectProps> = ({
                   onChange('');
                   setQuery('');
                 }}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-md hover:bg-slate-100"
+                className="p-1 text-[#788593] hover:text-[#536273] rounded-md hover:bg-[#EDF2EF]"
               >
                 <X className="w-3.5 h-3.5" />
               </span>
             )}
             <ChevronDown
-              className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
-                isOpen ? 'rotate-180 text-blue-600' : ''
+              className={`w-4 h-4 text-[#788593] transition-transform duration-150 ${
+                isOpen ? 'rotate-180 text-[#087E78]' : ''
               }`}
             />
           </div>
@@ -146,12 +146,12 @@ export const CountrySearchSelect: React.FC<CountrySearchSelectProps> = ({
           <div
             role="listbox"
             aria-label={label}
-            className="absolute z-50 mt-1.5 w-full bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden"
+            className="absolute z-50 mt-1.5 w-full bg-white border border-[#DFE5E1] rounded-xl shadow-xl overflow-hidden"
           >
             {/* Search Input */}
-            <div className="p-2 border-b border-slate-100 bg-slate-50/60">
+            <div className="p-2 border-b border-slate-100 bg-[#F5F6F3]">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#788593] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   id={`${id}-search-input`}
@@ -163,14 +163,14 @@ export const CountrySearchSelect: React.FC<CountrySearchSelectProps> = ({
                   }}
                   onKeyDown={handleKeyDown}
                   placeholder="Type country name, code, or region..."
-                  className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                  className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-[#DFE5E1] rounded-lg text-[#182635] placeholder:text-[#788593] focus:outline-none focus:border-[#087E78]"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#788593] hover:text-[#536273] cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -181,7 +181,7 @@ export const CountrySearchSelect: React.FC<CountrySearchSelectProps> = ({
             {/* Results List */}
             <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
               {filteredCountries.length === 0 ? (
-                <div className="px-4 py-6 text-center text-sm text-slate-500">
+                <div className="px-4 py-6 text-center text-sm text-[#788593]">
                   No countries match &ldquo;{query}&rdquo;. Try a different spelling or region.
                 </div>
               ) : (
@@ -198,25 +198,25 @@ export const CountrySearchSelect: React.FC<CountrySearchSelectProps> = ({
                       onClick={() => handleSelect(country.code)}
                       className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-blue-50 text-blue-900'
+                          ? 'bg-[#E8F2EF] text-[#05524C]'
                           : isHighlighted
-                          ? 'bg-slate-50 text-slate-900'
-                          : 'text-slate-700 hover:bg-slate-50'
+                          ? 'bg-[#F5F6F3] text-[#182635]'
+                          : 'text-[#536273] hover:bg-[#F5F6F3]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="font-mono text-xs font-semibold text-slate-400 w-6 shrink-0">
+                        <span className="font-mono text-xs font-semibold text-[#788593] w-6 shrink-0">
                           {country.code}
                         </span>
                         <span className="text-sm font-medium truncate">
                           {country.name}
                         </span>
-                        <span className="text-xs text-slate-400 shrink-0">
+                        <span className="text-xs text-[#788593] shrink-0">
                           · {country.region}
                         </span>
                       </div>
                       {isSelected && (
-                        <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                        <Check className="w-4 h-4 text-[#087E78] shrink-0" />
                       )}
                     </button>
                   );
@@ -232,7 +232,7 @@ export const CountrySearchSelect: React.FC<CountrySearchSelectProps> = ({
           {error}
         </p>
       ) : helperText ? (
-        <p className="mt-1.5 text-xs text-slate-500">{helperText}</p>
+        <p className="mt-1.5 text-xs text-[#788593]">{helperText}</p>
       ) : null}
     </div>
   );

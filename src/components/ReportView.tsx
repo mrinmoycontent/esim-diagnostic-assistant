@@ -233,7 +233,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
       case 'info':
       default:
         return {
-          classes: 'bg-blue-100 text-blue-800 border-blue-200',
+          classes: 'bg-[#E8F2EF] text-[#087E78] border-[#C9DED8]',
           label: 'Informational',
           Icon: Info,
         };
@@ -548,7 +548,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
             id="back-to-results-btn"
             type="button"
             onClick={onBackToResult}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#536273] hover:text-[#182635] hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Solution View</span>
@@ -559,7 +559,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
               id="copy-full-report-btn"
               type="button"
               onClick={handleCopyReport}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-[#F5F6F3] border border-slate-300 text-[#182635] text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
             >
               {copied ? (
                 <>
@@ -568,7 +568,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                 </>
               ) : (
                 <>
-                  <Copy className="w-4 h-4 text-slate-500" />
+                  <Copy className="w-4 h-4 text-[#788593]" />
                   <span>Copy for Support Chat</span>
                 </>
               )}
@@ -580,7 +580,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
               disabled={isGeneratingPdf}
               onClick={handleDownloadPdf}
               aria-busy={isGeneratingPdf}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#0f766e] hover:bg-[#115e59] active:bg-[#134e4a] disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#087E78] hover:bg-[#06665F] active:bg-[#05524C] disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
             >
               {isGeneratingPdf ? (
                 <>
@@ -602,16 +602,16 @@ export const ReportView: React.FC<ReportViewProps> = ({
               onClick={handleEmailReport}
               aria-busy={isEmailingReport}
               title="Share PDF via email app or download PDF and open your default email composer"
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-[#f3f2ed] disabled:opacity-60 disabled:cursor-wait border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-[#EDF2EF] disabled:opacity-60 disabled:cursor-wait border border-slate-300 text-[#182635] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
               {isEmailingReport ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-[#0f766e]" />
+                  <Loader2 className="w-4 h-4 animate-spin text-[#087E78]" />
                   <span>Preparing Email...</span>
                 </>
               ) : (
                 <>
-                  <Mail className="w-4 h-4 text-[#0f766e]" />
+                  <Mail className="w-4 h-4 text-[#087E78]" />
                   <span>Email Report</span>
                 </>
               )}
@@ -622,9 +622,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
               type="button"
               onClick={handlePrint}
               title="Print diagnosis report or save as A4 PDF using your browser's print dialog"
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-[#EDF2EF] border border-slate-300 text-[#182635] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
-              <Printer className="w-4 h-4 text-[#0f766e]" />
+              <Printer className="w-4 h-4 text-[#087E78]" />
               <span>Print Diagnosis</span>
             </button>
           </div>
@@ -633,13 +633,13 @@ export const ReportView: React.FC<ReportViewProps> = ({
           <div
             id="report-email-status"
             role="status"
-            className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs flex items-center justify-between gap-2"
+            className="p-3 rounded-xl bg-[#E8F2EF] border border-[#C9DED8] text-[#182635] text-xs flex items-center justify-between gap-2"
           >
             <span>{emailStatusMessage}</span>
             <button
               type="button"
               onClick={() => setEmailStatusMessage(null)}
-              className="text-blue-700 font-semibold underline cursor-pointer shrink-0"
+              className="text-[#087E78] font-semibold underline cursor-pointer shrink-0"
             >
               Dismiss
             </button>
@@ -664,65 +664,65 @@ export const ReportView: React.FC<ReportViewProps> = ({
       </div>
 
       {/* Printable Technical Document Sheet */}
-      <div className="print-container bg-white rounded-xl border border-[#e4e2dc] p-6 sm:p-9 text-[#141e2e]">
+      <div className="print-container bg-white rounded-xl border border-[#DFE5E1] p-6 sm:p-9 text-[#182635]">
         {/* Report Header */}
-        <div className="border-b border-[#e4e2dc] pb-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="border-b border-[#DFE5E1] pb-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-lg bg-[#0f766e] text-white flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-lg bg-[#087E78] text-white flex items-center justify-center shrink-0">
               <FileCheck2 className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#141e2e]">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#182635]">
                 eSIM Diagnostic &amp; Technical Audit Report
               </h1>
-              <p className="text-xs text-[#64748b] font-medium mt-0.5">
+              <p className="text-xs text-[#788593] font-medium mt-0.5">
                 Technical Troubleshooting Record • Client-Side Rule Evaluation
               </p>
             </div>
           </div>
 
           <div className="text-left sm:text-right text-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] block mb-0.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#788593] block mb-0.5">
               Report Generated
             </span>
-            <p className="font-mono font-semibold text-[#141e2e] bg-[#f3f2ed] border border-[#e4e2dc] px-2.5 py-1 rounded inline-block">
+            <p className="font-mono font-semibold text-[#182635] bg-[#EDF2EF] border border-[#DFE5E1] px-2.5 py-1 rounded inline-block">
               {generatedTimestamp}
             </p>
           </div>
         </div>
 
         {/* Device, Location & Provider Summary Matrix */}
-        <div className="print-avoid-break grid grid-cols-2 sm:grid-cols-4 gap-4 bg-[#faf9f6] border border-[#e4e2dc] rounded-xl p-4 sm:p-5 mb-8 text-xs">
+        <div className="print-avoid-break grid grid-cols-2 sm:grid-cols-4 gap-4 bg-[#F5F6F3] border border-[#DFE5E1] rounded-xl p-4 sm:p-5 mb-8 text-xs">
           <div>
-            <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
+            <span className="text-[#788593] font-bold uppercase tracking-wider block mb-1">
               Device Model
             </span>
-            <strong className="text-slate-900 text-sm font-bold block">
+            <strong className="text-[#182635] text-sm font-bold block">
               {deviceDisplayName}
             </strong>
-            <span className="text-slate-600">{brandMeta.osName}</span>
+            <span className="text-[#536273]">{brandMeta.osName}</span>
           </div>
 
           <div>
-            <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
+            <span className="text-[#788593] font-bold uppercase tracking-wider block mb-1">
               eSIM Provider
             </span>
-            <strong className="text-slate-900 text-sm font-bold block">
+            <strong className="text-[#182635] text-sm font-bold block">
               {providerFullDisplayName}
             </strong>
-            <span className="text-slate-600">
+            <span className="text-[#536273]">
               {providerMeta.hostNetwork || 'Travel Network'}
             </span>
           </div>
 
           <div>
-            <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
+            <span className="text-[#788593] font-bold uppercase tracking-wider block mb-1">
               Location Context
             </span>
-            <strong className="text-slate-900 text-sm font-bold block">
+            <strong className="text-[#182635] text-sm font-bold block">
               {getLocationLabel()}
             </strong>
-            <span className="text-slate-600">
+            <span className="text-[#536273]">
               {session.location === 'international' || session.answers.is_traveling_abroad === 'international' || session.answers.is_traveling_abroad === 'traveling'
                 ? 'Foreign Cell Towers'
                 : session.location === 'home_country' || session.answers.is_traveling_abroad === 'home_country' || session.answers.is_traveling_abroad === 'domestic'
@@ -732,7 +732,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           </div>
 
           <div>
-            <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1">
+            <span className="text-[#788593] font-bold uppercase tracking-wider block mb-1">
               Diagnosis Result
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -756,8 +756,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
         {(shouldShowDoNotDeleteWarning ||
           sortedContextualWarnings.length > 0 ||
           evaluation.severity === 'critical') && (
-          <div className="mb-8 pb-6 border-b border-slate-200 space-y-2.5">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-3">
+          <div className="mb-8 pb-6 border-b border-[#DFE5E1] space-y-2.5">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#182635] mb-3">
               Warnings &amp; Safety Alerts
             </h2>
 
@@ -803,34 +803,34 @@ export const ReportView: React.FC<ReportViewProps> = ({
         )}
 
         {/* Section: Most Likely Cause & Diagnosis Evidence */}
-        <div className="mb-8 pb-6 border-b border-slate-200 space-y-4">
+        <div className="mb-8 pb-6 border-b border-[#DFE5E1] space-y-4">
           <div className="print-avoid-break">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] text-[10px] font-bold uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded bg-[#E8F2EF] border border-[#C9DED8] text-[#087E78] text-[10px] font-bold uppercase tracking-wider">
                 {evaluation.category}
               </span>
-              <span className="text-xs text-[#64748b] font-semibold">• Most Likely Explanation (Rule-Based)</span>
+              <span className="text-xs text-[#788593] font-semibold">• Most Likely Explanation (Rule-Based)</span>
             </div>
 
-            <h2 className="text-xl font-bold text-[#141e2e] mb-2">
+            <h2 className="text-xl font-bold text-[#182635] mb-2">
               {evaluation.title}
             </h2>
 
-            <p className="text-sm text-[#475569] leading-relaxed mb-4">
+            <p className="text-sm text-[#536273] leading-relaxed mb-4">
               {evaluation.summaryReason}
             </p>
 
-            <div className="bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc]">
-              <span className="text-xs font-bold text-[#141e2e] uppercase tracking-wider block mb-2">
+            <div className="bg-[#F5F6F3] rounded-lg p-4 border border-[#DFE5E1]">
+              <span className="text-xs font-bold text-[#182635] uppercase tracking-wider block mb-2">
                 Why Identified:
               </span>
               <ul className="space-y-1.5">
                 {evaluation.whyIdentified.map((why, idx) => (
                   <li
                     key={idx}
-                    className="text-xs text-[#475569] flex items-start gap-2"
+                    className="text-xs text-[#536273] flex items-start gap-2"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0f766e] shrink-0 mt-1.5" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#087E78] shrink-0 mt-1.5" />
                     <span>{why}</span>
                   </li>
                 ))}
@@ -856,7 +856,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                     {confirmedFacts.map((fact, idx) => (
                       <li
                         key={idx}
-                        className="text-xs text-slate-800 flex items-start gap-2"
+                        className="text-xs text-[#182635] flex items-start gap-2"
                       >
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0 mt-1.5" />
                         <span>{fact}</span>
@@ -881,7 +881,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                     {possibleCauses.map((cause, idx) => (
                       <li
                         key={idx}
-                        className="text-xs text-slate-800 flex items-start gap-2"
+                        className="text-xs text-[#182635] flex items-start gap-2"
                       >
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0 mt-1.5" />
                         <span>{cause}</span>
@@ -894,23 +894,23 @@ export const ReportView: React.FC<ReportViewProps> = ({
           )}
 
           {providerVerifiedFacts.length > 0 && (
-            <div className="print-avoid-break bg-[#faf9f6] rounded-lg p-4 border border-[#e4e2dc] border-l-4 border-l-[#0f766e]">
+            <div className="print-avoid-break bg-[#F5F6F3] rounded-lg p-4 border border-[#DFE5E1] border-l-4 border-l-[#087E78]">
               <div className="flex items-center gap-1.5 mb-1">
-                <Info className="w-4 h-4 text-[#0f766e] shrink-0" />
-                <h3 className="text-xs font-bold text-[#141e2e] uppercase tracking-wider">
+                <Info className="w-4 h-4 text-[#087E78] shrink-0" />
+                <h3 className="text-xs font-bold text-[#182635] uppercase tracking-wider">
                   Provider-Documented Policies &amp; References
                 </h3>
               </div>
-              <p className="text-[11px] text-[#64748b] mb-2">
+              <p className="text-[11px] text-[#788593] mb-2">
                 Official timeframes, recovery rules, APN notes, and roaming rules verified (or explicitly flagged as unpublished) for {providerDisplayName}.
               </p>
               <ul className="space-y-1.5">
                 {providerVerifiedFacts.map((fact, idx) => (
                   <li
                     key={idx}
-                    className="text-xs text-[#141e2e] flex items-start gap-2"
+                    className="text-xs text-[#182635] flex items-start gap-2"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0f766e] shrink-0 mt-1.5" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#087E78] shrink-0 mt-1.5" />
                     <span>{fact}</span>
                   </li>
                 ))}
@@ -920,7 +920,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
 
         {/* Section: Tailored Visual Diagnostic Flow Diagram (Single Relevant Flow) */}
-        <div className="mb-8 pb-6 border-b border-slate-200">
+        <div className="mb-8 pb-6 border-b border-[#DFE5E1]">
           <DiagnosticFlowDiagram
             key={evaluation.diagramType || evaluation.id}
             session={session}
@@ -930,8 +930,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
 
         {/* Section: Diagnostic Question Audit Trail */}
-        <div className="mb-8 pb-6 border-b border-slate-200">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-3">
+        <div className="mb-8 pb-6 border-b border-[#DFE5E1]">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[#182635] mb-3">
             Diagnostic Question Audit Trail ({questions.length} Checks)
           </h2>
           <div className="space-y-2.5">
@@ -960,9 +960,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
               return (
                 <div
                   key={q.id}
-                  className="print-avoid-break flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 print:border-slate-300 text-xs gap-1.5"
+                  className="print-avoid-break flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-[#F5F6F3] border border-slate-100 print:border-slate-300 text-xs gap-1.5"
                 >
-                  <span className="text-slate-700 font-medium">
+                  <span className="text-[#536273] font-medium">
                     {idx + 1}. {q.text}
                   </span>
                   <span
@@ -971,7 +971,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
                         ? 'bg-emerald-100 text-emerald-800'
                         : indicator === 'negative'
                         ? 'bg-rose-100 text-rose-800'
-                        : 'bg-slate-200 text-slate-800'
+                        : 'bg-slate-200 text-[#182635]'
                     }`}
                   >
                     {displayValue}
@@ -983,42 +983,42 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
 
         {/* Section: Recommended Troubleshooting Steps */}
-        <div className="mb-8 pb-6 border-b border-slate-200">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-4">
+        <div className="mb-8 pb-6 border-b border-[#DFE5E1]">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[#182635] mb-4">
             Recommended Troubleshooting Steps
           </h2>
           <div className="space-y-3.5">
             {planSteps.map((step) => (
               <div
                 key={step.stepNumber}
-                className="print-avoid-break p-4 rounded-xl border border-slate-200 text-xs space-y-2"
+                className="print-avoid-break p-4 rounded-xl border border-[#DFE5E1] text-xs space-y-2"
               >
-                <div className="flex items-center gap-2 font-bold text-[#141e2e]">
-                  <span className="w-5 h-5 rounded-md bg-[#0f766e] text-white flex items-center justify-center text-[10px]">
+                <div className="flex items-center gap-2 font-bold text-[#182635]">
+                  <span className="w-5 h-5 rounded-md bg-[#087E78] text-white flex items-center justify-center text-[10px]">
                     {step.stepNumber}
                   </span>
                   <span>{step.title}</span>
                 </div>
 
                 <div className="pl-7 space-y-1.5">
-                  <p className="text-[#141e2e] font-medium">
-                    <strong className="text-[#475569]">Action:</strong> {step.whatToCheck}
+                  <p className="text-[#182635] font-medium">
+                    <strong className="text-[#536273]">Action:</strong> {step.whatToCheck}
                   </p>
 
                   {step.devicePath && (
-                    <p className="font-mono text-[11px] text-[#141e2e] bg-[#f3f2ed] border border-[#e4e2dc] px-2 py-1 rounded inline-block">
-                      <span className="text-[#0f766e] font-bold">Path:</span> {step.devicePath}
+                    <p className="font-mono text-[11px] text-[#182635] bg-[#EDF2EF] border border-[#DFE5E1] px-2 py-1 rounded inline-block">
+                      <span className="text-[#087E78] font-bold">Path:</span> {step.devicePath}
                     </p>
                   )}
 
                   {step.copyableValue && (
-                    <div className="inline-block ml-2 px-2.5 py-1 bg-[#f0fdfa] border border-[#99f6e4] rounded font-mono font-bold text-[#134e4a] text-[11px]">
+                    <div className="inline-block ml-2 px-2.5 py-1 bg-[#E8F2EF] border border-[#C9DED8] rounded font-mono font-bold text-[#05524C] text-[11px]">
                       Value: {step.copyableValue}
                     </div>
                   )}
 
-                  <p className="text-slate-600">
-                    <strong className="text-slate-600">Expected Result:</strong> {step.expectedResult}
+                  <p className="text-[#536273]">
+                    <strong className="text-[#536273]">Expected Result:</strong> {step.expectedResult}
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -1037,27 +1037,27 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
         {/* Section: Provider Escalation Guidance */}
         {(evaluation.whenToEscalate || evaluation.escalationMessage) && (
-          <div className="print-avoid-break mb-8 pb-6 border-b border-slate-200">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-3">
+          <div className="print-avoid-break mb-8 pb-6 border-b border-[#DFE5E1]">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#182635] mb-3">
               Provider Escalation Guidance
             </h2>
 
             {evaluation.whenToEscalate && (
-              <div className="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs">
-                <strong className="text-slate-900 block font-semibold mb-1">When to Escalate:</strong>
-                <p className="text-slate-700 leading-relaxed">{evaluation.whenToEscalate}</p>
+              <div className="mb-3 p-3 bg-[#F5F6F3] border border-[#DFE5E1] rounded-xl text-xs">
+                <strong className="text-[#182635] block font-semibold mb-1">When to Escalate:</strong>
+                <p className="text-[#536273] leading-relaxed">{evaluation.whenToEscalate}</p>
               </div>
             )}
 
             {evaluation.escalationMessage && (
-              <div className="p-4 bg-[#faf9f6] text-[#141e2e] print:bg-white print:text-slate-950 rounded-xl border border-slate-300 print:border-slate-400 text-xs font-mono">
-                <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[#e4e2dc] print:border-slate-300 text-[#475569] print:text-slate-900 font-sans font-semibold">
+              <div className="p-4 bg-[#F5F6F3] text-[#182635] print:bg-white print:text-[#182635] rounded-xl border border-slate-300 print:border-slate-400 text-xs font-mono">
+                <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[#DFE5E1] print:border-slate-300 text-[#536273] print:text-[#182635] font-sans font-semibold">
                   <span>Customer/Provider Message</span>
                   <button
                     id="copy-support-msg-report-btn"
                     type="button"
                     onClick={handleCopyMsg}
-                    className="no-print inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#f3f2ed] border border-slate-300 text-[#141e2e] text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                    className="no-print inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-[#EDF2EF] border border-slate-300 text-[#182635] text-xs font-semibold rounded-md transition-colors cursor-pointer"
                   >
                     {copiedMsg ? (
                       <>
@@ -1066,13 +1066,13 @@ export const ReportView: React.FC<ReportViewProps> = ({
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-slate-500" />
+                        <Copy className="w-3.5 h-3.5 text-[#788593]" />
                         <span>Copy Message</span>
                       </>
                     )}
                   </button>
                 </div>
-                <p className="text-[#141e2e] print:text-slate-950 whitespace-pre-wrap">
+                <p className="text-[#182635] print:text-[#182635] whitespace-pre-wrap">
                   "{evaluation.escalationMessage}"
                 </p>
               </div>
@@ -1081,7 +1081,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         )}
 
         {/* Section: Contact Your Network Provider */}
-        <div className="mb-8 pb-6 border-b border-slate-200">
+        <div className="mb-8 pb-6 border-b border-[#DFE5E1]">
           <ProviderSupportDirectory
             provider={providerMeta}
             customProviderName={session.provider.customName}
@@ -1091,7 +1091,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
 
         {/* Report Footer Notice */}
-        <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
+        <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#788593]">
           <span>
             Generated by eSIM Diagnostic Assistant • Local Rule Evaluation System
           </span>

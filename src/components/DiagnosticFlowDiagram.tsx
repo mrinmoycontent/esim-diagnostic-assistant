@@ -61,22 +61,22 @@ const NODE_STYLE: Record<
     iconClass: 'text-rose-700',
   },
   action: {
-    card: 'bg-blue-50/75 border-blue-200',
-    stage: 'text-blue-800',
-    badge: 'bg-blue-100 text-blue-900 border-blue-200',
+    card: 'bg-[#E8F2EF] border-[#C9DED8]',
+    stage: 'text-[#087E78]',
+    badge: 'bg-[#EDF2EF] text-[#087E78] border-[#C9DED8]',
     dotFill: '#2563eb',
     dotStroke: '#1d4ed8',
     Icon: Wrench,
-    iconClass: 'text-blue-700',
+    iconClass: 'text-[#087E78]',
   },
   escalation: {
-    card: 'bg-slate-50 border-slate-300',
-    stage: 'text-slate-700',
-    badge: 'bg-slate-200/80 text-slate-800 border-slate-300',
-    dotFill: '#475569',
+    card: 'bg-[#F5F6F3] border-slate-300',
+    stage: 'text-[#536273]',
+    badge: 'bg-slate-200/80 text-[#182635] border-slate-300',
+    dotFill: '#536273',
     dotStroke: '#1e293b',
     Icon: LifeBuoy,
-    iconClass: 'text-slate-700',
+    iconClass: 'text-[#536273]',
   },
 };
 
@@ -86,7 +86,7 @@ const BRANCH_TONE_CLASS: Record<
 > = {
   critical: 'bg-rose-50 text-rose-900 border-rose-200',
   caution: 'bg-amber-50 text-amber-900 border-amber-200',
-  info: 'bg-blue-50 text-blue-900 border-blue-200',
+  info: 'bg-[#E8F2EF] text-[#05524C] border-[#C9DED8]',
   verified: 'bg-emerald-50 text-emerald-900 border-emerald-200',
 };
 
@@ -122,7 +122,7 @@ const FlowSchematicSvgRail: React.FC<{
             markerHeight="6"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#788593" />
           </marker>
         </defs>
 
@@ -209,21 +209,21 @@ export const DiagnosticFlowDiagram: React.FC<DiagnosticFlowDiagramProps> = ({
   return (
     <section
       aria-label={diagram.flowTitle}
-      className={`rounded-2xl border border-slate-200 print:border-slate-400 bg-white ${
+      className={`rounded-2xl border border-[#DFE5E1] print:border-slate-400 bg-white ${
         printMode ? 'p-4 sm:p-5' : 'p-5 sm:p-6 shadow-xs'
       }`}
     >
       {/* Header Row */}
       <div className="print-avoid-break flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-            <GitBranch className="w-3.5 h-3.5 text-blue-600" />
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#788593] mb-1">
+            <GitBranch className="w-3.5 h-3.5 text-[#087E78]" />
             <span>Visual Troubleshooting Flow</span>
           </div>
-          <h3 className="text-base sm:text-lg font-extrabold text-slate-950 tracking-tight">
+          <h3 className="text-base sm:text-lg font-extrabold text-[#182635] tracking-tight">
             {diagram.flowTitle}
           </h3>
-          <p className="text-xs text-slate-600 mt-0.5">{diagram.flowSubtitle}</p>
+          <p className="text-xs text-[#536273] mt-0.5">{diagram.flowSubtitle}</p>
         </div>
 
         <span
@@ -236,8 +236,8 @@ export const DiagnosticFlowDiagram: React.FC<DiagnosticFlowDiagramProps> = ({
       </div>
 
       {/* Active Branch Explanation */}
-      <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 mb-4 leading-relaxed">
-        <strong className="text-slate-900">Active Diagnostic Path:</strong>{' '}
+      <p className="text-xs text-[#536273] bg-[#F5F6F3] border border-[#DFE5E1]/80 rounded-xl px-3.5 py-2.5 mb-4 leading-relaxed">
+        <strong className="text-[#182635]">Active Diagnostic Path:</strong>{' '}
         {diagram.branchExplanation}
       </p>
 
@@ -247,21 +247,21 @@ export const DiagnosticFlowDiagram: React.FC<DiagnosticFlowDiagramProps> = ({
           <div
             className={`rounded-xl border p-3 text-xs ${
               diagram.profileStateComparison.activeState === 'already_installed'
-                ? 'bg-blue-50/90 border-blue-400 ring-1 ring-blue-300'
-                : 'bg-slate-50/70 border-slate-200 opacity-75'
+                ? 'bg-[#E8F2EF] border-[#087E78] ring-1 ring-[#C9DED8]'
+                : 'bg-[#F5F6F3] border-[#DFE5E1] opacity-75'
             }`}
           >
             <div className="flex items-center justify-between gap-2 mb-1">
-              <span className="font-bold text-slate-900">
+              <span className="font-bold text-[#182635]">
                 Branch A: Profile Already Listed
               </span>
               {diagram.profileStateComparison.activeState === 'already_installed' && (
-                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-700 text-white">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#087E78] text-white">
                   Current Case
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-700 leading-relaxed">
+            <p className="text-[11px] text-[#536273] leading-relaxed">
               {diagram.profileStateComparison.alreadyInstalledLabel}
             </p>
           </div>
@@ -269,21 +269,21 @@ export const DiagnosticFlowDiagram: React.FC<DiagnosticFlowDiagramProps> = ({
           <div
             className={`rounded-xl border p-3 text-xs ${
               diagram.profileStateComparison.activeState === 'awaiting_installation'
-                ? 'bg-blue-50/90 border-blue-400 ring-1 ring-blue-300'
-                : 'bg-slate-50/70 border-slate-200 opacity-75'
+                ? 'bg-[#E8F2EF] border-[#087E78] ring-1 ring-[#C9DED8]'
+                : 'bg-[#F5F6F3] border-[#DFE5E1] opacity-75'
             }`}
           >
             <div className="flex items-center justify-between gap-2 mb-1">
-              <span className="font-bold text-slate-900">
+              <span className="font-bold text-[#182635]">
                 Branch B: New eSIM Awaiting Installation
               </span>
               {diagram.profileStateComparison.activeState === 'awaiting_installation' && (
-                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-700 text-white">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#087E78] text-white">
                   Current Case
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-700 leading-relaxed">
+            <p className="text-[11px] text-[#536273] leading-relaxed">
               {diagram.profileStateComparison.awaitingInstallationLabel}
             </p>
           </div>
@@ -291,7 +291,7 @@ export const DiagnosticFlowDiagram: React.FC<DiagnosticFlowDiagramProps> = ({
       )}
 
       {/* Vector SVG Flow Schematic Rail */}
-      <div className="print-avoid-break bg-slate-50/80 border border-slate-200/70 rounded-xl px-2 py-2.5 mb-4">
+      <div className="print-avoid-break bg-[#F5F6F3] border border-[#DFE5E1]/70 rounded-xl px-2 py-2.5 mb-4">
         <FlowSchematicSvgRail nodes={diagram.nodes} />
       </div>
 
@@ -322,11 +322,11 @@ export const DiagnosticFlowDiagram: React.FC<DiagnosticFlowDiagramProps> = ({
                   <Icon className={`w-3.5 h-3.5 shrink-0 ${style.iconClass}`} />
                 </div>
 
-                <h4 className="text-xs font-extrabold text-slate-950 leading-snug mb-1">
+                <h4 className="text-xs font-extrabold text-[#182635] leading-snug mb-1">
                   {node.title}
                 </h4>
 
-                <p className="text-[11px] text-slate-700 leading-relaxed">
+                <p className="text-[11px] text-[#536273] leading-relaxed">
                   {node.detail}
                 </p>
               </div>
@@ -346,7 +346,7 @@ export const DiagnosticFlowDiagram: React.FC<DiagnosticFlowDiagramProps> = ({
       </div>
 
       {/* Compact Legend */}
-      <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] font-semibold text-slate-500">
+      <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] font-semibold text-[#788593]">
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
           Confirmed / Verified
@@ -360,7 +360,7 @@ export const DiagnosticFlowDiagram: React.FC<DiagnosticFlowDiagramProps> = ({
           Critical Blocker
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#087E78] inline-block" />
           Recommended Action
         </span>
         <span className="inline-flex items-center gap-1.5">

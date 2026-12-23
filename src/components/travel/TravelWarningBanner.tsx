@@ -41,12 +41,12 @@ const SEVERITY_CONFIG: Record<
     role: 'status',
   },
   info: {
-    container: 'bg-blue-50/80 border-blue-200',
-    iconColor: 'text-blue-700',
+    container: 'bg-[#E8F2EF] border-[#C9DED8]',
+    iconColor: 'text-[#087E78]',
     labelText: 'Information',
-    labelColor: 'text-blue-800',
-    titleColor: 'text-slate-950',
-    bodyColor: 'text-slate-700',
+    labelColor: 'text-[#087E78]',
+    titleColor: 'text-[#182635]',
+    bodyColor: 'text-[#536273]',
     role: 'status',
   },
 };
@@ -87,7 +87,7 @@ export const TravelWarningBanner: React.FC<TravelWarningBannerProps> = ({
         </div>
         <p className={`leading-relaxed ${cfg.bodyColor}`}>{message}</p>
         {detail && (
-          <p className="text-xs text-slate-600 leading-relaxed pt-0.5">
+          <p className="text-xs text-[#536273] leading-relaxed pt-0.5">
             {detail}
           </p>
         )}

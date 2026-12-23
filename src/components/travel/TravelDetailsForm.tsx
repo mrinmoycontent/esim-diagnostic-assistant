@@ -155,21 +155,21 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
   return (
     <form onSubmit={validateAndSubmit} noValidate className="space-y-7">
       {/* Header */}
-      <div className="border-b border-slate-200 pb-4">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 block mb-1">
+      <div className="border-b border-[#DFE5E1] pb-4">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[#087E78] block mb-1">
           Step 1 of 4 · Your Trip
         </span>
-        <h2 className="text-xl sm:text-2xl font-bold text-slate-950 tracking-tight">
+        <h2 className="text-xl sm:text-2xl font-bold text-[#182635] tracking-tight">
           Tell Us About Your Trip &amp; Phone
         </h2>
-        <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+        <p className="text-sm text-[#536273] mt-1 max-w-2xl">
           Choose your route, phone, and how you plan to connect abroad so every step matches your actual setup.
         </p>
       </div>
 
       {/* Section 1: Travel Route */}
       <div className="space-y-4">
-        <h3 className="text-sm font-bold text-slate-900">
+        <h3 className="text-sm font-bold text-[#182635]">
           1. Travel Route
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -210,23 +210,23 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
         </div>
       </div>
 
-      <hr className="border-slate-200/80" />
+      <hr className="border-[#DFE5E1]/80" />
 
       {/* Section 2: Smartphone & Operating System */}
       <div className="space-y-4">
-        <h3 className="text-sm font-bold text-slate-900">
+        <h3 className="text-sm font-bold text-[#182635]">
           2. Phone Brand, Model &amp; Operating System
         </h3>
 
         {/* OS Segmented Control */}
         <div>
-          <span className="block text-sm font-semibold text-slate-800 mb-2">
+          <span className="block text-sm font-semibold text-[#182635] mb-2">
             Operating system
           </span>
           <div
             role="radiogroup"
             aria-label="Phone operating system"
-            className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/80"
+            className="inline-flex p-1 bg-[#EDF2EF] rounded-xl border border-[#DFE5E1]/80"
           >
             {(
               [
@@ -245,8 +245,8 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                   onClick={() => handleOsChange(option.id)}
                   className={`px-5 py-2 min-h-[40px] text-sm font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-white text-slate-950 shadow-xs border border-slate-200/70'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white text-[#182635] shadow-xs border border-[#DFE5E1]/70'
+                      : 'text-[#536273] hover:text-[#182635]'
                   }`}
                 >
                   {option.label}
@@ -266,7 +266,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
           <div>
             <label
               htmlFor="travel-device-brand"
-              className="block text-sm font-semibold text-slate-800 mb-1.5"
+              className="block text-sm font-semibold text-[#182635] mb-1.5"
             >
               Smartphone brand
             </label>
@@ -274,7 +274,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
               id="travel-device-brand"
               value={trip.deviceBrand}
               onChange={(e) => handleBrandChange(e.target.value as DeviceBrand | '')}
-              className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 ${
+              className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border rounded-xl text-[#182635] focus:outline-none focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/20 ${
                 errors.deviceBrand ? 'border-red-400' : 'border-slate-300'
               }`}
             >
@@ -301,7 +301,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
           <div>
             <label
               htmlFor="travel-device-model"
-              className="block text-sm font-semibold text-slate-800 mb-1.5"
+              className="block text-sm font-semibold text-[#182635] mb-1.5"
             >
               Smartphone model
             </label>
@@ -317,7 +317,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                 setErrors((prev) => ({ ...prev, deviceModel: undefined }));
                 setSavedNotice(false);
               }}
-              className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border rounded-xl text-slate-900 disabled:bg-slate-50 disabled:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 ${
+              className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border rounded-xl text-[#182635] disabled:bg-[#F5F6F3] disabled:text-[#788593] focus:outline-none focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/20 ${
                 errors.deviceModel ? 'border-red-400' : 'border-slate-300'
               }`}
             >
@@ -343,7 +343,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
           <div>
             <label
               htmlFor="travel-custom-model"
-              className="block text-sm font-semibold text-slate-800 mb-1.5"
+              className="block text-sm font-semibold text-[#182635] mb-1.5"
             >
               Enter your exact phone model (optional)
             </label>
@@ -356,17 +356,17 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                 setSavedNotice(false);
               }}
               placeholder="e.g. iPhone 16 Pro, Galaxy A55, Pixel 9"
-              className="w-full max-w-md min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              className="w-full max-w-md min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-[#182635] placeholder:text-[#788593] focus:outline-none focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/20"
             />
           </div>
         )}
       </div>
 
-      <hr className="border-slate-200/80" />
+      <hr className="border-[#DFE5E1]/80" />
 
       {/* Section 3: How Will You Connect Abroad? */}
       <div className="space-y-4">
-        <h3 className="text-sm font-bold text-slate-900">
+        <h3 className="text-sm font-bold text-[#182635]">
           3. How Will You Connect Abroad?
         </h3>
         <div
@@ -403,12 +403,12 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                 }}
                 className={`p-4 text-left rounded-xl border transition-colors cursor-pointer ${
                   selected
-                    ? 'bg-blue-50 border-blue-600 text-blue-950 shadow-2xs'
-                    : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                    ? 'bg-[#E8F2EF] border-[#087E78] text-[#182635] shadow-2xs'
+                    : 'bg-white border-slate-300 text-[#182635] hover:bg-[#F5F6F3]'
                 }`}
               >
                 <div className="text-sm font-bold">{method.label}</div>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                <p className="text-xs text-[#536273] mt-1 leading-relaxed">
                   {method.desc}
                 </p>
               </button>
@@ -423,7 +423,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
       </div>
 
       {/* Expandable Optional Details: Provider, eSIM Ownership & Trip Duration */}
-      <div className="rounded-2xl border border-slate-200 bg-slate-50/70">
+      <div className="rounded-2xl border border-[#DFE5E1] bg-[#F5F6F3]">
         <button
           id="travel-optional-details-toggle"
           type="button"
@@ -432,28 +432,28 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
           className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left cursor-pointer"
         >
           <div>
-            <span className="text-sm font-semibold text-slate-800 block">
+            <span className="text-sm font-semibold text-[#182635] block">
               Optional: Provider, eSIM Readiness &amp; Trip Duration
             </span>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-[#788593]">
               Skip or expand to tailor guidance for a specific provider or trip length.
             </span>
           </div>
           <ChevronDown
-            className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
+            className={`w-4 h-4 text-[#788593] shrink-0 transition-transform ${
               showOptionalDetails ? 'rotate-180' : ''
             }`}
           />
         </button>
 
         {showOptionalDetails && (
-          <div className="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-5 bg-white rounded-b-2xl">
+          <div className="px-4 pb-4 pt-2 border-t border-[#DFE5E1]/70 space-y-5 bg-white rounded-b-2xl">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {/* Optional Travel eSIM Provider */}
               <div>
                 <label
                   htmlFor="travel-esim-provider"
-                  className="block text-sm font-semibold text-slate-800 mb-1.5"
+                  className="block text-sm font-semibold text-[#182635] mb-1.5"
                 >
                   Provider (optional)
                 </label>
@@ -470,7 +470,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                     });
                     setSavedNotice(false);
                   }}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-[#182635] focus:outline-none focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/20"
                 >
                   <option value="">Optional / Not decided yet</option>
                   {TRAVEL_PROVIDER_OPTIONS.filter((p) => p.id !== 'not_decided').map(
@@ -487,7 +487,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
               <div>
                 <label
                   htmlFor="travel-duration"
-                  className="block text-sm font-semibold text-slate-800 mb-1.5"
+                  className="block text-sm font-semibold text-[#182635] mb-1.5"
                 >
                   Trip duration (optional)
                 </label>
@@ -502,7 +502,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                     setErrors((prev) => ({ ...prev, customDurationDays: undefined }));
                     setSavedNotice(false);
                   }}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-[#182635] focus:outline-none focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/20"
                 >
                   <option value="">Optional / Not specified</option>
                   {TRAVEL_DURATION_OPTIONS.map((opt) => (
@@ -516,7 +516,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                   <div className="mt-3">
                     <label
                       htmlFor="travel-custom-days"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-[#536273] mb-1"
                     >
                       Number of days
                     </label>
@@ -531,7 +531,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                         setErrors((prev) => ({ ...prev, customDurationDays: undefined }));
                       }}
                       placeholder="e.g. 10"
-                      className={`w-40 min-h-[42px] px-3 py-2 text-sm font-mono tabular-nums bg-white border rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 ${
+                      className={`w-40 min-h-[42px] px-3 py-2 text-sm font-mono tabular-nums bg-white border rounded-xl text-[#182635] focus:outline-none focus:border-[#087E78] ${
                         errors.customDurationDays ? 'border-red-400' : 'border-slate-300'
                       }`}
                     />
@@ -549,7 +549,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
               <div>
                 <label
                   htmlFor="travel-custom-provider"
-                  className="block text-sm font-semibold text-slate-800 mb-1.5"
+                  className="block text-sm font-semibold text-[#182635] mb-1.5"
                 >
                   Custom provider name (optional)
                 </label>
@@ -562,14 +562,14 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                     setSavedNotice(false);
                   }}
                   placeholder="e.g. Local carrier or regional travel eSIM"
-                  className="w-full max-w-md min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                  className="w-full max-w-md min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-[#182635] placeholder:text-[#788593] focus:outline-none focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/20"
                 />
               </div>
             )}
 
             {trip.connectionMethod !== 'carrier_roaming' && (
               <div>
-                <span className="block text-sm font-semibold text-slate-800 mb-2">
+                <span className="block text-sm font-semibold text-[#182635] mb-2">
                   Do you already have a travel eSIM? (optional)
                 </span>
                 <div
@@ -598,8 +598,8 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
                         }}
                         className={`min-h-[42px] px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
                           selected
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-50'
+                            ? 'bg-[#087E78] text-white border-[#087E78]'
+                            : 'bg-white text-[#536273] border-slate-300 hover:border-slate-400 hover:bg-[#F5F6F3]'
                         }`}
                       >
                         {option.label}
@@ -634,7 +634,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
       )}
 
       {/* Stage 1 Bottom Actions */}
-      <div className="pt-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-200">
+      <div className="pt-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#DFE5E1]">
         <button
           id="travel-reset-details-btn"
           type="button"
@@ -643,7 +643,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
             setSavedNotice(false);
             onResetTrip();
           }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#536273] hover:text-[#182635] hover:bg-[#EDF2EF] rounded-xl transition-colors cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" />
           <span>Reset Trip Details</span>
@@ -652,7 +652,7 @@ export const TravelDetailsForm: React.FC<TravelDetailsFormProps> = ({
         <button
           id="travel-stage-next-btn"
           type="submit"
-          className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-bold text-white bg-[#087E78] hover:bg-[#06665F] active:bg-[#05524C] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
         >
           <span>Next: Before You Travel</span>
           <ArrowRight className="w-4 h-4" />

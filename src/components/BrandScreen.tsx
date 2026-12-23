@@ -15,26 +15,26 @@ export const BrandScreen: React.FC<BrandScreenProps> = ({
   const getIcon = (iconName: string) => {
     switch (iconName) {
       case 'Smartphone':
-        return <Smartphone className="w-5 h-5 text-[#141e2e]" />;
+        return <Smartphone className="w-5 h-5 text-[#182635]" />;
       case 'Layers':
-        return <Layers className="w-5 h-5 text-[#0f766e]" />;
+        return <Layers className="w-5 h-5 text-[#087E78]" />;
       case 'Cpu':
       case 'Sparkles':
       default:
-        return <Cpu className="w-5 h-5 text-slate-700" />;
+        return <Cpu className="w-5 h-5 text-[#536273]" />;
     }
   };
 
   return (
     <div className="w-full max-w-2xl mx-auto px-4 py-6 sm:py-8">
-      <div className="mb-6 pb-4 border-b border-[#e4e2dc]">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#0f766e] mb-1 block">
+      <div className="mb-6 pb-4 border-b border-[#DFE5E1]">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#087E78] mb-1 block">
           Stage 1 · Required Device Information
         </span>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#141e2e] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#182635] tracking-tight">
           Which phone brand are you using?
         </h1>
-        <p className="text-sm text-[#475569] mt-1.5 leading-relaxed">
+        <p className="text-sm text-[#536273] mt-1.5 leading-relaxed">
           Menu paths and Dual-SIM toggle labels differ significantly across iPhone, Samsung Galaxy, Google Pixel, and other Android devices. Selecting your brand tailors the exact paths in the questions and report.
         </p>
       </div>
@@ -51,30 +51,30 @@ export const BrandScreen: React.FC<BrandScreenProps> = ({
               aria-pressed={isSelected}
               className={`p-4 sm:p-5 rounded-xl border text-left transition-colors flex items-center justify-between cursor-pointer ${
                 isSelected
-                  ? 'border-[#0f766e] bg-[#f0fdfa] ring-1 ring-[#0f766e]'
-                  : 'bg-white border-[#e4e2dc] hover:border-slate-300 hover:bg-[#faf9f6]'
+                  ? 'border-[#087E78] bg-[#E8F2EF] ring-1 ring-[#087E78]'
+                  : 'bg-white border-[#DFE5E1] hover:border-slate-300 hover:bg-[#F5F6F3]'
               }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div
                   className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 border ${
                     isSelected
-                      ? 'bg-white border-[#99f6e4]'
-                      : 'bg-[#f3f2ed] border-[#e4e2dc]'
+                      ? 'bg-white border-[#C9DED8]'
+                      : 'bg-[#EDF2EF] border-[#DFE5E1]'
                   }`}
                 >
                   {getIcon(b.iconName)}
                 </div>
                 <div className="min-w-0">
-                  <h2 className="font-bold text-[#141e2e] text-base">
+                  <h2 className="font-bold text-[#182635] text-base">
                     {b.name}
                   </h2>
-                  <p className="text-xs text-[#64748b] truncate">{b.subname}</p>
+                  <p className="text-xs text-[#788593] truncate">{b.subname}</p>
                 </div>
               </div>
               <ChevronRight
                 className={`w-5 h-5 shrink-0 ${
-                  isSelected ? 'text-[#0f766e]' : 'text-slate-400'
+                  isSelected ? 'text-[#087E78]' : 'text-[#788593]'
                 }`}
               />
             </button>
@@ -82,7 +82,7 @@ export const BrandScreen: React.FC<BrandScreenProps> = ({
         })}
       </div>
 
-      <p className="text-xs text-[#64748b] mt-5">
+      <p className="text-xs text-[#788593] mt-5">
         Next: choose your phone model to account for eSIM-only vs physical + eSIM hardware variations.
       </p>
     </div>
